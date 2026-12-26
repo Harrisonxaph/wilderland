@@ -1,13 +1,14 @@
 [
   {
+    "name": "Meadows",
     "region": "Meadows",
     "x": 0,
     "z": 0,
     "hour": 7.05,
-    "luminance": 112,
-    "contrast": 45,
-    "triangles": 100193,
-    "draws": 42,
+    "luminance": 101,
+    "contrast": 38,
+    "triangles": 123066,
+    "draws": 47,
     "reflection": {
       "renders": 2,
       "triangles": 80740,
@@ -15,14 +16,15 @@
     }
   },
   {
+    "name": "Mountains",
     "region": "Mountains",
     "x": -104,
     "z": 2,
     "hour": 10,
-    "luminance": 212,
+    "luminance": 172,
     "contrast": 48,
-    "triangles": 106878,
-    "draws": 40,
+    "triangles": 121180,
+    "draws": 42,
     "reflection": {
       "renders": 2,
       "triangles": 54016,
@@ -30,14 +32,15 @@
     }
   },
   {
+    "name": "Woodland",
     "region": "Woodland",
     "x": -107,
     "z": 59,
     "hour": 15,
-    "luminance": 58,
-    "contrast": 21,
-    "triangles": 121104,
-    "draws": 44,
+    "luminance": 47,
+    "contrast": 19,
+    "triangles": 132144,
+    "draws": 47,
     "reflection": {
       "renders": 2,
       "triangles": 82082,
@@ -45,14 +48,15 @@
     }
   },
   {
+    "name": "Coastlands",
     "region": "Coastlands",
     "x": 19,
     "z": -4,
     "hour": 17,
-    "luminance": 115,
-    "contrast": 31,
-    "triangles": 100779,
-    "draws": 46,
+    "luminance": 110,
+    "contrast": 34,
+    "triangles": 113569,
+    "draws": 45,
     "reflection": {
       "renders": 2,
       "triangles": 82024,
@@ -60,18 +64,35 @@
     }
   },
   {
+    "name": "Marshlands",
     "region": "Marshlands",
     "x": 4,
     "z": -43,
     "hour": 8,
-    "luminance": 70,
-    "contrast": 18,
-    "triangles": 117475,
-    "draws": 47,
+    "luminance": 66,
+    "contrast": 26,
+    "triangles": 137737,
+    "draws": 50,
     "reflection": {
       "renders": 2,
       "triangles": 105428,
       "draws": 28
+    }
+  },
+  {
+    "name": "Moonlight",
+    "region": "Coastlands",
+    "x": 19,
+    "z": -4,
+    "hour": 23,
+    "luminance": 35,
+    "contrast": 16,
+    "triangles": 119885,
+    "draws": 49,
+    "reflection": {
+      "renders": 2,
+      "triangles": 82024,
+      "draws": 32
     }
   }
 ]

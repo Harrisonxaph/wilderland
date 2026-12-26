@@ -406,3 +406,69 @@ export function wildflower() {
   }
   return geometry(pos, uv, tones);
 }
+
+// A rosette of arched fronds. Each opposite pair of leaflets shares a root.
+export function bracken() {
+  const pos: number[] = [],
+    uv: number[] = [],
+    tones: number[] = [];
+  for (let i = 0; i < 7; i++) {
+    const a = i * 2.4,
+      reach = 0.47 + sin(i * 7) * 0.15,
+      height = 0.7 + 0.19 * cos(i * 2);
+    function put(t: number, side: number, k: number) {
+      const r = t * t * reach,
+        y = height * t * (1.85 - 1.11 * t);
+      pos.push(
+        r * cos(a) + side * sin(a),
+        y + Math.abs(side) * 0.32,
+        r * sin(a) - side * cos(a),
+      );
+      uv.push(side, t);
+      tones.push(k, k * 1.07, k * 0.68);
+    }
+    for (let j = 0; j < 6; j++) {
+      const t = j / 6,
+        width = 0.142 * (1 - t * t);
+      for (const s of [-1, 1]) {
+        put(t, 0, 0.33 + t * 0.55);
+        put(t + 0.17, 0, 0.68 + t * 0.59);
+        put(t + 0.2, s * width, 0.94 + t * 0.64);
+      }
+    }
+  }
+  return geometry(pos, uv, tones);
+}
+
+export function leafLitter() {
+  const canvas = document.createElement("canvas");
+  const ctx = canvas.getContext("2d")!;
+  canvas.width = canvas.height = 128;
+  ctx.fillStyle = "#a5a08c";
+  ctx.fillRect(0, 0, 128, 128);
+  let seed = 942;
+  const next = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
+  for (let i = 0; i < 1900; i++) {
+    const x = next() * 128,
+      y = next() * 128,
+      angle = next() * PI * 2,
+      r = 2 + next() * 4;
+    ctx.fillStyle = [
+      "#798771",
+      "#b3c598",
+      "#d3dda5",
+      "#f8f6dd",
+      "#94ac8d",
+      "#575d54",
+    ][i % 6];
+    for (const dx of [0, x < 64 ? 128 : -128])
+      for (const dy of [0, y < 64 ? 128 : -128]) {
+        ctx.beginPath();
+        ctx.ellipse(x + dx, y + dy, r, r * 0.49, angle, 0, PI * 2);
+        ctx.fill();
+      }
+  }
+  const map = new T.CanvasTexture(canvas);
+  map.wrapS = map.wrapT = T.RepeatWrapping;
+  return map;
+}

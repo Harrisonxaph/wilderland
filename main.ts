@@ -1,3 +1,5 @@
+import { airborne, skyFragment, ridgeHaze } from "./atmosphere.ts";
+import { shoreline, shoreVertex, shoreFragment } from "./shore.ts";
 import { foothold, solveLeg } from "./gait.ts";
 import { traveller } from "./traveller.ts";
 import { reflection } from "./reflection.ts";
@@ -12,6 +14,8 @@ import {
   breeze,
   deposit,
   broadleaf,
+  bracken,
+  leafLitter,
   wildflower,
   wind,
 } from "./art.ts";
@@ -51,21 +55,17 @@ const sky = new T.Mesh(
       zen: { value: new T.Color() },
       dir: { value: sun.position.clone() },
       night: { value: 0 },
+      moon: { value: new T.Vector3() },
       mist: { value: clouds },
       drift: wind,
     },
     vertexShader:
       "varying vec3 v;void main(){v=position;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}",
-    fragmentShader: `varying vec3 v;uniform vec3 h,zen,dir;uniform float night,drift;uniform sampler2D mist;
-void main(){vec3 p=normalize(v);float d=max(dot(p,dir),0.);
-vec2 q=p.xz/max(.01,p.y);
-float star=step(.996,fract(sin(dot(floor(q*110.),vec2(12.99,78.23)))*43758.54))*smoothstep(.1,.45,p.y)*night;
-float veil=smoothstep(.42,.64,texture2D(mist,q*.121+drift*.002).r)*smoothstep(.01,.21,p.y);
-gl_FragColor=vec4(vec3(star)+mix(mix(h,zen,smoothstep(-.05,.52,p.y)),h*1.17,veil*.62)+vec3(1.,.63,.24)*(pow(d,14.)*.65+pow(d,400.)+3.*smoothstep(.9988,.999,d)),1.);
-#include <colorspace_fragment>
-}`,
+    fragmentShader: skyFragment,
   }),
 );
+const air = airborne();
+scene.add(air.points);
 scene.add(sky);
 const grain = paint("wool");
 const params = new URLSearchParams(location.search),
@@ -108,13 +108,15 @@ for (let i = 0; i < rv.count; i++) {
     z = cos(a) * r;
   const y =
     (1 - Math.abs(k - 11) / 11) *
-      (23 + noise(x / 45, z / 45) * 42 + noise(x / 14, z / 14) * 14) +
-    noise(x / 8, z / 8) * 6 -
+      (23 +
+        noise(x / 43, z / 43) * 45 +
+        Math.abs(noise(x / 18, z / 18) - 0.45) * 36) +
+    noise(x / 6, z / 6) * 10 -
     5;
   rv.setXYZ(i, x, y, z);
   tints.push(
     ...new T.Color(
-      y > 36 + noise(x / 18, z / 18) * 12 ? 0xfffaff : 0x586579,
+      y > 42 + noise(x / 18, z / 18) * 18 ? 0xdfeaff : 0x344962,
     ).toArray(),
   );
 }
@@ -127,10 +129,12 @@ const horizon = new T.Mesh(
     vertexColors: true,
   }),
 );
+ridgeHaze(horizon.material);
 scene.add(horizon);
-const mirror = reflection();
+const mirror = reflection(),
+  shore = shoreline();
 const water = new T.Mesh(
-  new T.PlaneGeometry(330, 330).rotateX(-PI / 2),
+  shore.geometry,
   new T.ShaderMaterial({
     uniforms: {
       time: { value: 0 },
@@ -138,31 +142,14 @@ const water = new T.Mesh(
       h: { value: fog.color },
       sunDir: sky.material.uniforms.dir,
       foam: { value: clouds },
+      swimmer: { value: new T.Vector3() },
       ...mirror.uniforms,
     },
-    vertexShader: `varying vec3 v;void main(){v=(modelMatrix*vec4(position,1.)).xyz;gl_Position=projectionMatrix*viewMatrix*vec4(v,1.);}`,
-    fragmentShader: `varying vec3 v;uniform float time,light;uniform vec3 h,sunDir; uniform sampler2D foam,lake;uniform mat4 mirrorVP;
- void main(){
- vec3 eye=normalize(cameraPosition-v);
- vec2 q=v.xz;
- float swirl=texture2D(foam,q*vec2(.044,.094)+vec2(.005,.017)*time).r;
- q+=.34*swirl;
- float waves=sin(q.y*10.+time*2.+sin(q.x*2.+q.y*.25))+sin(q.y*17.-time*1.6+q.x*1.5)*.49;
- waves+=.45*sin(q.y*4.+time+q.x*.64+swirl*6.);
- vec3 n=normalize(vec3(.045*sin(q.x*3.2+q.y*1.3+time+swirl*9.),1.,waves*.065+(swirl-.5)*.23));
- vec3 refl=reflect(-eye,n);
- float fres=pow(1.-clamp(dot(eye,n),0.,1.),4.);
- float flash=pow(max(0.,dot(refl,sunDir)),230.);
- vec4 image=mirrorVP*vec4(v,1.);
- vec2 uv=image.xy/image.w*.5+.5;
- float edge=smoothstep(.0,.06,min(min(uv.x,1.-uv.x),min(uv.y,1.-uv.y)));
- vec3 reflected=texture2D(lake,clamp(uv+n.xz*vec2(.064,.12),.001,.999)).rgb;
- vec3 col=mix(vec3(.009,.18,.188)*(.78+swirl*.52)*(.13+light),mix(h*.74,reflected,edge),.24+.61*fres)+vec3(1.,.75,.4)*flash*2.;
- col+=light*vec3(.48,.74,.71)*smoothstep(.64,.74,swirl)*smoothstep(.9,1.42,waves);gl_FragColor=vec4(mix(col,h,smoothstep(35.,160.,distance(cameraPosition,v))),1.);
- #include <colorspace_fragment>
- }`,
+    vertexShader: shoreVertex,
+    fragmentShader: shoreFragment,
   }),
 );
+water.frustumCulled = false;
 scene.add(water);
 const grass: number[][] = [],
   flowers: number[][] = [];
@@ -177,7 +164,7 @@ const trunks = batch(
 const leaf = new T.MeshLambertMaterial({
   vertexColors: true,
   side: T.DoubleSide,
-  map: grain,
+  map: leafLitter(),
 });
 const crowns = batch(pine(), leaf, [], true, capacity);
 const stones = batch(
@@ -354,6 +341,24 @@ const blooms = batch(
   600,
 );
 // Cache ground samples across overlapping tile windows and trampling updates.
+const ferns = batch(
+  bracken(),
+  new T.MeshLambertMaterial({
+    vertexColors: true,
+    side: T.DoubleSide,
+    emissive: 0x101805,
+  }),
+  [],
+  false,
+  280,
+);
+const scree = batch(
+  new T.IcosahedronGeometry(),
+  new T.MeshLambertMaterial({ flatShading: true, map: grain }),
+  [],
+  false,
+  600,
+);
 const plantCache = new Map<string, Float64Array>();
 let meadowX = Infinity,
   meadowZ = Infinity;
@@ -367,6 +372,8 @@ function refreshMeadow() {
   grass.length = flowers.length = plantIds.length = 0;
   const radius = detailRange < 32 ? 1 : 2;
   const retained = new Set<string>();
+  const fronds: number[][] = [],
+    gravel: number[][] = [];
   for (let a = mx - radius; a <= mx + radius; a++)
     for (let b = mz - radius; b <= mz + radius; b++) {
       const key = a + "," + b;
@@ -380,6 +387,44 @@ function refreshMeadow() {
           z = (b + rand() - 0.5) * 8,
           y = cached ? heights[i] : (heights[i] = floorAt(x, z)),
           s = 0.13 + rand() * 0.28;
+        if (i % 13 === 0 && y > -0.11) {
+          const k = world.hash(a * 320 + i, b);
+          const zone = world.zone(x, z, y);
+          if (zone === "Coastlands" || zone === "Mountains" || k < 0.095) {
+            const r = (0.035 + 0.23 * k * k) * (zone === "Mountains" ? 2 : 1);
+            gravel.push([
+              x,
+              y - 0.024,
+              z,
+              r,
+              r * (0.39 + k * 0.41),
+              r * 0.68,
+              i,
+              zone === "Mountains" ? 0x777e89 : 0x907c63,
+            ]);
+          } else if (
+            y > 0 &&
+            fronds.length < 280 &&
+            k <
+              (zone === "Woodland" ? 0.71 : zone === "Marshlands" ? 0.31 : 0.21)
+          ) {
+            const r = 0.48 + s * 1.62;
+            fronds.push([
+              x,
+              y - 0.039,
+              z,
+              r,
+              r,
+              r,
+              i,
+              zone === "Marshlands"
+                ? 0x809637
+                : zone === "Woodland"
+                  ? 0x669442
+                  : 0x93aa38,
+            ]);
+          }
+        }
         if (y < 0 || y > 29 || noise(x * 0.45, z * 0.45) < 0.27) continue;
         const region = world.zone(x, z, y),
           profile = biomes[region],
@@ -425,6 +470,8 @@ function refreshMeadow() {
   for (const key of plantCache.keys())
     if (!retained.has(key)) plantCache.delete(key);
   for (const [mesh, points] of [
+    [ferns, fronds],
+    [scree, gravel],
     [blades, grass],
     [blooms, flowers.filter((f) => f[7] !== biomes.Marshlands.flower)],
     [reeds, flowers.filter((f) => f[7] === biomes.Marshlands.flower)],
@@ -622,6 +669,13 @@ document.addEventListener("visibilitychange", () => {
   if (document.hidden) log.save();
 });
 clock.connect(document);
+const twilight = new T.Color(0xffd5a5),
+  clearAir = new T.Color(0xbed9f3),
+  nightHaze = new T.Color(0x20385c),
+  daySky = new T.Color(0xd0e6ff),
+  bounce = new T.Color(0xb6947b),
+  noon = new T.Color(0xfff6df),
+  blue = new T.Color(0x357eb1);
 renderer.setAnimationLoop((t) => {
   clock.update();
   if (menu.open || book.open || document.hidden) return;
@@ -646,6 +700,7 @@ renderer.setAnimationLoop((t) => {
   const loaded = terrain.load(p.x, p.z);
   if (loaded) {
     obstacles = loaded;
+    shore.rebuild(terrain.tiles.values());
     cell = "";
   }
   const id =
@@ -687,8 +742,13 @@ renderer.setAnimationLoop((t) => {
     el("#atlas span").textContent = name;
     el("#jump").style.visibility = swimming ? "hidden" : "";
   }
+  terrain.contact.value.copy(p);
   horizon.position.set(p.x, 0, p.z);
-  water.position.set(p.x, 0, p.z);
+  water.material.uniforms.swimmer.value.set(
+    p.x,
+    groundY < -0.07 && !jump ? 0.25 + 0.75 * speed : 0,
+    p.z,
+  );
   stride += dt * (swimming ? 5 : 13 * pace) * speed;
   body.position.y =
     0.045 * Math.abs(sin(stride)) * speed + 0.012 * sin(t * 0.003);
@@ -786,7 +846,16 @@ renderer.setAnimationLoop((t) => {
   hour = (hour + dt / 15) % 24;
   const a = ((hour - 6) * PI) / 12,
     day = clamp(0.38 + sin(a) * 2.4, 0, 1);
+  const altitude = T.MathUtils.smoothstep(p.y, 12, 39);
+  const dusk = 1 - T.MathUtils.smoothstep(sin(a), 0.04, 0.64);
   sky.material.uniforms.night.value = 1 - day;
+  sky.material.uniforms.moon.value
+    .set(0.82 * cos(a), 0.155 - 0.127 * sin(a), -0.91)
+    .normalize();
+  air.uniforms.day.value = day;
+  air.uniforms.alpine.value = altitude;
+  air.uniforms.time.value = t * 0.001;
+  air.uniforms.scale.value = ratio;
   sun.target.position.copy(p);
   sun.position
     .set(0.22 * cos(a), max(0.15, sin(a)), -0.91 * cos(a))
@@ -794,12 +863,17 @@ renderer.setAnimationLoop((t) => {
   sky.material.uniforms.dir.value.copy(sun.position).multiplyScalar(day);
   sun.position.multiplyScalar(50).add(p);
   sun.intensity = day * 2.7;
-  sun.color.set(0xffbb75).lerp(new T.Color(0xfff6df), clamp(sin(a), 0, 1));
-  ambient.intensity = 0.59 + day * 1.36;
-  fog.color.set(0x172844).lerp(new T.Color(0xffedce), day);
-  sky.material.uniforms.zen.value
-    .set(0x071029)
-    .lerp(new T.Color(0x448ec1), day);
+  sun.color.set(0xffb76b).lerp(noon, clamp(sin(a), 0, 1));
+  ambient.intensity = 0.77 + day * 1.24;
+  fog.color
+    .set(0xb7d2df)
+    .lerp(twilight, dusk)
+    .lerp(clearAir, altitude * 0.69)
+    .lerp(nightHaze, 1 - day);
+  fog.density = 0.0081 + 0.001 * dusk - 0.0039 * altitude;
+  ambient.color.set(0x9abbec).lerp(daySky, day);
+  ambient.groundColor.set(0x6e6386).lerp(bounce, day);
+  sky.material.uniforms.zen.value.set(0x071029).lerp(blue, day);
   water.material.uniforms.time.value = t * 0.001;
   water.material.uniforms.light.value = day;
   if (lastYaw !== yaw) {
@@ -832,7 +906,18 @@ renderer.setAnimationLoop((t) => {
       renderer,
       scene,
       camera,
-      [water, hero, blades, blooms, reeds, stones, distantRocks],
+      [
+        water,
+        hero,
+        air.points,
+        blades,
+        blooms,
+        reeds,
+        ferns,
+        scree,
+        stones,
+        distantRocks,
+      ],
       compact,
     );
   renderer.shadowMap.needsUpdate = frameNo++ % 2 === 0;
@@ -850,6 +935,8 @@ renderer.setAnimationLoop((t) => {
       oak: oak.count,
       willow: willow.count,
       conifers: crowns.count,
+      ferns: ferns.count,
+      gravel: scree.count,
       pixelRatio: ratio,
       detailRange,
       region,

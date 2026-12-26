@@ -29,9 +29,11 @@ See VERIFICATION.md for results and open device checks.
 
 [Art sources, licences and limitations](ART.md) · [Verification](VERIFICATION.md) · [Render samples](review/results.json)
 
-Run npm run visuals against the local production server to capture five real WebGL views. The harness selects known coordinates using local saves in isolated browser contexts. These are rendered gameplay images with no post-processing.
+Run npm run visuals against the local production server to capture six real WebGL views. The harness selects known coordinates using local saves in isolated browser contexts. These are rendered gameplay images with no post-processing.
 
 ![Meadows at sunrise](review/Meadows.jpg)
+
+![Moonlit shore](review/Moonlight.jpg)
 
 | Woodland | Mountains |
 | --- | --- |

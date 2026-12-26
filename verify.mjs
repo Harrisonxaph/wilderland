@@ -22,6 +22,8 @@ for (let a = -3; a <= 3; a++)
           ["normal", "getY"],
           ["normal", "getZ"],
           ["color", "getR"],
+          ["color", "getY"],
+          ["color", "getZ"],
         ]) {
           const read = component === "getR" ? "getX" : component;
           assert.equal(tile[attr][read](j), other[attr][read](k));
@@ -124,3 +126,45 @@ assert.equal(metrics.secondsInWindowsBelow30, 4);
 assert.equal(metrics.byBiome.length, 2);
 assert.throws(() => summarize({ windows: [{ ...fixture, frames: 300 }] }));
 assert.throws(() => summarize({ windows: [] }));
+
+import { shoreline } from "./shore.ts";
+const shore = shoreline();
+for (const x of [0, 48, -49, 3072]) {
+  s.load(x, 0);
+  shore.rebuild(s.tiles.values());
+  const {
+    attributes: { position },
+    index,
+    drawRange,
+  } = shore.geometry;
+  let expected = 0;
+  for (const { mesh } of s.tiles.values()) {
+    const idx = mesh.geometry.index.array,
+      pos = mesh.geometry.attributes.position;
+    for (let i = 0; i < idx.length; i += 3)
+      if (
+        Math.min(
+          pos.getY(idx[i]),
+          pos.getY(idx[i + 1]),
+          pos.getY(idx[i + 2]),
+        ) <= 0
+      )
+        expected += 3;
+  }
+  assert.equal(drawRange.count, expected);
+  for (let i = 0; i < drawRange.count; i += 3) {
+    let u = 0,
+      v = 0,
+      h = 0;
+    for (let k = i; k < i + 3; k++) {
+      const j = index.getX(k);
+      u += position.getX(j);
+      v += position.getZ(j);
+      h += position.getY(j);
+    }
+    assert(Math.abs(w.floorAt(u / 3, v / 3) - h / 3) < 1e-5);
+  }
+  console.log("Verified", expected / 3, "wet triangles at", x);
+}
+shore.rebuild([]);
+assert.equal(shore.geometry.drawRange.count, 0);

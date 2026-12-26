@@ -7,6 +7,7 @@ const shots = [
   ["Woodland", -107, 59, 15],
   ["Coastlands", 19, -4, 17],
   ["Marshlands", 4, -43, 8],
+  ["Coastlands", 19, -4, 23, "Moonlight"],
 ];
 await mkdir("review", { recursive: true });
 const browser = await chromium.launch({
@@ -15,7 +16,7 @@ const browser = await chromium.launch({
 });
 try {
   const results = [];
-  for (const [region, x, z, hour] of shots) {
+  for (const [region, x, z, hour, name = region] of shots) {
     const page = await browser.newPage({
       viewport: { width: 960, height: 540 },
       hasTouch: true,
@@ -49,6 +50,9 @@ try {
     const state = await page.evaluate(() => window.wilderland);
     assert.equal(state.region, region);
     assert.equal(state.bones, 11);
+    if (name === "Moonlight") assert.equal(state.day, 0);
+    if (region === "Woodland") assert(state.ferns > 0);
+    if (region === "Mountains") assert(state.gravel > 0);
     if (region === "Coastlands") assert(state.visibleWater);
     if (state.visibleWater)
       assert(state.reflection.renders > 0 && state.reflection.triangles > 0);
@@ -56,7 +60,7 @@ try {
     if (region === "Marshlands") assert(state.willow > 0);
     assert(state.triangles > 20000 && state.triangles < 500000);
     const bytes = await page.screenshot({
-      path: "review/" + region + ".jpg",
+      path: "review/" + name + ".jpg",
       quality: 94,
       timeout: 90000,
     });
@@ -87,6 +91,7 @@ try {
     );
     assert.deepEqual(errors, []);
     results.push({
+      name,
       region,
       x,
       z,
