@@ -174,16 +174,5 @@ export function stream(scene: T.Scene, world: World, map: T.Texture) {
       }
     return Array.from(tiles.values()).flatMap((t) => t.nodes);
   }
-  const view = new T.Frustum(),
-    vp = new T.Matrix4();
-  function seesWater(camera: T.PerspectiveCamera) {
-    camera.updateMatrixWorld();
-    view.setFromProjectionMatrix(
-      vp.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse),
-    );
-    for (const tile of tiles.values())
-      if (!tile.water.isEmpty() && view.intersectsBox(tile.water)) return true;
-    return false;
-  }
-  return { load, tiles, seesWater, contact };
+  return { load, tiles, contact };
 }

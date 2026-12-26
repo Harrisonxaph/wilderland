@@ -15,11 +15,20 @@ export function shoreline() {
   ).setUsage(T.DynamicDrawUsage);
   geometry.setAttribute("position", position);
   geometry.setIndex(index);
+  // Keep the full set on the CPU. Only submit patches inside the view.
+  const faces = new Uint16Array(index.count);
+  const patches: { water: T.Box3; faces: Uint16Array; visible: boolean }[] = [];
+  const view = new T.Frustum(),
+    vp = new T.Matrix4();
+  let total = 0;
   function rebuild(tiles: Iterable<{ mesh: T.Mesh; water: T.Box3 }>) {
+    patches.length = 0;
+    geometry.setDrawRange(0, 0);
     let offset = 0,
       used = 0;
     for (const { mesh, water } of tiles) {
       if (water.isEmpty()) continue;
+      const start = used;
       const source = mesh.geometry.attributes.position;
       const triangles = mesh.geometry.index!.array;
       for (let i = 0; i < source.count; i++) {
@@ -36,25 +45,61 @@ export function shoreline() {
           c = triangles[i + 2];
         if (source.getY(a) > 0 && source.getY(b) > 0 && source.getY(c) > 0)
           continue;
-        index.setX(used++, a + offset);
-        index.setX(used++, b + offset);
-        index.setX(used++, c + offset);
+        faces[used++] = a + offset;
+        faces[used++] = b + offset;
+        faces[used++] = c + offset;
       }
+      patches.push({
+        water,
+        faces: faces.subarray(start, used),
+        visible: false,
+      });
       offset += source.count;
     }
-    geometry.setDrawRange(0, used);
-    for (const [attribute, count] of [
-      [position, offset * 3],
-      [index, used],
-    ] as const) {
-      attribute.clearUpdateRanges();
-      if (count) {
-        attribute.addUpdateRange(0, count);
-        attribute.needsUpdate = true;
-      }
+    total = used / 3;
+    position.clearUpdateRanges();
+    if (offset) {
+      position.addUpdateRange(0, offset * 3);
+      position.needsUpdate = true;
     }
   }
-  return { geometry, rebuild };
+  function select(camera?: T.PerspectiveCamera) {
+    if (camera) {
+      camera.updateMatrixWorld();
+      view.setFromProjectionMatrix(
+        vp.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse),
+      );
+    }
+    let changed = false;
+    for (const patch of patches) {
+      const visible = !camera || view.intersectsBox(patch.water);
+      if (visible !== patch.visible) changed = true;
+      patch.visible = visible;
+    }
+    if (changed) {
+      let count = 0;
+      for (const patch of patches) {
+        if (!patch.visible) continue;
+        index.array.set(patch.faces, count);
+        count += patch.faces.length;
+      }
+      geometry.setDrawRange(0, count);
+      index.clearUpdateRanges();
+      if (count) {
+        index.addUpdateRange(0, count);
+        index.needsUpdate = true;
+      }
+    }
+    return geometry.drawRange.count > 0;
+  }
+  return {
+    geometry,
+    rebuild,
+    select,
+    get total() {
+      return total;
+    },
+  };
 }
 
 export const shoreVertex = `

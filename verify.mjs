@@ -97,12 +97,27 @@ for (const slope of [-0.5, 0, 0.4]) {
       assert(Math.abs(hip + knee + ankle - Math.atan(slope)) < 1e-6);
     }
 }
+import { shoreline } from "./shore.ts";
+const shore = shoreline();
+s.load(0, 0);
+shore.rebuild(s.tiles.values());
 const camera = new T.PerspectiveCamera(60, 1, 0.1, 80);
 camera.position.set(0, 8, 0);
 camera.lookAt(0, 60, -10);
-assert.equal(s.seesWater(camera), false);
+assert.equal(shore.select(camera), false);
 camera.lookAt(30, 0, -12);
-assert.equal(s.seesWater(camera), true);
+assert.equal(shore.select(camera), true);
+const partial = shore.geometry.drawRange.count;
+assert(partial > 0 && partial < 3 * shore.total);
+const version = shore.geometry.index.version;
+shore.select(camera);
+assert.equal(shore.geometry.index.version, version);
+camera.lookAt(0, 60, -10);
+assert.equal(shore.select(camera), false);
+assert.equal(shore.geometry.drawRange.count, 0);
+camera.lookAt(30, 0, -12);
+assert(shore.select(camera));
+assert.equal(shore.geometry.drawRange.count, partial);
 console.log("384 ankle and knee targets, water culling passed");
 
 import { summarize } from "./performance.mjs";
@@ -127,11 +142,10 @@ assert.equal(metrics.byBiome.length, 2);
 assert.throws(() => summarize({ windows: [{ ...fixture, frames: 300 }] }));
 assert.throws(() => summarize({ windows: [] }));
 
-import { shoreline } from "./shore.ts";
-const shore = shoreline();
 for (const x of [0, 48, -49, 3072]) {
   s.load(x, 0);
   shore.rebuild(s.tiles.values());
+  shore.select();
   const {
     attributes: { position },
     index,
@@ -168,3 +182,51 @@ for (const x of [0, 48, -49, 3072]) {
 }
 shore.rebuild([]);
 assert.equal(shore.geometry.drawRange.count, 0);
+
+// A conservative tile test must never drop an in-view triangle. Compare with
+// individual triangle bounds through a full orbit in both orientations.
+s.load(0, 0);
+shore.rebuild(s.tiles.values());
+shore.select();
+const waterPosition = shore.geometry.attributes.position;
+const waterIndex = shore.geometry.index;
+const faces = [];
+for (let i = 0; i < shore.geometry.drawRange.count; i += 3) {
+  const bounds = new T.Box3();
+  for (let k = i; k < i + 3; k++) {
+    const j = waterIndex.getX(k);
+    bounds.expandByPoint(
+      new T.Vector3(waterPosition.getX(j), 0, waterPosition.getZ(j)),
+    );
+  }
+  faces.push({
+    bounds,
+    key: waterIndex.getX(i) * 65536 + waterIndex.getX(i + 1),
+  });
+}
+let retained = 0;
+for (const aspect of [390 / 844, 844 / 390]) {
+  camera.aspect = aspect;
+  camera.updateProjectionMatrix();
+  for (let i = 0; i < 24; i++) {
+    const a = (i * Math.PI) / 12;
+    camera.lookAt(Math.sin(a) * 24, 0, Math.cos(a) * 24);
+    shore.select(camera);
+    const frustum = new T.Frustum().setFromProjectionMatrix(
+      new T.Matrix4().multiplyMatrices(
+        camera.projectionMatrix,
+        camera.matrixWorldInverse,
+      ),
+    );
+    const selected = new Set();
+    for (let k = 0; k < shore.geometry.drawRange.count; k += 3)
+      selected.add(waterIndex.getX(k) * 65536 + waterIndex.getX(k + 1));
+    for (const face of faces)
+      if (frustum.intersectsBox(face.bounds)) {
+        assert(selected.has(face.key));
+        retained++;
+      }
+  }
+}
+assert(retained > 0);
+console.log("In-frustum water bounds retained across 48 views:", retained);

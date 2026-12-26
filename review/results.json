@@ -7,11 +7,13 @@
     "hour": 7.05,
     "luminance": 101,
     "contrast": 38,
-    "triangles": 123066,
+    "triangles": 118339,
     "draws": 47,
+    "waterTriangles": 6466,
+    "wetTriangles": 13659,
     "reflection": {
       "renders": 2,
-      "triangles": 80740,
+      "triangles": 83008,
       "draws": 28
     }
   },
@@ -23,11 +25,13 @@
     "hour": 10,
     "luminance": 172,
     "contrast": 48,
-    "triangles": 121180,
+    "triangles": 116509,
     "draws": 42,
+    "waterTriangles": 2613,
+    "wetTriangles": 9804,
     "reflection": {
       "renders": 2,
-      "triangles": 54016,
+      "triangles": 56536,
       "draws": 19
     }
   },
@@ -37,13 +41,15 @@
     "x": -107,
     "z": 59,
     "hour": 15,
-    "luminance": 47,
+    "luminance": 45,
     "contrast": 19,
-    "triangles": 132144,
+    "triangles": 126275,
     "draws": 47,
+    "waterTriangles": 1953,
+    "wetTriangles": 10486,
     "reflection": {
       "renders": 2,
-      "triangles": 82082,
+      "triangles": 84602,
       "draws": 27
     }
   },
@@ -54,12 +60,14 @@
     "z": -4,
     "hour": 17,
     "luminance": 110,
-    "contrast": 34,
-    "triangles": 113569,
+    "contrast": 33,
+    "triangles": 109415,
     "draws": 45,
+    "waterTriangles": 9114,
+    "wetTriangles": 16076,
     "reflection": {
       "renders": 2,
-      "triangles": 82024,
+      "triangles": 84544,
       "draws": 32
     }
   },
@@ -71,11 +79,13 @@
     "hour": 8,
     "luminance": 66,
     "contrast": 26,
-    "triangles": 137737,
+    "triangles": 131253,
     "draws": 50,
+    "waterTriangles": 6784,
+    "wetTriangles": 16076,
     "reflection": {
       "renders": 2,
-      "triangles": 105428,
+      "triangles": 108002,
       "draws": 28
     }
   },
@@ -87,11 +97,13 @@
     "hour": 23,
     "luminance": 35,
     "contrast": 16,
-    "triangles": 119885,
-    "draws": 49,
+    "triangles": 109415,
+    "draws": 45,
+    "waterTriangles": 9114,
+    "wetTriangles": 16076,
     "reflection": {
       "renders": 2,
-      "triangles": 82024,
+      "triangles": 84544,
       "draws": 32
     }
   }

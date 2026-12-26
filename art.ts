@@ -331,6 +331,32 @@ export function broadleaf(wet: boolean, far: boolean) {
       r * sin(a),
     );
     parts.push(g);
+    if (far) {
+      // Give distant crowns a ragged edge at six triangles per cluster.
+      const pos = [],
+        uv = [],
+        tones = [];
+      for (let j = 0; j < 6; j++) {
+        const angle = a + (j * PI) / 3;
+        const y =
+          (i ? 4.12 + 0.62 * sin(i * 3.7) : 5.42) + 0.45 * sin(angle * 4.3);
+        for (const [w, t] of [
+          [-0.58, 0],
+          [0.58, 0],
+          [0, 1],
+        ]) {
+          const d = 1.13 + t * 0.64;
+          pos.push(
+            r * cos(a) + cos(angle) * d - w * sin(angle),
+            y - t * (0.7 + 0.3 * sin(j * 4)),
+            r * sin(a) + sin(angle) * d + w * cos(angle),
+          );
+          uv.push(w, t);
+          tones.push(1.35 - 0.46 * t, 1.22 - 0.39 * t, 0.86 - 0.29 * t);
+        }
+      }
+      parts.push(geometry(pos, uv, tones));
+    }
     if (i && !far) {
       const limb = new T.CylinderGeometry(
         0.065,

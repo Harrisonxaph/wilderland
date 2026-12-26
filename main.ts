@@ -166,6 +166,18 @@ const leaf = new T.MeshLambertMaterial({
   side: T.DoubleSide,
   map: leafLitter(),
 });
+leaf.onBeforeCompile = (shader) => {
+  shader.uniforms.gust = wind;
+  shader.vertexShader =
+    "uniform float gust;\n" +
+    shader.vertexShader.replace(
+      "#include <begin_vertex>",
+      `#include <begin_vertex>
+    vec2 root=instanceMatrix[3].xz;
+    float bend=sin(gust*1.35+dot(root,vec2(.17,.22))+.21*position.y);
+    transformed.x+=.0024*position.y*position.y*bend;`,
+    );
+};
 const crowns = batch(pine(), leaf, [], true, capacity);
 const stones = batch(
   deposit(),
@@ -221,6 +233,21 @@ let obstacles: NodeData[] = [],
   nearby: NodeData[] = [],
   cell = "";
 const matrix = new T.Matrix4();
+// Match both LODs and restore the same proportions after camera occlusion.
+function place(o: NodeData, hide = false) {
+  const size = hide ? 0 : o.s;
+  const x = Math.floor(o.x),
+    z = Math.floor(o.z);
+  const width = o.tree ? 0.81 + 0.46 * world.hash(x + 27, z) : 1;
+  const depth = o.tree ? 0.84 + 0.36 * world.hash(x, z + 92) : 0.8;
+  const height = o.tree ? 0.83 + 0.35 * world.hash(x - 134, z) : 1;
+  matrix
+    .makeRotationY(o.x)
+    .scale(
+      scale.set(size * width, size * height * canopyScale(o), size * depth),
+    )
+    .setPosition(o.x, o.y, o.z);
+}
 // Keep compact near/far instance lists. Only the near lists cast shadows.
 function regroup() {
   const groups = [
@@ -252,20 +279,18 @@ function regroup() {
     const mesh = o.tree ? canopy(o, near) : near ? stones : distantRocks;
     o.slot = mesh.count++;
     o.hidden = false;
-    matrix.makeRotationY(o.x);
-    const h = o.s * canopyScale(o);
-    matrix
-      .scale(scale.set(o.s, h, o.tree ? o.s : h))
-      .setPosition(o.x, o.y, o.z);
+    place(o);
     mesh.setMatrixAt(o.slot, matrix);
-    mesh.setColorAt(
-      o.slot,
-      color
-        .set(o.color)
-        .multiplyScalar(
-          0.8 + world.hash(Math.floor(o.x), Math.floor(o.z)) * 0.42,
-        ),
-    );
+    const x = Math.floor(o.x),
+      z = Math.floor(o.z);
+    color.set(o.color).multiplyScalar(0.8 + world.hash(x, z) * 0.42);
+    if (o.tree) {
+      const warmth = world.hash(x + 348, z - 132);
+      color.r *= 0.76 + warmth * 0.96;
+      color.g *= 0.94 + warmth * 0.27;
+      color.b *= 1.14 - warmth * 0.58;
+    }
+    mesh.setColorAt(o.slot, color);
     if (o.tree) {
       const wood = near ? trunks : farTrunks;
       if (near) trunkIndex.set(o, wood.count);
@@ -293,18 +318,7 @@ function occlusion() {
       o.y + o.s * (o.tree ? 7 : 0.8) > p.y + 0.6;
     if (o.hidden === hide) continue;
     o.hidden = hide;
-    matrix.makeRotationY(o.x);
-
-    const scale = hide ? 0 : o.s;
-    matrix
-      .scale(
-        new T.Vector3(
-          scale,
-          scale * canopyScale(o),
-          scale * (o.tree ? 1 : 0.8),
-        ),
-      )
-      .setPosition(o.x, o.y, o.z);
+    place(o, hide);
     for (const mesh of o.tree ? [trunks, canopy(o, true)] : [stones]) {
       const slot = mesh === trunks ? trunkIndex.get(o)! : o.slot;
       mesh.setMatrixAt(slot, matrix);
@@ -896,7 +910,7 @@ renderer.setAnimationLoop((t) => {
   renderer.shadowMap.autoUpdate = false;
   const compact = detailRange < 32;
   // Stagger the offscreen pass with shadow updates.
-  const visibleWater = terrain.seesWater(camera);
+  const visibleWater = shore.select(camera);
   const reflectNow =
     visibleWater &&
     (!water.visible || frameNo === 0 || frameNo % (compact ? 8 : 4) === 1);
@@ -932,6 +946,8 @@ renderer.setAnimationLoop((t) => {
       reflection: mirror.stats(),
       reflectNow,
       visibleWater,
+      waterTriangles: shore.geometry.drawRange.count / 3,
+      wetTriangles: shore.total,
       oak: oak.count,
       willow: willow.count,
       conifers: crowns.count,

@@ -54,6 +54,10 @@ try {
     if (region === "Woodland") assert(state.ferns > 0);
     if (region === "Mountains") assert(state.gravel > 0);
     if (region === "Coastlands") assert(state.visibleWater);
+    assert(state.waterTriangles <= state.wetTriangles);
+    assert.equal(state.waterTriangles > 0, state.visibleWater);
+    if (region === "Coastlands")
+      assert(state.waterTriangles < state.wetTriangles);
     if (state.visibleWater)
       assert(state.reflection.renders > 0 && state.reflection.triangles > 0);
     if (region === "Meadows") assert(state.oak > 0);
@@ -99,6 +103,8 @@ try {
       ...stats,
       triangles: state.triangles,
       draws: state.draws,
+      waterTriangles: state.waterTriangles,
+      wetTriangles: state.wetTriangles,
       reflection: state.reflection,
     });
     console.log(results.at(-1));
