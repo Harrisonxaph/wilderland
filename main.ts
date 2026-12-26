@@ -530,7 +530,11 @@ function resize() {
   renderer.setPixelRatio(ratio);
   renderer.setSize(innerWidth, innerHeight);
 }
-onresize = resize;
+// Changing the drawing buffer clears it. Apply resizes just before drawing.
+let pendingResize = false;
+onresize = () => {
+  pendingResize = true;
+};
 resize();
 
 const diagnostics = params.has("benchmark");
@@ -595,6 +599,10 @@ clock.connect(document);
 renderer.setAnimationLoop((t) => {
   clock.update();
   if (menu.open || book.open || document.hidden) return;
+  if (pendingResize) {
+    resize();
+    pendingResize = false;
+  }
   const dt = min(0.065, clock.getDelta()),
     key = (k: string) => Number(keys.has("Key" + k)),
     x = u + key("D") - key("A"),
@@ -835,7 +843,7 @@ renderer.setAnimationLoop((t) => {
     }
     if (fps < 29 && ratio > 0.7) {
       ratio = max(0.7, ratio - 0.2);
-      resize();
+      pendingResize = true;
     }
     total = frames = 0;
   }

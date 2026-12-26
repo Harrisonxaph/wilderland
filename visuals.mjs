@@ -79,7 +79,10 @@ try {
         contrast: Math.round(Math.sqrt(sq / (rgb.length / 4) - avg ** 2)),
       };
     }, bytes.toString("base64"));
-    assert(stats.contrast > 8 && stats.luminance > 12 && stats.luminance < 245);
+    assert(
+      stats.contrast > 8 && stats.luminance > 12 && stats.luminance < 245,
+      JSON.stringify({ region, ...stats }),
+    );
     assert.deepEqual(errors, []);
     results.push({
       region,
