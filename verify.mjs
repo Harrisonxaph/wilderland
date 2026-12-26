@@ -24,6 +24,10 @@ for (let a = -3; a <= 3; a++)
           ["color", "getR"],
           ["color", "getY"],
           ["color", "getZ"],
+          ["cover", "getX"],
+          ["cover", "getY"],
+          ["cover", "getZ"],
+          ["cover", "getW"],
         ]) {
           const read = component === "getR" ? "getX" : component;
           assert.equal(tile[attr][read](j), other[attr][read](k));
@@ -274,3 +278,108 @@ for (const aspect of [390 / 844, 844 / 390]) {
 }
 assert(retained > 0);
 console.log("In-frustum water bounds retained across 48 views:", retained);
+
+import { fields, pixels } from "./ground.mjs";
+import { readFile } from "node:fs/promises";
+import { inflateSync } from "node:zlib";
+// Confirm periodic source fields in both axes and compare every baked pixel.
+// The emitter uses a single IDAT chunk with no row filters.
+for (let i = 0; i < 256; i++) {
+  assert(fields(i, 0).every((n, c) => Math.abs(n - fields(i, 256)[c]) < 1e-10));
+  assert(fields(0, i).every((n, c) => Math.abs(n - fields(256, i)[c]) < 1e-10));
+}
+const png = await readFile(new URL("./ground.png", import.meta.url));
+const raw = inflateSync(png.subarray(41, 41 + png.readUInt32BE(33)));
+const reference = Buffer.from(pixels());
+for (let i = 0; i < 256; i++) {
+  assert.equal(raw[769 * i], 0);
+  assert.deepEqual(
+    raw.subarray(i * 769 + 1, (i + 1) * 769),
+    reference.subarray(i * 768, (i + 1) * 768),
+  );
+}
+console.log("Packed ground fields repeat and agree with 65,536 baked pixels");
+
+import { coverBatch } from "./cover.ts";
+import { tuft } from "./art.ts";
+// Test at the two wind extrema and at rest. Every visible tip or root must
+// have its matrix and colour in the compacted buffer, even after turning.
+const blades = new T.InstancedMesh(tuft(), new T.MeshLambertMaterial(), 625);
+const patch = coverBatch(blades, 1.9);
+const stands = [];
+for (let i = -2; i <= 2; i++)
+  for (let j = -2; j <= 2; j++)
+    for (let k = 0; k < 25; k++) {
+      stands.push([
+        i * 8 + 1.6 * ((k % 5) - 2),
+        0.43 * Math.sin(k),
+        j * 8 + 1.6 * (Math.floor(k / 5) - 2),
+        0.16,
+        1,
+        0.14,
+        k * 0.68,
+        0x405000 + stands.length,
+      ]);
+    }
+patch.rebuild(stands);
+const bladeMatrix = new T.Matrix4(),
+  point = new T.Vector3(),
+  bladePos = blades.geometry.attributes.position;
+const swatch = new T.Color(),
+  bladeView = new T.Frustum();
+const orbit = new T.PerspectiveCamera(58, 1, 0.08, 550);
+let visibleTips = 0;
+for (const aspect of [390 / 844, 844 / 390]) {
+  orbit.aspect = aspect;
+  orbit.updateProjectionMatrix();
+  for (let i = 0; i < 24; i++) {
+    const yaw = (i * Math.PI) / 12;
+    orbit.position.set(5 * Math.sin(yaw), 2, 5 * Math.cos(yaw));
+    orbit.lookAt(0, 1.6, 0);
+    orbit.updateMatrixWorld();
+    bladeView.setFromProjectionMatrix(
+      new T.Matrix4().multiplyMatrices(
+        orbit.projectionMatrix,
+        orbit.matrixWorldInverse,
+      ),
+    );
+    patch.select(bladeView);
+    const rev = blades.instanceMatrix.version;
+    patch.select(bladeView);
+    assert.equal(blades.instanceMatrix.version, rev);
+    assert(blades.count > 0 && blades.count < stands.length);
+    const drawn = new Set();
+    for (let b = 0; b < blades.count; b++) {
+      blades.getMatrixAt(b, bladeMatrix);
+      blades.getColorAt(b, swatch);
+      const id = swatch.getHex() - 0x405000;
+      const [x, y, z] = stands[id];
+      assert(
+        point
+          .setFromMatrixPosition(bladeMatrix)
+          .distanceTo(new T.Vector3(x, y, z)) < 1e-5,
+      );
+      drawn.add(id);
+    }
+    for (const [id, [x, y, z, w, h, d, r]] of stands.entries()) {
+      bladeMatrix
+        .makeRotationY(r)
+        .scale(point.set(w, h, d))
+        .setPosition(x, y, z);
+      for (const gust of [-1.4, 0, 1.4])
+        for (let v = 0; v < bladePos.count; v++) {
+          point.fromBufferAttribute(bladePos, v);
+          point.x += gust * point.y * point.y * 0.91;
+          if (bladeView.containsPoint(point.applyMatrix4(bladeMatrix))) {
+            assert(drawn.has(id));
+            visibleTips++;
+          }
+        }
+    }
+  }
+}
+assert(visibleTips > 0);
+patch.rebuild([]);
+patch.select(bladeView);
+assert.equal(blades.count, 0);
+console.log("Visible grass vertices retained across 48 views:", visibleTips);

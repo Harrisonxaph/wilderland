@@ -6,7 +6,8 @@
     "test": "node verify.mjs && node test.mjs",
     "build": "tsc --noEmit && vite build",
     "dev": "vite",
-    "visuals": "node visuals.mjs"
+    "visuals": "node visuals.mjs",
+    "ground": "node ground.mjs"
   },
   "keywords": [],
   "author": "",

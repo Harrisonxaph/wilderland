@@ -4,9 +4,7 @@ let state = 4481;
 const rand = () => (state = (state * 16807) % 2147483647) / 2147483647;
 const { cos, sin, PI } = Math;
 export const wind = { value: 0 };
-export function paint(
-  style: "bark" | "wool" | "earth" | "cloak" | "cloud",
-) {
+export function paint(style: "bark" | "wool" | "earth" | "cloak" | "cloud") {
   const c = document.createElement("canvas"),
     s = (c.width = c.height = 256),
     ctx = c.getContext("2d")!;
@@ -106,28 +104,42 @@ export function tuft() {
     colors: number[] = [];
   for (let i = 0; i < 5; i++) {
     const a = 2.4 * i,
-      r = 0.4 + rand() * 1.6,
-      h = 0.45 + rand() * 0.75;
+      r = 0.18 + rand() * 0.83,
+      h = 0.59 + rand() * 0.6;
+    const spread = 0.32 + 0.12 * sin(2 * i);
     for (const [offset, y] of [
-      [-0.35, 0],
-      [0.35, 0],
+      [-spread, 0],
+      [spread, 0],
       [0, h],
     ]) {
+      const reach = r + y * (0.93 + 0.49 * cos(i * 3));
       pos.push(
-        cos(a) * (r + y * 1.35) + offset * sin(a),
+        cos(a) * reach + offset * sin(a),
         y,
-        sin(a) * (r + y * 1.35) - offset * cos(a),
+        sin(a) * reach - offset * cos(a),
       );
       uv.push(offset, y);
-      const k = y ? 1.44 : 0.39;
-      colors.push(k, k, k * 0.78);
+      const k = y ? 1.56 + 0.3 * cos(i * 2.7) : 0.42;
+      colors.push(k * (y ? 1.12 : 0.84), k, k * 0.56);
     }
   }
-  return geometry(pos, uv, colors);
+  const g = geometry(pos, uv, colors);
+  // A soft upward bias keeps the shaded sides of thin blades legible.
+  const n = g.attributes.normal;
+  for (let i = 0; i < n.count; i++)
+    n.setXYZ(i, n.getX(i) * 0.12, 0.97, n.getZ(i) * 0.12);
+  return g;
 }
 export function breeze(m: T.MeshLambertMaterial) {
   m.onBeforeCompile = (s) => {
     s.uniforms.gust = wind;
+    s.fragmentShader = s.fragmentShader.replace(
+      "#include <normal_fragment_begin>",
+      `
+      float faceDirection=1.;
+      vec3 normal=normalize(vNormal);
+    `,
+    );
     s.vertexShader =
       "uniform float gust;\n" +
       s.vertexShader.replace(
@@ -264,27 +276,96 @@ export function broadleaf(wet: boolean, far: boolean) {
   return mergeGeometries(parts);
 }
 
-// Five cupped petals around a raised pollen centre, in one instanced mesh.
-export function wildflower() {
+// The negative UV flag keeps the stalk and pollen colours independent of
+// the biome tint on the petals or reed head.
+export function flowerMaterial() {
+  const m = new T.MeshLambertMaterial({
+    vertexColors: true,
+    side: T.DoubleSide,
+    emissive: 0x151204,
+  });
+  m.onBeforeCompile = (shader) => {
+    shader.vertexShader = shader.vertexShader.replace(
+      "#include <color_vertex>",
+      `#include <color_vertex>
+      if(uv.y < 0.) vColor.rgb=color;
+    `,
+    );
+  };
+  return m;
+}
+
+export function wildflower(reed = false) {
   const pos: number[] = [],
     uv: number[] = [],
     tones: number[] = [];
-  function vertex(a: number, r: number, h: number, t: number) {
+  function vertex(
+    a: number,
+    r: number,
+    h: number,
+    t: number,
+    fixed?: number[],
+  ) {
     pos.push(r * cos(a), h, r * sin(a));
-    uv.push(0.5 + 0.5 * r * cos(a), 0.5 + 0.5 * r * sin(a));
-    tones.push(t, t * 0.96, t * 0.82);
+    uv.push(0, fixed ? -1 : 0);
+    if (fixed) tones.push(...fixed);
+    else tones.push(t, t * 0.96, t * 0.82);
   }
-  for (let i = 0; i < 5; i++) {
-    const a = i * PI * 0.4;
-    vertex(a, 0.08, 0, 0.7);
-    vertex(a - 0.51, 0.77, 0.24, 1.15);
-    vertex(a, 1, 0.6, 1.5);
-    vertex(a, 0.08, 0, 0.7);
-    vertex(a, 1, 0.6, 1.5);
-    vertex(a + 0.51, 0.77, 0.24, 1.15);
-    vertex(a, 0, 0.54, 1.8);
-    vertex(a, 0.32, 0.11, 1.23);
-    vertex(a + PI * 0.4, 0.32, 0.11, 1.23);
+  const dark = [0.043, 0.108, 0.013],
+    leaf = [0.225, 0.38, 0.07],
+    gold = [1, 0.52, 0.064];
+  for (const a of [0, PI / 2]) {
+    // Crossed ribbons support each bloom without a separate stem draw.
+    for (const [x, y] of [
+      [-1, 0],
+      [1, 0],
+      [1, 1],
+      [1, 1],
+      [-1, 1],
+      [-1, 0],
+    ])
+      vertex(
+        a,
+        x * (reed ? 0.108 : 0.078),
+        y * 3.23 - 0.13,
+        1,
+        y ? leaf : dark,
+      );
+    const side = a ? 1 : -1;
+    vertex(a, 0, 0.28, 1, dark);
+    vertex(a + 0.39, side * 0.62, 1.05, 1, leaf);
+    vertex(a, side * (reed ? 1.54 : 1), reed ? 2.97 : 1.75, 1, leaf);
+  }
+  if (reed) {
+    for (let i = 0; i < 5; i++) {
+      const a = i * 0.4 * PI,
+        b = a + 0.4 * PI;
+      vertex(a, 0, 2.88, 0.5);
+      vertex(a, 0.32, 3.06, 1);
+      vertex(b, 0.32, 3.06, 1);
+      vertex(a, 0.32, 3.06, 1);
+      vertex(a, 0.29, 4.14, 1.62);
+      vertex(b, 0.32, 3.06, 1);
+      vertex(a, 0.29, 4.14, 1.62);
+      vertex(b, 0.29, 4.14, 1.62);
+      vertex(b, 0.32, 3.06, 1);
+      vertex(a, 0.29, 4.14, 1.62);
+      vertex(a, 0, 4.4, 1.9);
+      vertex(b, 0.29, 4.14, 1.62);
+    }
+  } else {
+    for (let i = 0; i < 5; i++) {
+      const a = i * 0.4 * PI;
+      vertex(a, 0.06, 3, 0.85);
+      vertex(a - 0.51, 0.77, 3.2, 1.26);
+      vertex(a, 1, 3.53, 1.56);
+      vertex(a, 0.06, 3, 0.85);
+      vertex(a, 1, 3.53, 1.56);
+      vertex(a + 0.51, 0.77, 3.2, 1.26);
+      vertex(a, 0, 3.44, 1, gold);
+      vertex(a, 0.32, 3.09, 1, gold);
+      vertex(a + 0.4 * PI, 0.32, 3.09, 1, gold);
+    }
   }
   return geometry(pos, uv, tones);
 }

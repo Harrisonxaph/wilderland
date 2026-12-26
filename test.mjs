@@ -112,6 +112,35 @@ try {
   console.log(await state());
   await page.screenshot({ path: "/tmp/night.jpg" });
   assert.deepEqual(errors, []);
+  await page.close();
+
+  // A failed image request should degrade terrain detail without halting play.
+  const offline = await browser.newPage({
+    viewport: { width: 480, height: 320 },
+  });
+  offline.on("pageerror", (e) => errors.push(String(e)));
+  let intercepted = false;
+  await offline.route("**/*.png", (route) => {
+    if (
+      !new URL(route.request().url()).pathname
+        .split("/")
+        .pop()
+        .startsWith("ground")
+    )
+      return route.continue();
+    intercepted = true;
+    return route.abort();
+  });
+  await offline.goto("http://127.0.0.1:3000/?inspect");
+  await offline.waitForFunction(() => window.wilderland?.frames >= 2, null, {
+    timeout: 90000,
+  });
+  const fallback = await offline.evaluate(() => window.wilderland);
+  assert(intercepted);
+  assert.equal(fallback.packedGround, false);
+  assert(fallback.triangles > 20000 && fallback.grass > 0);
+  assert.deepEqual(errors, []);
+  console.log("Blocked ground image, fallback scene rendered");
 } finally {
   await browser.close();
 }

@@ -15,6 +15,7 @@ The default world uses seed 732. Append ?seed=812 to the preview to start or res
 ## Architecture
 
 - world.ts defines biome profiles, seeded integer hashing, elevation, terrain interpolation, habitat suitability, resource IDs and real-time regeneration intervals. Five profiles control tree colour, density and scale, ground cover, mineral colour and habitat. Flora and deposits share low-poly geometry. Natural distribution varies with elevation and local noise. Walking on flowering plants flattens them for five minutes. Tree and mineral timers are available for future interactions. There is no harvesting, crafting, construction, character progression or combat.
+- ground.mjs generates the packed terrain texture. cover.ts culls ground vegetation and loose stones in eight-metre cells while keeping plant identifiers and trampling independent of the camera.
 - stream.ts keeps a seven-by-seven window of 48 m tiles. Each has 24 × 24 cells. Heights, surface colours and normals sample global coordinates including adjacent terrain. Leaving tiles dispose of geometry. Returning tiles regenerate from the seed. The distant ring is atmospheric scenery. The playable surface has no artificial edge. Very large coordinates remain subject to WebGL precision limits.
 - journal.ts handles versioned per-seed local saves, four-metre discovery cells, waypoint controls and canvas cartography. Environmental changes use sparse ID-to-expiry entries. Regeneration continues while the game is closed.
 - traveller.ts builds the weighted skeleton and costume.ts generates the outfit and animated cloak. gait.ts computes cadence, ground contacts and two-link leg poses.
@@ -22,7 +23,7 @@ The default world uses seed 732. Append ?seed=812 to the preview to start or res
 
 ## Cloud build
 
-Use Node 24, npm ci and npm run build. Vite emits dist for Vercel. Serve dist at port 3000 and run npm test with Chromium installed. CHROME overrides the Chromium binary path. The included GitHub Actions workflow runs the same tests and uploads review screenshots. Import the directory as the repository root. No art editor or external asset downloads are required. All models and textures are generated at runtime. Three.js uses the MIT licence.
+Use Node 24, npm ci and npm run build. Vite emits dist for Vercel. Serve dist at port 3000 and run npm test with Chromium installed. CHROME overrides the Chromium binary path. The included GitHub Actions workflow runs the same tests and uploads review screenshots. Import the directory as the repository root. No art editor or external asset downloads are required. The repository includes one generated ground texture. Run npm run ground to regenerate it in Cloud after editing ground.mjs. Tests compare it against the generator. The remaining textures and models are generated at runtime. Three.js uses the MIT licence.
 
 See VERIFICATION.md for results and open device checks.
 

@@ -55,22 +55,37 @@ export function stream(scene: T.Scene, world: World, map: T.Texture) {
   material.onBeforeCompile = (shader) => {
     shader.uniforms.contact = contact;
     shader.vertexShader =
-      "varying vec3 landPoint;\n" +
+      "attribute vec4 cover; varying vec4 weights; varying vec3 landPoint;\n" +
       shader.vertexShader.replace(
         "#include <begin_vertex>",
         `#include <begin_vertex>
+    weights=cover;
     landPoint=(modelMatrix*vec4(position,1.)).xyz;`,
       );
     shader.fragmentShader =
-      "varying vec3 landPoint; uniform vec3 contact;\n" +
+      "varying vec4 weights; varying vec3 landPoint; uniform vec3 contact;\n" +
       shader.fragmentShader.replace(
-        "#include <color_fragment>",
-        `#include <color_fragment>
-    vec3 dp=landPoint-contact;
-    float shadow=1.-smoothstep(0.,.48,dot(dp.xz,dp.xz)+.41*dp.y*dp.y);
-    float wet=1.-smoothstep(.0,.35,landPoint.y);
-    float grain=texture2D(map, vMapUv*3.).r;
-    diffuseColor.rgb*=mix(vec3(1.),vec3(.39,.42,.5),shadow)*(.72+grain*.38)*(1.-wet*.29);`,
+        "#include <map_fragment>",
+        `
+        // Tile boundaries offset the second sample by integer UVs.
+        vec3 fine=texture2D(map,vMapUv).rgb;
+        vec3 broad=texture2D(map,mat2(.375,.25,-.25,.375)*vMapUv).rgb;
+        float turf=.83+1.07*(fine.r-.55)+.47*(broad.r-.55);
+        float shale=.82+1.1*(fine.g-.55)+.79*(broad.g-.55);
+        float dunes=.83+.94*(fine.b-.56)+.37*(broad.b-.56);
+        float mineral=mix(dunes,shale,weights.x);
+        float relief=mix(turf,mineral,max(weights.x,weights.y));
+        // Drifts soften stone edges except on patches of wind-scoured rock.
+        float drift=smoothstep(.22,.58,broad.g+.44*(fine.b-.55));
+        float snow=.81+.45*(fine.b-.55)+.34*(broad.b-.55);
+        relief=mix(relief,mix(.32*shale,snow,drift),weights.z);
+        vec3 grainTint=mix(vec3(1.),vec3(1.33,.81,.55),
+            weights.w*smoothstep(.6,.81,broad.r+.28*(fine.r-.5)));
+        vec3 dp=landPoint-contact;
+        float shadow=1.-smoothstep(0.,.48,dot(dp.xz,dp.xz)+.41*dp.y*dp.y);
+        float wet=1.-smoothstep(.0,.48,landPoint.y+.35*(fine.b-.55));
+        diffuseColor.rgb*=max(.15,relief)*grainTint*mix(vec3(1.),vec3(.39,.42,.5),shadow)*(1.-wet*.33);
+      `,
       );
   };
   let current = "";
@@ -98,6 +113,7 @@ export function stream(scene: T.Scene, world: World, map: T.Texture) {
         const g = new T.PlaneGeometry(size, size, 24, 24).rotateX(-Math.PI / 2),
           p = g.attributes.position,
           n = g.attributes.normal,
+          cover = new Uint8Array(4 * p.count),
           c = [];
         const water = new T.Box3(),
           point = new T.Vector3();
@@ -132,25 +148,30 @@ export function stream(scene: T.Scene, world: World, map: T.Texture) {
             color.lerp(blend.set(value), amount);
           const jitter = world.noise(u * 0.18, v * 0.18);
           color.set(biomes.Meadows.land);
-          coat(
-            biomes.Woodland.land,
+          const forest =
             smooth(world.noise(u / 54 + 5, v / 54 + 17), 0.32, 0.62) *
-              smooth(Math.hypot(u, v), 8, 20),
-          );
-          coat(biomes.Coastlands.land, 1 - smooth(h, 0.9, 3.3));
-          coat(
-            biomes.Marshlands.land,
+            smooth(Math.hypot(u, v), 8, 20);
+          const beach = 1 - smooth(h, 0.9, 3.3);
+          const marsh =
             smooth(world.noise(u / 60 + 9, v / 60), 0.39, 0.61) *
-              (1 - smooth(h, 0.6, 3.2)) *
-              smooth(h, -1, 0),
+            (1 - smooth(h, 0.6, 3.2)) *
+            smooth(h, -1, 0);
+          const stone = Math.max(
+            smooth(h, 12, 20),
+            1 - smooth(normal.y, 0.62, 0.85),
           );
-          coat(
-            biomes.Mountains.land,
-            Math.max(smooth(h, 12, 20), 1 - smooth(normal.y, 0.62, 0.85)),
-          );
-          coat(
-            0xfaf8f1,
-            smooth(h + jitter * 5, 25, 32) * smooth(normal.y, 0.48, 0.87),
+          const snow =
+            smooth(h + jitter * 5, 25, 32) * smooth(normal.y, 0.48, 0.87);
+          coat(biomes.Woodland.land, forest);
+          coat(biomes.Coastlands.land, beach);
+          coat(biomes.Marshlands.land, marsh);
+          coat(biomes.Mountains.land, stone);
+          coat(0xfaf8f1, snow);
+          cover[i * 4] = Math.round(255 * stone);
+          cover[i * 4 + 1] = Math.round(255 * beach * (1 - marsh));
+          cover[i * 4 + 2] = Math.round(255 * snow);
+          cover[i * 4 + 3] = Math.round(
+            255 * Math.max(forest * (1 - beach), marsh) * (1 - stone),
           );
           const meadow = world.noise(u * 0.055, v * 0.055);
           color.multiplyScalar((0.69 + jitter * 0.56) * occlusion[i]);
@@ -161,6 +182,7 @@ export function stream(scene: T.Scene, world: World, map: T.Texture) {
           }
           c.push(color.r, color.g, color.b);
         }
+        g.setAttribute("cover", new T.Uint8BufferAttribute(cover, 4, true));
         g.setAttribute("color", new T.Float32BufferAttribute(c, 3));
         const mesh = new T.Mesh(g, material);
         mesh.receiveShadow = true;

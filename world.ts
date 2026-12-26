@@ -1,6 +1,7 @@
 export const size = 48;
 export const biomes = {
   Meadows: {
+    grass: [0x97b446, 0x679333],
     land: 0x9ca747,
     tree: "Field oak",
     leaf: 0x487039,
@@ -13,6 +14,7 @@ export const biomes = {
     scale: 1,
   },
   Woodland: {
+    grass: [0x547734, 0x3e6938],
     land: 0x517334,
     tree: "Fir and oak",
     leaf: 0x214f40,
@@ -25,6 +27,7 @@ export const biomes = {
     scale: 1.55,
   },
   Mountains: {
+    grass: [0x939551, 0x6a8148],
     land: 0x858688,
     tree: "Dwarf spruce",
     leaf: 0x426263,
@@ -37,6 +40,7 @@ export const biomes = {
     scale: 0.72,
   },
   Marshlands: {
+    grass: [0x718639, 0x50661e],
     land: 0x667744,
     tree: "Willow",
     leaf: 0x656e2c,
@@ -49,6 +53,7 @@ export const biomes = {
     scale: 1.17,
   },
   Coastlands: {
+    grass: [0xd7b665, 0x9ca464],
     land: 0xd9b87f,
     tree: "Shore pine",
     leaf: 0x557657,

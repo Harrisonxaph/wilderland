@@ -1,3 +1,4 @@
+import { coverBatch } from "./cover.ts";
 import { airborne, skyFragment, ridgeHaze } from "./atmosphere.ts";
 import { shoreline, shoreVertex, shoreFragment } from "./shore.ts";
 import { cadence, foothold, solveLeg } from "./gait.ts";
@@ -17,6 +18,7 @@ import {
   bracken,
   leafLitter,
   wildflower,
+  flowerMaterial,
   wind,
 } from "./art.ts";
 const { sin, cos, hypot, max, min, PI } = Math,
@@ -72,8 +74,14 @@ const params = new URLSearchParams(location.search),
   log = journal(params),
   world = generate(log.data.seed);
 recover(log.data.changes);
+const groundMap = await new T.TextureLoader()
+  .loadAsync(new URL("./ground.png", import.meta.url).href)
+  .catch(() => paint("earth"));
+groundMap.wrapS = groundMap.wrapT = T.RepeatWrapping;
+groundMap.repeat.setScalar(8);
+groundMap.anisotropy = 2;
 const { noise, floorAt } = world,
-  terrain = stream(scene, world, paint("earth"));
+  terrain = stream(scene, world, groundMap);
 function batch(
   geo: T.BufferGeometry,
   mat: T.Material,
@@ -336,24 +344,9 @@ const blades = batch(
   false,
   8000,
 );
-const reeds = batch(
-  new T.CapsuleGeometry(0.32, 1.56, 2, 5),
-  new T.MeshLambertMaterial(),
-  [],
-  false,
-  600,
-);
-const blooms = batch(
-  wildflower(),
-  new T.MeshLambertMaterial({
-    emissive: 0x211606,
-    side: T.DoubleSide,
-    vertexColors: true,
-  }),
-  flowers,
-  false,
-  600,
-);
+const blossom = flowerMaterial();
+const reeds = batch(wildflower(true), blossom, [], false, 600);
+const blooms = batch(wildflower(), blossom, flowers, false, 600);
 // Cache ground samples across overlapping tile windows and trampling updates.
 const ferns = batch(
   bracken(),
@@ -371,8 +364,17 @@ const scree = batch(
   new T.MeshLambertMaterial({ flatShading: true, map: grain }),
   [],
   false,
-  600,
+  625,
 );
+// Wind shifts the blade tips by up to 1.4 * 0.91 * 1.2² in mesh space.
+const turf = coverBatch(blades, 1.9),
+  undergrowth = coverBatch(ferns),
+  stonesOnGround = coverBatch(scree),
+  petals = coverBatch(blooms),
+  rushes = coverBatch(reeds);
+const groundBatches = [turf, undergrowth, stonesOnGround, petals, rushes];
+const groundView = new T.Frustum(),
+  groundVP = new T.Matrix4();
 const plantCache = new Map<string, Float64Array>();
 let meadowX = Infinity,
   meadowZ = Infinity;
@@ -456,25 +458,27 @@ function refreshMeadow() {
           x,
           y - 0.048,
           z,
-          s * 0.205,
+          s * (region === "Marshlands" ? 0.27 : 0.373),
           h,
-          s * 0.18,
+          s * (region === "Marshlands" ? 0.235 : 0.321),
           i,
-          rand() < 0.5 ? profile.land : profile.leaf,
+          profile.grass[rand() < 0.5 ? 0 : 1],
         ]);
         if (rand() < 0.045 && flowers.length < 600 && !depressed) {
           plantIds.push(id);
+          const width =
+            region === "Marshlands"
+              ? 0.085
+              : region === "Woodland"
+                ? 0.069
+                : 0.082;
           flowers.push([
             x,
-            y + h * 0.72,
+            y,
             z,
-            region === "Marshlands" ? 0.081 : 0.087,
-            region === "Marshlands"
-              ? 0.119
-              : region === "Woodland"
-                ? 0.15
-                : 0.07,
-            region === "Marshlands" ? 0.081 : 0.087,
+            width,
+            (h * 0.88 + (region === "Marshlands" ? 0.14 : 0.093)) / 3,
+            width,
             i,
             profile.flower,
           ]);
@@ -483,33 +487,13 @@ function refreshMeadow() {
     }
   for (const key of plantCache.keys())
     if (!retained.has(key)) plantCache.delete(key);
-  for (const [mesh, points] of [
-    [ferns, fronds],
-    [scree, gravel],
-    [blades, grass],
-    [blooms, flowers.filter((f) => f[7] !== biomes.Marshlands.flower)],
-    [reeds, flowers.filter((f) => f[7] === biomes.Marshlands.flower)],
-  ] as const) {
-    mesh.count = points.length;
-    points.forEach(([x, y, z, w, h, d, r, c], i) => {
-      matrix
-        .makeRotationY(r)
-        .scale(scale.set(w, h, d))
-        .setPosition(x, y, z);
-      mesh.setMatrixAt(i, matrix);
-      mesh.setColorAt(i, tint.set(c));
-    });
-    mesh.instanceMatrix.addUpdateRange(0, mesh.count * 16);
-    mesh.instanceMatrix.needsUpdate = true;
-    if (mesh.instanceColor) {
-      mesh.instanceColor.addUpdateRange(0, mesh.count * 3);
-      mesh.instanceColor.needsUpdate = true;
-    }
-    mesh.frustumCulled = false;
-  }
+  turf.rebuild(grass);
+  undergrowth.rebuild(fronds);
+  stonesOnGround.rebuild(gravel);
+  petals.rebuild(flowers.filter((f) => f[7] !== biomes.Marshlands.flower));
+  rushes.rebuild(flowers.filter((f) => f[7] === biomes.Marshlands.flower));
 }
-const scale = new T.Vector3(),
-  tint = new T.Color();
+const scale = new T.Vector3();
 const hero = new T.Group(),
   body = new T.Group();
 scene.add(hero);
@@ -919,6 +903,13 @@ renderer.setAnimationLoop((t) => {
   const compact = detailRange < 32;
   // Stagger the offscreen pass with shadow updates.
   const visibleWater = shore.select(camera);
+  groundView.setFromProjectionMatrix(
+    groundVP.multiplyMatrices(
+      camera.projectionMatrix,
+      camera.matrixWorldInverse,
+    ),
+  );
+  for (const group of groundBatches) group.select(groundView);
   const reflectNow =
     visibleWater &&
     (!water.visible || frameNo === 0 || frameNo % (compact ? 8 : 4) === 1);
@@ -954,6 +945,9 @@ renderer.setAnimationLoop((t) => {
       spineYaw: spine.rotation.y,
       neckYaw: neck.rotation.y,
       velocity,
+      packedGround:
+        groundMap.image instanceof HTMLImageElement &&
+        groundMap.image.width === 256,
       reflection: mirror.stats(),
       reflectNow,
       visibleWater,
@@ -962,6 +956,10 @@ renderer.setAnimationLoop((t) => {
       oak: oak.count,
       willow: willow.count,
       conifers: crowns.count,
+      grass: blades.count,
+      loadedGrass: turf.total,
+      flowers: blooms.count,
+      cattails: reeds.count,
       ferns: ferns.count,
       gravel: scree.count,
       pixelRatio: ratio,

@@ -2,14 +2,14 @@ import { chromium } from "playwright-core";
 import assert from "node:assert/strict";
 import { mkdir, writeFile } from "node:fs/promises";
 const shots = [
-  ["Meadows", 0, 0, 11, "Traveller", Math.PI],
-  ["Meadows", 0, 0, 11, "Stride"],
   ["Meadows", 0, 0, 7.05],
   ["Mountains", -104, 2, 10],
   ["Woodland", -107, 59, 15],
   ["Coastlands", 19, -4, 17],
   ["Marshlands", 4, -43, 8],
   ["Coastlands", 19, -4, 23, "Moonlight"],
+  ["Meadows", 0, 0, 11, "Traveller", Math.PI],
+  ["Meadows", 0, 0, 11, "Stride"],
 ];
 await mkdir("review", { recursive: true });
 const browser = await chromium.launch({
@@ -79,6 +79,12 @@ try {
     const state = await page.evaluate(() => window.wilderland);
     assert.equal(state.region, region);
     assert.equal(state.bones, 13);
+    assert.equal(state.packedGround, true);
+    if (region === "Marshlands") assert(state.cattails > 0);
+    if (region === "Meadows") assert(state.flowers > 0);
+    assert(state.grass <= state.loadedGrass);
+    if (region === "Meadows")
+      assert(state.grass > 0 && state.grass < state.loadedGrass);
     if (name === "Moonlight") assert.equal(state.day, 0);
     if (region === "Woodland") assert(state.ferns > 0);
     if (region === "Mountains") assert(state.gravel > 0);
@@ -133,6 +139,8 @@ try {
       ...stats,
       triangles: state.triangles,
       draws: state.draws,
+      grass: state.grass,
+      loadedGrass: state.loadedGrass,
       waterTriangles: state.waterTriangles,
       wetTriangles: state.wetTriangles,
       reflection: state.reflection,
