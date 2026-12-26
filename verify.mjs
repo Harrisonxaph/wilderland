@@ -72,3 +72,55 @@ for (let x = -144; x < 144; x += 4)
   for (let z = -144; z < 144; z += 4) habitats.add(w.habitat(x, z));
 for (const b of Object.values(biomes)) assert(habitats.has(b.habitat));
 console.log(habitats);
+
+import { solveLeg, foothold } from "./gait.ts";
+for (const slope of [-0.5, 0, 0.4]) {
+  for (const side of [-1, 1])
+    for (let i = 0; i < 64; i++) {
+      const f = foothold(
+        0,
+        0,
+        0,
+        side,
+        (i * Math.PI) / 32,
+        1,
+        (x, z) => -z * slope,
+      );
+      assert(Math.abs(f.grade - slope) < 1e-6);
+      const drop = f.hipLimit - 0.145 - f.ground - f.lift;
+      const { hip, knee, ankle } = solveLeg(f.reach, drop, f.grade);
+      const end = (fn) => 0.395 * fn(hip) + 0.28 * fn(hip + knee);
+      assert(Math.abs(end(Math.sin) - f.reach) < 1e-6);
+      assert(Math.abs(end(Math.cos) - drop) < 1e-6);
+      assert(Math.abs(hip + knee + ankle - Math.atan(slope)) < 1e-6);
+    }
+}
+const camera = new T.PerspectiveCamera(60, 1, 0.1, 80);
+camera.position.set(0, 8, 0);
+camera.lookAt(0, 60, -10);
+assert.equal(s.seesWater(camera), false);
+camera.lookAt(30, 0, -12);
+assert.equal(s.seesWater(camera), true);
+console.log("384 ankle and knee targets, water culling passed");
+
+import { summarize } from "./performance.mjs";
+const fixture = {
+  seconds: 2,
+  frames: 80,
+  fps: 40,
+  p95ms: 30,
+  biome: "Meadows",
+  ratio: 1,
+  detailRange: 38,
+};
+const metrics = summarize({
+  windows: [
+    fixture,
+    { ...fixture, seconds: 4, frames: 100, fps: 25, biome: "Woodland" },
+  ],
+});
+assert.equal(metrics.weightedFPS, 30);
+assert.equal(metrics.secondsInWindowsBelow30, 4);
+assert.equal(metrics.byBiome.length, 2);
+assert.throws(() => summarize({ windows: [{ ...fixture, frames: 300 }] }));
+assert.throws(() => summarize({ windows: [] }));

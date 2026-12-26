@@ -1,10 +1,20 @@
+import { foothold, solveLeg } from "./gait.ts";
 import { traveller } from "./traveller.ts";
 import { reflection } from "./reflection.ts";
 import { generate, biomes, recover, disturb, type NodeData } from "./world.ts";
 import { journal, atlas } from "./journal.ts";
 import { stream } from "./stream.ts";
 import * as T from "three";
-import { paint, pine, tuft, breeze, deposit, broadleaf, wind } from "./art.ts";
+import {
+  paint,
+  pine,
+  tuft,
+  breeze,
+  deposit,
+  broadleaf,
+  wildflower,
+  wind,
+} from "./art.ts";
 const { sin, cos, hypot, max, min, PI } = Math,
   clamp = T.MathUtils.clamp;
 let seed = 732;
@@ -325,9 +335,20 @@ const blades = batch(
   false,
   8000,
 );
+const reeds = batch(
+  new T.CapsuleGeometry(0.32, 1.56, 2, 5),
+  new T.MeshLambertMaterial(),
+  [],
+  false,
+  600,
+);
 const blooms = batch(
-  new T.IcosahedronGeometry(),
-  new T.MeshLambertMaterial({ emissive: 0x211606 }),
+  wildflower(),
+  new T.MeshLambertMaterial({
+    emissive: 0x211606,
+    side: T.DoubleSide,
+    vertexColors: true,
+  }),
   flowers,
   false,
   600,
@@ -388,9 +409,13 @@ function refreshMeadow() {
             x,
             y + h * 0.72,
             z,
-            0.068,
-            0.059,
-            0.069,
+            region === "Marshlands" ? 0.081 : 0.087,
+            region === "Marshlands"
+              ? 0.119
+              : region === "Woodland"
+                ? 0.15
+                : 0.07,
+            region === "Marshlands" ? 0.081 : 0.087,
             i,
             profile.flower,
           ]);
@@ -401,7 +426,8 @@ function refreshMeadow() {
     if (!retained.has(key)) plantCache.delete(key);
   for (const [mesh, points] of [
     [blades, grass],
-    [blooms, flowers],
+    [blooms, flowers.filter((f) => f[7] !== biomes.Marshlands.flower)],
+    [reeds, flowers.filter((f) => f[7] === biomes.Marshlands.flower)],
   ] as const) {
     mesh.count = points.length;
     points.forEach(([x, y, z, w, h, d, r, c], i) => {
@@ -663,14 +689,35 @@ renderer.setAnimationLoop((t) => {
   }
   horizon.position.set(p.x, 0, p.z);
   water.position.set(p.x, 0, p.z);
-  stride += dt * 10 * speed;
+  stride += dt * (swimming ? 5 : 13 * pace) * speed;
   body.position.y =
     0.045 * Math.abs(sin(stride)) * speed + 0.012 * sin(t * 0.003);
   cloak.rotation.x = -0.24 - 0.36 * speed + 0.06 * sin(t * 0.007);
   wind.value = t * 0.001;
-  body.rotation.y = sin(stride) * speed * 0.075;
+  body.rotation.y =
+    sin(stride) * speed * 0.075 + 0.013 * sin(t * 0.002) * (1 - speed);
   cloak.rotation.z = cos(stride) * 0.047 * speed;
-  for (const { arm, leg, shin, elbow, s } of limbs) {
+  const grounded = !swimming && !jump;
+  const contacts = grounded
+    ? limbs.map(({ s }) =>
+        foothold(
+          p.x,
+          p.z,
+          hero.rotation.y + body.rotation.y,
+          s,
+          stride,
+          speed,
+          floorAt,
+        ),
+      )
+    : [];
+  if (grounded)
+    body.position.y = clamp(
+      min(contacts[0].hipLimit, contacts[1].hipLimit) - p.y - 0.82,
+      -0.22,
+      0.08,
+    );
+  for (const [index, { arm, leg, shin, elbow, ankle, s }] of limbs.entries()) {
     elbow.rotation.x =
       0.18 + speed * (0.27 + 0.18 * cos(stride) * s) + (swimming ? 0.52 : 0);
     shin.rotation.x = -Math.max(0, s * cos(stride)) * 0.8 * speed - jump * 0.5;
@@ -679,6 +726,18 @@ renderer.setAnimationLoop((t) => {
       ? sin(stride) * 0.86
       : s * sin(stride) * speed * 0.65;
     leg.rotation.x = -arm.rotation.x + (jump ? s * 0.42 : 0);
+    ankle.rotation.x = 0;
+    if (grounded) {
+      const f = contacts[index];
+      const angles = solveLeg(
+        f.reach,
+        p.y + body.position.y + 0.675 - f.ground - f.lift,
+        f.grade,
+      );
+      leg.rotation.x = angles.hip;
+      shin.rotation.x = angles.knee;
+      ankle.rotation.x = angles.ankle;
+    }
   }
   const dist = camera.aspect < 1 ? 5.3 : 4.65;
   camera.position
@@ -763,13 +822,17 @@ renderer.setAnimationLoop((t) => {
   renderer.shadowMap.autoUpdate = false;
   const compact = detailRange < 32;
   // Stagger the offscreen pass with shadow updates.
-  const reflectNow = frameNo === 0 || frameNo % (compact ? 8 : 4) === 1;
+  const visibleWater = terrain.seesWater(camera);
+  const reflectNow =
+    visibleWater &&
+    (!water.visible || frameNo === 0 || frameNo % (compact ? 8 : 4) === 1);
+  water.visible = visibleWater;
   if (reflectNow)
     mirror.render(
       renderer,
       scene,
       camera,
-      [water, hero, blades, blooms, stones, distantRocks],
+      [water, hero, blades, blooms, reeds, stones, distantRocks],
       compact,
     );
   renderer.shadowMap.needsUpdate = frameNo++ % 2 === 0;
@@ -783,6 +846,7 @@ renderer.setAnimationLoop((t) => {
       knee: limbs[0].shin.rotation.x,
       reflection: mirror.stats(),
       reflectNow,
+      visibleWater,
       oak: oak.count,
       willow: willow.count,
       conifers: crowns.count,

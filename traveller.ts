@@ -57,6 +57,7 @@ export function traveller(body: T.Group) {
     x: number,
     y: number,
     rings: number[][],
+    foot?: T.Bone,
   ) {
     const positions = [],
       indices = [],
@@ -76,8 +77,11 @@ export function traveller(body: T.Group) {
         );
         uv.push(i / n, j / (rings.length - 1));
         colors.push(...new T.Color(c).toArray());
-        indices.push(bones.indexOf(bone), bones.indexOf(distal), 0, 0);
-        weights.push(1 - w, w, 0, 0);
+        if (foot && drop >= 0.675)
+          indices.push(bones.indexOf(distal), bones.indexOf(foot), 0, 0);
+        else indices.push(bones.indexOf(bone), bones.indexOf(distal), 0, 0);
+        const weight = foot && drop === 0.675 ? 0.48 : w;
+        weights.push(1 - weight, weight, 0, 0);
         const k = j * (n + 1) + i;
         if (j && i) faces.push(k - n - 2, k - n - 1, k, k - n - 2, k, k - 1);
       }
@@ -113,6 +117,7 @@ export function traveller(body: T.Group) {
       elbow = joint("elbow" + s, arm, 0, -0.32);
     const leg = joint("thigh" + s, root, s * 0.147, 0),
       shin = joint("knee" + s, leg, 0, -0.395);
+    const ankle = joint("ankle" + s, shin, 0, -0.28);
     tube(arm, elbow, s * 0.35, 1.28, [
       [-0.085, 0.025, navy, 0],
       [0, 0.145, navy, 0],
@@ -128,21 +133,28 @@ export function traveller(body: T.Group) {
       [0.655, 0.07, boot, 1],
       [0.685, 0, boot, 1],
     ]);
-    tube(leg, shin, s * 0.147, 0.82, [
-      [0, 0.14, navy, 0],
-      [0.25, 0.136, 0x2d2726, 0],
-      [0.345, 0.115, 0x2d2726, 0.1],
-      [0.395, 0.12, 0x292124, 0.5],
-      [0.45, 0.14, boot, 0.95],
-      [0.485, 0.145, brass, 1],
-      [0.51, 0.129, boot, 1],
-      [0.675, 0.104, boot, 1],
-      [0.731, 0.125, boot, 1, 1.6, -0.07],
-      [0.79, 0.133, 0x231813, 1, 1.62, -0.07],
-      [0.82, 0.128, 0x231813, 1, 1.62, -0.07],
-      [0.82, 0, 0x231813, 1],
-    ]);
-    return { s, arm, elbow, leg, shin };
+    tube(
+      leg,
+      shin,
+      s * 0.147,
+      0.82,
+      [
+        [0, 0.14, navy, 0],
+        [0.25, 0.136, 0x2d2726, 0],
+        [0.345, 0.115, 0x2d2726, 0.1],
+        [0.395, 0.12, 0x292124, 0.5],
+        [0.45, 0.14, boot, 0.95],
+        [0.485, 0.145, brass, 1],
+        [0.51, 0.129, boot, 1],
+        [0.675, 0.104, boot, 1],
+        [0.731, 0.125, boot, 1, 1.6, -0.07],
+        [0.79, 0.133, 0x231813, 1, 1.62, -0.07],
+        [0.82, 0.128, 0x231813, 1, 1.62, -0.07],
+        [0.82, 0, 0x231813, 1],
+      ],
+      ankle,
+    );
+    return { s, arm, elbow, leg, shin, ankle };
   });
   const skin = new T.SkinnedMesh(
     mergeGeometries(parts),

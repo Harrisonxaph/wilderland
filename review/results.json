@@ -6,8 +6,8 @@
     "hour": 7.05,
     "luminance": 112,
     "contrast": 45,
-    "triangles": 107111,
-    "draws": 44,
+    "triangles": 100193,
+    "draws": 42,
     "reflection": {
       "renders": 2,
       "triangles": 80740,
@@ -36,7 +36,7 @@
     "hour": 15,
     "luminance": 58,
     "contrast": 21,
-    "triangles": 121679,
+    "triangles": 121104,
     "draws": 44,
     "reflection": {
       "renders": 2,
@@ -51,8 +51,8 @@
     "hour": 17,
     "luminance": 115,
     "contrast": 31,
-    "triangles": 94878,
-    "draws": 42,
+    "triangles": 100779,
+    "draws": 46,
     "reflection": {
       "renders": 2,
       "triangles": 82024,
@@ -65,9 +65,9 @@
     "z": -43,
     "hour": 8,
     "luminance": 70,
-    "contrast": 19,
-    "triangles": 116140,
-    "draws": 46,
+    "contrast": 18,
+    "triangles": 117475,
+    "draws": 47,
     "reflection": {
       "renders": 2,
       "triangles": 105428,

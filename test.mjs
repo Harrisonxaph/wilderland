@@ -45,7 +45,7 @@ try {
   await page.tap("#pause");
   assert(await page.isVisible("dialog[open]"));
   const frozen = await state();
-  assert.equal(frozen.bones, 9);
+  assert.equal(frozen.bones, 11);
   const report = page.waitForEvent("download");
   await page.getByText("Save performance report").click();
   const file = await report;

@@ -8,7 +8,10 @@ import {
 } from "./world.ts";
 export function stream(scene: T.Scene, world: World, map: T.Texture) {
   const material = new T.MeshLambertMaterial({ vertexColors: true, map });
-  const tiles = new Map<string, { mesh: T.Mesh; nodes: NodeData[] }>();
+  const tiles = new Map<
+    string,
+    { mesh: T.Mesh; water: T.Box3; nodes: NodeData[] }
+  >();
   let current = "";
   function load(x: number, z: number) {
     const id = Math.floor(x / size) + "," + Math.floor(z / size);
@@ -27,6 +30,8 @@ export function stream(scene: T.Scene, world: World, map: T.Texture) {
           p = g.attributes.position,
           n = g.attributes.normal,
           c = [];
+        const water = new T.Box3(),
+          point = new T.Vector3();
         const normal = new T.Vector3(),
           color = new T.Color(),
           blend = new T.Color();
@@ -35,6 +40,7 @@ export function stream(scene: T.Scene, world: World, map: T.Texture) {
             v = (b + 0.5) * size + p.getZ(i),
             h = world.height(u, v);
           p.setY(i, h);
+          if (h <= 0) water.expandByPoint(point.set(u, 0, v));
           normal
             .set(
               world.height(u - 2, v) - world.height(u + 2, v),
@@ -76,9 +82,24 @@ export function stream(scene: T.Scene, world: World, map: T.Texture) {
         mesh.receiveShadow = true;
         mesh.position.set((a + 0.5) * size, 0, (b + 0.5) * size);
         scene.add(mesh);
-        tiles.set(key, { mesh, nodes: world.populate(a, b) });
+        tiles.set(key, {
+          mesh,
+          water: water.expandByScalar(2),
+          nodes: world.populate(a, b),
+        });
       }
     return Array.from(tiles.values()).flatMap((t) => t.nodes);
   }
-  return { load, tiles };
+  const view = new T.Frustum(),
+    vp = new T.Matrix4();
+  function seesWater(camera: T.PerspectiveCamera) {
+    camera.updateMatrixWorld();
+    view.setFromProjectionMatrix(
+      vp.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse),
+    );
+    for (const tile of tiles.values())
+      if (!tile.water.isEmpty() && view.intersectsBox(tile.water)) return true;
+    return false;
+  }
+  return { load, tiles, seesWater };
 }

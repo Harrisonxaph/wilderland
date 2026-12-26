@@ -4,7 +4,7 @@ Open [the production game](https://wilderland-three.vercel.app/) in a WebGL 2 br
 
 ## Physical Safari measurement
 
-Open [benchmark mode](https://wilderland-three.vercel.app/?benchmark) on iPhone or iPad. After a warmup, play through two day cycles in the foreground. Include all five biomes, swimming and camera turns. Pause and choose **Save performance report** before leaving the page. The JSON file stays on the device. It includes the browser user agent, screen dimensions and approximately two-second windows of FPS, 95th-percentile frame interval, biome at the end of the window, resolution scale and detail distance. No data uploads automatically. Record device model and thermal conditions separately. Reloading clears the measurements.
+Open [benchmark mode](https://wilderland-three.vercel.app/?benchmark) on iPhone or iPad. After a warmup, play through two day cycles in the foreground. Include all five biomes, swimming and camera turns. Pause and choose **Save performance report** before leaving the page. The JSON file stays on the device. It includes the browser user agent, screen dimensions and approximately two-second windows of FPS, 95th-percentile frame interval, biome at the end of the window, resolution scale and detail distance. No data uploads automatically. Record device model and thermal conditions separately. Reloading clears the measurements. Run `node performance.mjs report.json` in Cloud with an exported report to calculate duration-weighted FPS, worst window, time below 30 FPS and biome breakdown. This summary cannot establish device authenticity or visual acceptance.
 
 ## Exploration
 

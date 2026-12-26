@@ -381,3 +381,28 @@ export function broadleaf(wet: boolean, far: boolean) {
   }
   return mergeGeometries(parts);
 }
+
+// Five cupped petals around a raised pollen centre, in one instanced mesh.
+export function wildflower() {
+  const pos: number[] = [],
+    uv: number[] = [],
+    tones: number[] = [];
+  function vertex(a: number, r: number, h: number, t: number) {
+    pos.push(r * cos(a), h, r * sin(a));
+    uv.push(0.5 + 0.5 * r * cos(a), 0.5 + 0.5 * r * sin(a));
+    tones.push(t, t * 0.96, t * 0.82);
+  }
+  for (let i = 0; i < 5; i++) {
+    const a = i * PI * 0.4;
+    vertex(a, 0.08, 0, 0.7);
+    vertex(a - 0.51, 0.77, 0.24, 1.15);
+    vertex(a, 1, 0.6, 1.5);
+    vertex(a, 0.08, 0, 0.7);
+    vertex(a, 1, 0.6, 1.5);
+    vertex(a + 0.51, 0.77, 0.24, 1.15);
+    vertex(a, 0, 0.54, 1.8);
+    vertex(a, 0.32, 0.11, 1.23);
+    vertex(a + PI * 0.4, 0.32, 0.11, 1.23);
+  }
+  return geometry(pos, uv, tones);
+}

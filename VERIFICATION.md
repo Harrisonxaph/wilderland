@@ -9,8 +9,11 @@ Phase 1 remains open for art and mobile performance acceptance. See [ART.md](ART
 | Check | Result | Evidence |
 | --- | --- | --- |
 | Phase 0 preflight | Pass | Original browser suite completed before migration. No critical regression identified in covered behaviour. |
-| TypeScript and Vite | Pass | 16 modules, 154.04 kB compressed JavaScript. Vite warns about the 596.51 kB uncompressed bundle. |
+| TypeScript and Vite | Pass | 17 modules, 155.30 kB compressed JavaScript. Vite warns about the 599.89 kB uncompressed bundle. |
 | Chunk continuity | Pass | 2,100 shared border samples across 49 tiles checked for equal height, normals and red colour channel. |
+| Foot placement | Pass | 384 analytical reach, drop and ankle-angle checks across three grades and both legs. This checks the solver, not foot sliding during play. |
+| Water visibility | Pass | The camera aimed above the loaded terrain rejected water. A view across the lake retained it. |
+| Report analysis | Pass | Synthetic samples validated duration weighting and detection of low-FPS periods. No physical-device data is included. |
 | Collision | Pass | 90 vertical Three.js raycasts matched the movement height calculation within 0.00001 m. |
 | Streaming and repeatability | Pass | Four window changes including negative coordinates and a 3 km jump retained 49 meshes. Original resource list reproduced exactly on return. A different seed changed the terrain sample. |
 | Biomes | Pass | Seed 732 contained trees, deposits and habitat samples for every biome in the initial loaded area. No progression flags exist. |
@@ -25,13 +28,13 @@ The functional browser harness uses 900 × 540 and 390 × 844 CSS pixels. A sepa
 
 | Gameplay image | Main triangles | Main draws | Reflection triangles | Reflection draws |
 | --- | ---: | ---: | ---: | ---: |
-| [Meadows](review/Meadows.jpg) | 107,111 | 44 | 80,740 | 28 |
+| [Meadows](review/Meadows.jpg) | 100,193 | 42 | 80,740 | 28 |
 | [Mountains](review/Mountains.jpg) | 106,878 | 40 | 54,016 | 19 |
-| [Woodland](review/Woodland.jpg) | 121,679 | 44 | 82,082 | 27 |
-| [Coastlands](review/Coastlands.jpg) | 94,878 | 42 | 82,024 | 32 |
-| [Marshlands](review/Marshlands.jpg) | 116,140 | 46 | 105,428 | 28 |
+| [Woodland](review/Woodland.jpg) | 121,104 | 44 | 82,082 | 27 |
+| [Coastlands](review/Coastlands.jpg) | 100,779 | 46 | 82,024 | 32 |
+| [Marshlands](review/Marshlands.jpg) | 117,475 | 47 | 105,428 | 28 |
 
-The graphics harness checks for nine bones, non-empty reflection passes, meadow oak instances and marsh willow instances in addition to the earlier checks. The samples use Three.js renderer.info for the current main view including any shadow work and the most recent offscreen view. The extra pass updates every fourth or eighth frame after startup. Raw data is in review/results.json. The previous five views ranged from 87 to 93 main draws. Batching garments and skinning the body reduced main draw submissions. These figures do not predict frame rate.
+The graphics harness checks for eleven bones, non-empty reflection passes when water is visible, meadow oak instances and marsh willow instances in addition to the earlier checks. The samples use Three.js renderer.info for the current main view including any shadow work and the most recent offscreen view. While wet bounds are in view, the extra pass normally updates every fourth or eighth frame after startup. Raw data is in review/results.json. The previous five views ranged from 87 to 93 main draws. Batching garments and skinning the body reduced main draw submissions. These figures do not predict frame rate.
 
 ## Unverified physical performance
 
