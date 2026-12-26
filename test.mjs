@@ -1,0 +1,110 @@
+import { chromium } from "playwright-core";
+import assert from "node:assert/strict";
+const browser = await chromium.launch({
+  executablePath: process.env.CHROME || "/usr/bin/chromium",
+  args: ["--enable-unsafe-swiftshader"],
+});
+try {
+  const page = await browser.newPage({
+    viewport: { width: 900, height: 540 },
+    hasTouch: true,
+  });
+  const errors = [];
+  page.on("pageerror", (e) => errors.push(String(e)));
+  page.on("console", (m) => {
+    if (m.type() === "error") errors.push(m.text());
+  });
+  await page.goto("http://127.0.0.1:3000/?inspect");
+  await page.waitForSelector("#time span:not(:empty)", { timeout: 60000 });
+  await page.screenshot({ path: "/tmp/world.jpg" });
+  const state = () => page.evaluate(() => window.wilderland);
+  console.log(await state());
+  assert((await state()).hour >= 7.05);
+  const cdp = await page.context().newCDPSession(page);
+  const touch = (type, touchPoints) =>
+    cdp.send("Input.dispatchTouchEvent", { type, touchPoints });
+  await touch("touchStart", [
+    { x: 98, y: 440, id: 1 },
+    { x: 600, y: 200, id: 2 },
+  ]);
+  await touch("touchMove", [
+    { x: 98, y: 390, id: 1 },
+    { x: 640, y: 200, id: 2 },
+  ]);
+  await page.waitForFunction(
+    () => window.wilderland.z < -0.15 && window.wilderland.yaw > 0.1,
+    null,
+    { timeout: 60000 },
+  );
+  await touch("touchEnd", []);
+  console.log(await state());
+  assert((await state()).hour >= 7.05);
+
+  await page.tap("#jump");
+  await page.waitForFunction(() => window.wilderland.jump > 0);
+  await page.tap("#pause");
+  assert(await page.isVisible("dialog[open]"));
+  const frozen = await state();
+  await page.waitForTimeout(300);
+  assert.deepEqual(await state(), frozen);
+  await page.tap("#resume");
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.screenshot({ path: "/tmp/mobile.jpg" });
+  await page.tap("#atlas");
+  await page.tap("#chart", { position: { x: 220, y: 170 } });
+  await page.fill("#label", "Old ford");
+  await page.tap("#pin");
+  await page.screenshot({ path: "/tmp/atlas.jpg" });
+  const record = () =>
+    page.evaluate(() => JSON.parse(localStorage.getItem("wild.1.732")));
+  const saved = await record();
+  assert.equal(saved.pins[0].name, "Old ford");
+  assert(saved.seen.length > 100);
+  await page.reload();
+  await page.waitForFunction(() => window.wilderland?.frames > 0);
+  const restored = await state();
+  assert.equal(restored.x, saved.x);
+  assert.equal(restored.z, saved.z);
+  assert.equal(restored.chunks, 49);
+  await page.tap("#atlas");
+  assert.equal(
+    await page.locator("#pins option").last().textContent(),
+    "Old ford",
+  );
+  await page.selectOption("#pins", "0");
+  await page.tap("#remove");
+  assert.equal((await record()).pins.length, 0);
+  await page.evaluate(() => {
+    const seed = 812;
+    localStorage.setItem(
+      "wild.1.812",
+      JSON.stringify({
+        seed,
+        x: 31,
+        z: -14,
+        yaw: 0,
+        hour: 23,
+        seen: [],
+        pins: [],
+        changes: { expired: 1, "0,0/8": Date.now() + 300000 },
+      }),
+    );
+  });
+  await page.goto("http://127.0.0.1:3000/?inspect&hour=23&seed=812");
+  await page.waitForFunction(() => window.wilderland?.frames > 1);
+  assert.equal((await state()).day, 0);
+  const night = await state();
+  assert.equal(night.seed, 812);
+  assert.equal(night.swimming, true);
+  assert.deepEqual(night.changes, ["0,0/8"]);
+  assert.equal(await page.isVisible("#jump"), false);
+  await page.keyboard.down("w");
+  await page.waitForFunction(() => window.wilderland.z < -14.1);
+  await page.keyboard.up("w");
+  assert.equal((await record()).seed, 732);
+  console.log(await state());
+  await page.screenshot({ path: "/tmp/night.jpg" });
+  assert.deepEqual(errors, []);
+} finally {
+  await browser.close();
+}

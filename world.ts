@@ -1,0 +1,205 @@
+export const size = 48;
+export const biomes = {
+  Meadows: {
+    land: 0x9ca747,
+    tree: "Field pine",
+    leaf: 0x487039,
+    density: 0.24,
+    plant: "Buttercup",
+    flower: 0xffbd30,
+    mineral: "Quartz",
+    ore: 0xdbcdac,
+    habitat: "Hare grassland",
+    scale: 1,
+  },
+  Woodland: {
+    land: 0x517334,
+    tree: "Fir",
+    leaf: 0x214f40,
+    density: 0.75,
+    plant: "Bluebell",
+    flower: 0x939aff,
+    mineral: "Copper",
+    ore: 0xb76e47,
+    habitat: "Deer cover",
+    scale: 1.55,
+  },
+  Mountains: {
+    land: 0x858688,
+    tree: "Dwarf spruce",
+    leaf: 0x426263,
+    density: 0.13,
+    plant: "Edelweiss",
+    flower: 0xffffff,
+    mineral: "Iron",
+    ore: 0x544850,
+    habitat: "Ibex ledge",
+    scale: 0.72,
+  },
+  Marshlands: {
+    land: 0x667744,
+    tree: "Bald cypress",
+    leaf: 0x656e2c,
+    density: 0.35,
+    plant: "Cattail",
+    flower: 0x713720,
+    mineral: "Bog iron",
+    ore: 0x834c30,
+    habitat: "Heron shallows",
+    scale: 1.17,
+  },
+  Coastlands: {
+    land: 0xd9b87f,
+    tree: "Shore pine",
+    leaf: 0x557657,
+    density: 0.14,
+    plant: "Sea thrift",
+    flower: 0xf098ad,
+    mineral: "Salt",
+    ore: 0xffeee0,
+    habitat: "Gull nesting ground",
+    scale: 0.81,
+  },
+};
+export type Zone = keyof typeof biomes;
+export const regen = { plant: 300, tree: 7200, mineral: 14400 };
+export type Changes = Record<string, number>;
+export function disturb(
+  changes: Changes,
+  id: string,
+  kind: keyof typeof regen,
+  now = Date.now(),
+) {
+  changes[id] = now + regen[kind] * 1000;
+}
+export function recover(changes: Changes, now = Date.now()) {
+  let dirty = false;
+  for (const id in changes)
+    if (changes[id] <= now) {
+      delete changes[id];
+      dirty = true;
+    }
+  return dirty;
+}
+export function generate(seed: number) {
+  function hash(i: number, j: number) {
+    let h =
+      Math.imul(i, 374761393) ^
+      Math.imul(j, 668265263) ^
+      Math.imul(seed, 1274126177);
+    h = Math.imul(h ^ (h >>> 13), 1274126177);
+    return ((h ^ (h >>> 16)) >>> 0) / 4294967296;
+  }
+  function noise(x: number, z: number) {
+    const a = Math.floor(x),
+      b = Math.floor(z);
+    x -= a;
+    z -= b;
+    x *= x * (3 - 2 * x);
+    z *= z * (3 - 2 * z);
+    return (
+      (1 - z) * ((1 - x) * hash(a, b) + x * hash(a + 1, b)) +
+      z * ((1 - x) * hash(a, b + 1) + x * hash(a + 1, b + 1))
+    );
+  }
+  function height(x: number, z: number) {
+    const r = Math.hypot(x, z),
+      k = Math.max(0, Math.min(1, (r - 35) / 46));
+    const lake =
+      3.7 -
+      0.25 * Math.max(-18, Math.min(32, x - 0.52 * z)) +
+      1.1 * Math.sin(z * 0.14 + x * 0.08) -
+      1.65 * Math.exp(-(x * x + (z - 5) ** 2) / 14);
+    const n = noise(x / 94 + 12, z / 94 + 8);
+    const wild =
+      (n - 0.43) * 32 +
+      Math.max(0, n - 0.57) * 65 +
+      noise(x / 26, z / 26) * 5 -
+      2 +
+      32 * Math.exp(-((x + 44) ** 2 + (z + 110) ** 2) / 1550);
+    return (
+      lake * (1 - k) +
+      wild * k +
+      1.85 * noise(x * 0.11, z * 0.11) +
+      0.34 * noise(x * 0.5, z * 0.5)
+    );
+  }
+  function zone(x: number, z: number, y = height(x, z)): Zone {
+    if (y > 16) return "Mountains";
+    if (y < 2)
+      return y > -0.55 && noise(x / 60 + 9, z / 60) > 0.5
+        ? "Marshlands"
+        : "Coastlands";
+    if (Math.hypot(x, z) < 13) return "Meadows";
+    return noise(x / 54 + 5, z / 54 + 17) > 0.47 ? "Woodland" : "Meadows";
+  }
+  function floorAt(x: number, z: number) {
+    const i = 2 * Math.floor(x / 2),
+      j = 2 * Math.floor(z / 2),
+      a = (x - i) / 2,
+      b = (z - j) / 2,
+      l = height(i + 2, j),
+      r = height(i, j + 2);
+    return a + b <= 1
+      ? height(i, j) * (1 - a - b) + l * a + r * b
+      : height(i + 2, j + 2) * (a + b - 1) + l * (1 - b) + r * (1 - a);
+  }
+  function populate(cx: number, cz: number) {
+    const out = [];
+    for (let i = 0; i < 100; i++) {
+      const a = cx * 10 + (i % 10),
+        b = cz * 10 + Math.floor(i / 10),
+        x = (a + hash(a, b)) * 4.8,
+        z = (b + hash(a + 177, b)) * 4.8;
+      const y = floorAt(x, z),
+        region = zone(x, z, y),
+        profile = biomes[region];
+      if (
+        y < 0.08 ||
+        Math.hypot(x, z) < 6 ||
+        (Math.abs(x) < 4 && z > -18 && z < 10)
+      )
+        continue;
+      const tree =
+        hash(a, b + 142) < profile.density * (0.52 + noise(x / 17, z / 17));
+      if (!tree && hash(a, b - 74) > (region === "Mountains" ? 0.56 : 0.19))
+        continue;
+      const s =
+        (0.55 + hash(a - 48, b) ** 2 * 1.14) * (tree ? profile.scale : 1);
+      out.push({
+        id: cx + "," + cz + ":" + i,
+        x,
+        y: y - (tree ? 0.48 : 0.2),
+        z,
+        s,
+        tree,
+        region,
+        color: tree ? profile.leaf : profile.ore,
+        slot: 0,
+        hidden: false,
+      });
+    }
+    return out;
+  }
+  function habitat(x: number, z: number) {
+    const y = floorAt(x, z),
+      region = zone(x, z, y);
+    if (y < -0.4 || noise(x / 16 + 1, z / 16 - 12) < 0.48) return null;
+    const slope = Math.hypot(floorAt(x + 1, z) - y, floorAt(x, z + 1) - y);
+    if (region === "Mountains" ? slope > 1.3 : slope > 0.6) return null;
+    return biomes[region].habitat;
+  }
+  return { hash, noise, height, zone, floorAt, populate, habitat };
+}
+export type World = ReturnType<typeof generate>;
+export type NodeData = ReturnType<World["populate"]>[number];
+export function windowKeys(x: number, z: number) {
+  const keys = new Map<string, [number, number]>();
+  for (let a = -3; a <= 3; a++)
+    for (let b = -3; b <= 3; b++) {
+      const i = Math.floor(x / size) + a,
+        j = Math.floor(z / size) + b;
+      keys.set(i + "," + j, [i, j]);
+    }
+  return keys;
+}

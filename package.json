@@ -1,0 +1,26 @@
+{
+  "name": "wilderland",
+  "version": "1.0.0",
+  "description": "",
+  "scripts": {
+    "test": "node verify.mjs && node test.mjs",
+    "build": "tsc --noEmit && vite build",
+    "dev": "vite",
+    "visuals": "node visuals.mjs"
+  },
+  "keywords": [],
+  "author": "",
+  "license": "MIT",
+  "type": "module",
+  "dependencies": {
+    "three": "^0.188.0"
+  },
+  "devDependencies": {
+    "@types/three": "^0.188.0",
+    "playwright-core": "^1.66.1",
+    "prettier": "^3.10.3",
+    "typescript": "^7.1.2",
+    "vite": "^8.4.6"
+  },
+  "private": true
+}

@@ -1,0 +1,52 @@
+[
+  {
+    "region": "Meadows",
+    "x": 0,
+    "z": 0,
+    "hour": 7.05,
+    "luminance": 117,
+    "contrast": 48,
+    "triangles": 135407,
+    "draws": 89
+  },
+  {
+    "region": "Mountains",
+    "x": -104,
+    "z": 2,
+    "hour": 10,
+    "luminance": 212,
+    "contrast": 47,
+    "triangles": 115206,
+    "draws": 87
+  },
+  {
+    "region": "Woodland",
+    "x": -107,
+    "z": 59,
+    "hour": 15,
+    "luminance": 55,
+    "contrast": 22,
+    "triangles": 139299,
+    "draws": 89
+  },
+  {
+    "region": "Coastlands",
+    "x": 19,
+    "z": -4,
+    "hour": 17,
+    "luminance": 130,
+    "contrast": 40,
+    "triangles": 122625,
+    "draws": 93
+  },
+  {
+    "region": "Marshlands",
+    "x": 4,
+    "z": -43,
+    "hour": 8,
+    "luminance": 75,
+    "contrast": 26,
+    "triangles": 159147,
+    "draws": 89
+  }
+]

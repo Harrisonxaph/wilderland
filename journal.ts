@@ -1,0 +1,242 @@
+import { biomes, type Changes, type World } from "./world.ts";
+type Point = { x: number; z: number };
+type Save = Point & {
+  seed: number;
+  yaw: number;
+  hour: number;
+  seen: string[];
+  pins: (Point & { name: string })[];
+  changes: Changes;
+};
+const get = <T extends HTMLElement = HTMLElement>(id: string) =>
+  document.getElementById(id) as T;
+export function journal(params: URLSearchParams) {
+  const requested = params.get("seed");
+  let seed = 732;
+  const warn = () =>
+    (get("warning").textContent =
+      "Local save unavailable · Changes may be lost");
+  try {
+    seed = Number(requested ?? localStorage.getItem("wild.active") ?? 732) | 0;
+  } catch {
+    warn();
+  }
+  const key = "wild.1." + seed;
+  let data: Save = {
+    seed,
+    x: 0,
+    z: 0,
+    yaw: 0,
+    hour: 7.05,
+    pins: [],
+    seen: [],
+    changes: {},
+  };
+  try {
+    const raw = localStorage.getItem(key);
+    if (raw) {
+      const s = JSON.parse(raw);
+      if (
+        s.seed !== seed ||
+        ![s.x, s.z, s.yaw, s.hour].every(Number.isFinite) ||
+        !Array.isArray(s.seen) ||
+        !Array.isArray(s.pins) ||
+        !s.changes
+      )
+        throw Error();
+      data = s;
+    }
+  } catch {
+    warn();
+  }
+  const seen = new Set(data.seen);
+  function save() {
+    try {
+      data.seen = Array.from(seen);
+      localStorage.setItem(key, JSON.stringify(data));
+      localStorage.setItem("wild.active", String(seed));
+    } catch {
+      warn();
+    }
+  }
+  let last = "";
+  function discover(x: number, z: number) {
+    const a = Math.floor(x / 4),
+      b = Math.floor(z / 4),
+      key = a + "," + b;
+    if (last === key) return;
+    last = key;
+    for (let i = -6; i <= 6; i++)
+      for (let j = -6; j <= 6; j++)
+        if (i * i + j * j <= 36) seen.add(a + i + "," + (b + j));
+  }
+  return { save, discover, data, seen };
+}
+export function atlas(
+  log: ReturnType<typeof journal>,
+  world: World,
+  reset: () => void,
+) {
+  const { data, seen } = log,
+    book = get<HTMLDialogElement>("book"),
+    canvas = get<HTMLCanvasElement>("chart"),
+    ctx = canvas.getContext("2d")!,
+    pins = get<HTMLSelectElement>("pins"),
+    label = get<HTMLInputElement>("label");
+  let x = 0,
+    z = 0,
+    zoom = 4,
+    spot: Point = { x, z },
+    down: Point | undefined,
+    origin = { x, z };
+  function draw() {
+    const w = (canvas.width = canvas.clientWidth * 2),
+      h = (canvas.height = canvas.clientHeight * 2);
+    ctx.setTransform(2, 0, 0, 2, w / 2, h / 2);
+    const u = (a: number) => (a - x) * zoom,
+      v = (a: number) => (a - z) * zoom;
+    for (const key of seen) {
+      const [a, b] = key.split(",").map((n) => Number(n) * 4);
+      if (
+        Math.abs(u(a)) > w / 4 + 4 * zoom ||
+        Math.abs(v(b)) > h / 4 + 4 * zoom
+      )
+        continue;
+      const y = world.floorAt(a + 2, b + 2);
+      ctx.fillStyle =
+        y < 0
+          ? "#377889"
+          : "#" +
+            biomes[world.zone(a + 2, b + 2, y)].land
+              .toString(16)
+              .padStart(6, "0");
+      ctx.fillRect(u(a), v(b), zoom * 4 + 1, zoom * 4 + 1);
+      if (zoom >= 3 && world.habitat(a + 2, b + 2)) {
+        ctx.fillStyle = "#23382577";
+        ctx.beginPath();
+        ctx.arc(u(a + 2), v(b + 2), 1.6, 0, Math.PI * 2);
+        ctx.fill();
+      }
+    }
+    ctx.font = "bold 14px Georgia";
+    ctx.shadowColor = "#111";
+    ctx.shadowBlur = 4;
+    ctx.fillStyle = "white";
+    for (const p of data.pins)
+      ctx.fillText("◆ " + p.name, u(p.x) - 6, v(p.z) + 4);
+    ctx.strokeStyle = "white";
+    ctx.lineWidth = 2;
+    ctx.strokeRect(u(spot.x) - 9, v(spot.z) - 9, 18, 18);
+    ctx.fillStyle = "#ffcf58";
+    ctx.beginPath();
+    ctx.arc(u(data.x), v(data.z), 6, 0, Math.PI * 2);
+    ctx.fill();
+    const known = seen.has(
+      Math.floor(spot.x / 4) + "," + Math.floor(spot.z / 4),
+    );
+    const zone = world.zone(spot.x, spot.z, world.floorAt(spot.x, spot.z)),
+      b = biomes[zone];
+    get("meta").textContent =
+      "Seed " +
+      data.seed +
+      " · " +
+      Math.round(spot.x) +
+      " E / " +
+      Math.round(-spot.z) +
+      " N · " +
+      Math.round(canvas.clientWidth / zoom) +
+      " m across";
+    get("info").textContent = known
+      ? [zone, b.tree, b.plant, b.mineral, world.habitat(spot.x, spot.z)]
+          .filter(Boolean)
+          .join(" · ")
+      : "Unexplored";
+  }
+  function center() {
+    x = data.x;
+    z = data.z;
+    spot = { x, z };
+    draw();
+  }
+  function list() {
+    pins.replaceChildren(
+      new Option("Waypoints", ""),
+      ...data.pins.map((p, i) => new Option(p.name, String(i))),
+    );
+  }
+  get("atlas").onclick = () => {
+    reset();
+    book.showModal();
+    list();
+    center();
+  };
+  get("closeMap").onclick = () => book.close();
+  book.onclose = () => {
+    reset();
+    log.save();
+  };
+  get("center").onclick = center;
+  get("plus").onclick = () => {
+    zoom = Math.min(16, zoom * 2);
+    draw();
+  };
+  get("minus").onclick = () => {
+    zoom = Math.max(0.125, zoom / 2);
+    draw();
+  };
+  canvas.onpointerdown = (e) => {
+    canvas.setPointerCapture(e.pointerId);
+    down = { x: e.clientX, z: e.clientY };
+    origin = { x, z };
+  };
+  canvas.onpointermove = (e) => {
+    if (down) {
+      x = origin.x - (e.clientX - down.x) / zoom;
+      z = origin.z - (e.clientY - down.z) / zoom;
+      draw();
+    }
+  };
+  canvas.onpointerup = (e) => {
+    if (down && Math.hypot(down.x - e.clientX, down.z - e.clientY) < 6) {
+      spot = {
+        x: x + (e.offsetX - canvas.clientWidth / 2) / zoom,
+        z: z + (e.offsetY - canvas.clientHeight / 2) / zoom,
+      };
+      pins.value = "";
+      draw();
+    }
+    down = undefined;
+  };
+  canvas.onpointercancel = () => (down = undefined);
+  get("pin").onclick = () => {
+    data.pins.push({
+      ...spot,
+      name: label.value.trim() || "Marker " + (data.pins.length + 1),
+    });
+    label.value = "";
+    list();
+    pins.value = String(data.pins.length - 1);
+    log.save();
+    draw();
+  };
+  pins.onchange = () => {
+    if (pins.value) {
+      spot = data.pins[Number(pins.value)];
+      x = spot.x;
+      z = spot.z;
+      draw();
+    }
+  };
+  get("remove").onclick = () => {
+    if (pins.value) {
+      data.pins.splice(Number(pins.value), 1);
+      log.save();
+      list();
+      draw();
+    }
+  };
+  addEventListener("resize", () => {
+    if (book.open) draw();
+  });
+  return book;
+}

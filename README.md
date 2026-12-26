@@ -1,1 +1,36 @@
-# wilderland
+# Wilderland · Phase 1
+
+Open the private Cloud preview in a WebGL 2 browser. Move with the left stick or WASD, drag the view to orbit and press ↑ or Space to jump. Enter deep water to swim automatically and walk ashore to leave it. Pause displays recent and average FPS. Landscape gives the widest view.
+
+## Exploration
+
+Tap the biome name beneath the mountain emblem or press M. Drag the map, use + and − to zoom and Locate to return to the gold player dot. Tap a location, enter a label and press Mark. Select a saved name to recenter or delete it. Dark areas are undiscovered. The map shows a four-metre sample of each explored cell. At closer zoom, dots show suitable wildlife habitat at the cell centre. Tap a point to check its biome, typical resources and local habitat. Wildlife simulation is outside this build.
+
+The default world uses seed 732. Append ?seed=812 to the preview to start or resume a separate world, and ?seed=732 to return. The bare URL loads the last active seed. Use signed 32-bit integers. Sessions save locally every three seconds, on hiding or leaving the page and on map edits. The same browser profile and origin are required. Clearing site data, private browsing or browser storage eviction may remove progress. Avoid simultaneous tabs in the same world. There is no account or cloud save service.
+
+## Architecture
+
+- world.ts defines biome profiles, seeded integer hashing, elevation, terrain interpolation, habitat suitability, resource IDs and real-time regeneration intervals. Five profiles control tree colour, density and scale, ground cover, mineral colour and habitat. Flora and deposits share low-poly geometry. Natural distribution varies with elevation and local noise. Walking on flowering plants flattens them for five minutes. Tree and mineral timers are available for future interactions. There is no harvesting, crafting, construction, character progression or combat.
+- stream.ts keeps a seven-by-seven window of 48 m tiles. Each has 24 × 24 cells. Heights, surface colours and normals sample global coordinates including adjacent terrain. Leaving tiles dispose of geometry. Returning tiles regenerate from the seed. The distant ring is atmospheric scenery. The playable surface has no artificial edge. Very large coordinates remain subject to WebGL precision limits.
+- journal.ts handles versioned per-seed local saves, four-metre discovery cells, waypoint controls and canvas cartography. Environmental changes use sparse ID-to-expiry entries. Regeneration continues while the game is closed.
+- main.ts coordinates movement and rendering. Grounding follows the rendered triangle diagonal. Uphill movement slows and deep water changes speed and animation. Nearby trees and rocks deflect movement and temporarily hide when they obstruct the camera. The original lighting cycle, animated water and traveller remain. Near objects cast shadows, distant geometry is simplified and resolution scales down when sampled FPS drops. Vegetation uses instanced buffers. Chunk creation and local save writes are synchronous and may cause frame spikes.
+
+## Cloud build
+
+Use Node 24, npm ci and npm run build. Vite emits dist for Vercel. Serve dist at port 3000 and run npm test with Chromium installed. CHROME overrides the Chromium binary path. The included GitHub Actions workflow runs the same tests and uploads review screenshots. Import the directory as the repository root. No art editor or external asset downloads are required. All models and textures are generated at runtime. Three.js uses the MIT licence.
+
+See VERIFICATION.md for results and open device checks.
+
+## Phase 1 graphical review
+
+[Art sources, licences and limitations](ART.md) · [Verification](VERIFICATION.md) · [Render samples](review/results.json)
+
+Run npm run visuals against the local production server to capture five real WebGL views. The harness selects known coordinates using local saves in isolated browser contexts. These are rendered gameplay images with no post-processing.
+
+![Meadows at sunrise](review/Meadows.jpg)
+
+| Woodland | Mountains |
+| --- | --- |
+| ![Woodland](review/Woodland.jpg) | ![Mountains](review/Mountains.jpg) |
+| Marshlands | Coastlands |
+| ![Marshlands](review/Marshlands.jpg) | ![Coastlands](review/Coastlands.jpg) |

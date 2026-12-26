@@ -1,0 +1,335 @@
+<!doctype html><meta charset="utf-8" /><meta
+  name="viewport"
+  content="width=device-width, initial-scale=1, viewport-fit=cover"
+/><link rel="icon" href="data:," /><title>Wilderland</title>
+<style>
+  * {
+    box-sizing: border-box;
+    touch-action: none;
+    user-select: none;
+    -webkit-user-select: none;
+  }
+  body {
+    margin: 0;
+    background: #233741;
+    color: ivory;
+    font: 16px Georgia;
+    overflow: hidden;
+    --x: max(24px, env(safe-area-inset-left), env(safe-area-inset-right));
+    --y: max(22px, env(safe-area-inset-top));
+  }
+  header,
+  section,
+  button,
+  #stick,
+  #dial {
+    position: fixed;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+  header,
+  section,
+  #dial {
+    top: var(--y);
+    height: 44px;
+    filter: drop-shadow(0 2px 3px #142127aa);
+  }
+  header {
+    left: var(--x);
+    gap: 12px;
+    letter-spacing: 3px;
+    font-size: 20px;
+  }
+  svg {
+    width: 26px;
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 1.6;
+    stroke-linejoin: round;
+    stroke-linecap: round;
+  }
+  header svg {
+    width: 49px;
+    color: #ffe1a0;
+  }
+  section {
+    right: var(--x);
+    gap: 16px;
+    font: 16px Georgia;
+    letter-spacing: 1px;
+  }
+  #time {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+  #time svg {
+    color: #ffdc91;
+  }
+  button,
+  #stick {
+    border-radius: 100%;
+    background: #10232b59;
+    border: 1px solid #fff9;
+    color: ivory;
+    width: 46px;
+    height: 46px;
+    cursor: pointer;
+  }
+  section button {
+    position: static;
+  }
+  #dial {
+    left: 50%;
+    transform: translateX(-50%);
+    width: min(28vw, 320px);
+    overflow: hidden;
+    mask-image: linear-gradient(90deg, transparent, black 20% 80%, transparent);
+  }
+  #dial span {
+    position: absolute;
+    font-size: 15px;
+  }
+  #dial:after {
+    content: "▼";
+    color: #ffda8b;
+    font-size: 12px;
+    position: absolute;
+    top: -2px;
+  }
+  #stick,
+  #jump {
+    bottom: max(7vh, env(safe-area-inset-bottom));
+    box-shadow:
+      0 2px 12px #14212744,
+      inset 0 0 0 4px #ffffff13;
+  }
+  #stick {
+    left: calc(var(--x) + 2vw);
+    width: 112px;
+    height: 112px;
+    background: #17262136;
+  }
+  #stick i {
+    border-radius: 100%;
+    background: #fff7;
+    border: 1px solid ivory;
+    width: 46%;
+    height: 46%;
+  }
+  #jump {
+    right: calc(var(--x) + 2vw);
+    width: 78px;
+    height: 78px;
+  }
+  #jump svg {
+    width: 36px;
+  }
+  dialog {
+    background: #10242dee;
+    color: ivory;
+    text-align: center;
+    border: 1px solid #eac685;
+    padding: 32px;
+    line-height: 1.7;
+  }
+  dialog::backdrop {
+    background: #10212b66;
+  }
+  dialog button {
+    position: static;
+    width: 100%;
+    border-radius: 4px;
+    font: inherit;
+    color: #ffe1a0;
+  }
+  @media (max-width: 800px) {
+    header {
+      font-size: 14px;
+      letter-spacing: 2px;
+      gap: 6px;
+    }
+    header svg {
+      width: 34px;
+    }
+    #stick {
+      width: 94px;
+      height: 94px;
+    }
+    #jump {
+      width: 66px;
+      height: 66px;
+    }
+  }
+  @media (max-width: 610px) {
+    header span {
+      display: none;
+    }
+    #dial {
+      left: 38%;
+    }
+    section {
+      gap: 7px;
+    }
+  }
+</style>
+<header>
+  <svg viewBox="0 0 52 48">
+    <path
+      d="M3 32 19 9 25 19 31 5 49 32 26 44Z M11 31 19 19 25 29 32 16 42 32 M18 34 26 38 34 34"
+    /></svg
+  ><span>WILDERLAND</span>
+</header>
+<div id="dial"></div>
+<section>
+  <div id="time">
+    <svg viewBox="0 0 24 24">
+      <circle cx="12" cy="12" r="5" />
+      <path
+        d="M12 1v3m0 16v3M1 12h3m16 0h3M4 4l2 2m12 12 2 2M4 20l2-2M18 6l2-2"
+      /></svg
+    ><span></span>
+  </div>
+  <button id="pause" aria-label="Pause">
+    <svg viewBox="0 0 24 24"><path stroke-width="3" d="M8 6v12M16 6v12" /></svg>
+  </button>
+</section>
+<div id="stick"><i></i></div>
+<button id="jump" aria-label="Jump">
+  <svg viewBox="0 0 32 32">
+    <path stroke-width="2.4" d="M7 16 16 6l9 10M16 7v17M9 27h14" />
+  </svg>
+</button>
+<dialog>
+  <strong>W I L D E R L A N D</strong>
+  <p>
+    Move with the stick or WASD<br />Drag to look around<br />Tap ↑ or press
+    Space to jump
+  </p>
+  <p id="stats"></p>
+  <button id="resume">Resume</button>
+</dialog>
+<script type="module" src="/main.ts"></script>
+<style>
+  #atlas {
+    position: fixed;
+    left: var(--x);
+    top: calc(var(--y) + 52px);
+    width: auto;
+    border-radius: 22px;
+    padding: 0 15px;
+    gap: 8px;
+    font: 15px Georgia;
+    background: #112522a6;
+    color: #ffebb9;
+  }
+  #atlas svg {
+    width: 20px;
+  }
+  #book {
+    width: min(740px, 96vw);
+    padding: 14px;
+    max-height: 96dvh;
+    overflow: auto;
+    touch-action: pan-y;
+  }
+  #book * {
+    position: static;
+  }
+  #book nav {
+    display: flex;
+    align-items: center;
+    gap: 7px;
+    flex-wrap: wrap;
+    justify-content: center;
+  }
+  #book button {
+    width: auto;
+    padding: 0 12px;
+    height: 38px;
+    margin: 0;
+  }
+  #book canvas {
+    display: block;
+    width: 100%;
+    height: min(49dvh, 410px);
+    margin: 10px auto;
+    cursor: crosshair;
+    background: #182f33;
+  }
+  #book input {
+    font-size: 16px;
+    user-select: text;
+    -webkit-user-select: text;
+    width: 138px;
+    height: 38px;
+    border: 1px solid #afa37b;
+    background: #102121;
+    color: white;
+    padding: 6px;
+  }
+  #book small {
+    color: #efdba0;
+    display: block;
+    margin: 6px;
+    line-height: 1.35;
+  }
+  #book select {
+    max-width: 125px;
+    height: 36px;
+    font-size: 16px;
+  }
+  #warning {
+    position: fixed;
+    top: 0;
+    left: 0;
+    background: #802d18;
+  }
+  @media (max-height: 500px) {
+    #book canvas {
+      height: 39dvh;
+    }
+    #book {
+      padding: 5px;
+    }
+    #book small {
+      font-size: 12px;
+      margin: 2px;
+    }
+    #atlas {
+      height: 38px;
+    }
+  }
+</style>
+<button id="atlas" aria-label="World map">
+  <svg viewBox="0 0 24 24">
+    <path d="M2 5l7-3 6 3 7-3v17l-7 3-6-3-7 3zM9 2v17M15 5v17" /></svg
+  ><span></span>
+</button>
+<dialog id="book">
+  <nav>
+    <strong>WILDERLAND</strong
+    ><button id="minus" aria-label="Zoom out">−</button
+    ><button id="plus" aria-label="Zoom in">+</button
+    ><button id="center">Locate</button><button id="closeMap">Close</button>
+  </nav>
+  <small id="meta"></small>
+  <canvas id="chart"></canvas>
+  <nav>
+    <input
+      id="label"
+      placeholder="Waypoint"
+      maxlength="28"
+      aria-label="Waypoint name"
+    /><button id="pin">Mark</button
+    ><select id="pins" aria-label="Saved waypoints"></select
+    ><button id="remove">Delete</button>
+  </nav>
+  <small id="info"></small>
+  <small
+    >Drag to pan · Tap to select · Dots mark habitats · Gold marks you · North
+    is up</small
+  >
+</dialog>
+<div id="warning"></div>
