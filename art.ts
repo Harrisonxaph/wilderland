@@ -1,12 +1,11 @@
 import * as T from "three";
 import { mergeGeometries } from "three/examples/jsm/utils/BufferGeometryUtils.js";
-import { RoundedBoxGeometry } from "three/examples/jsm/geometries/RoundedBoxGeometry.js";
 let state = 4481;
 const rand = () => (state = (state * 16807) % 2147483647) / 2147483647;
 const { cos, sin, PI } = Math;
 export const wind = { value: 0 };
 export function paint(
-  style: "bark" | "wool" | "earth" | "cloak" | "hide" | "cloud",
+  style: "bark" | "wool" | "earth" | "cloak" | "cloud",
 ) {
   const c = document.createElement("canvas"),
     s = (c.width = c.height = 256),
@@ -41,22 +40,6 @@ export function paint(
       }
   }
   ctx.globalAlpha = 1;
-  if (style === "cloak") {
-    ctx.strokeStyle = "#ffcb6a";
-    ctx.lineWidth = 4;
-    for (let x = 0; x < 256; x += 32) {
-      ctx.beginPath();
-      ctx.moveTo(x, 225);
-      ctx.lineTo(x + 16, 209);
-      ctx.lineTo(x + 32, 225);
-      ctx.lineTo(x + 16, 241);
-      ctx.closePath();
-      ctx.stroke();
-    }
-    ctx.fillStyle = "#ffce7a";
-    ctx.fillRect(0, 245, 256, 7);
-    ctx.fillRect(0, 198, 256, 3);
-  }
   const t = new T.CanvasTexture(c);
   t.wrapS = t.wrapT = T.RepeatWrapping;
   t.anisotropy = 2;
@@ -178,133 +161,6 @@ export function deposit() {
   }
   return mergeGeometries(chunks);
 }
-export function outfit(body: T.Group) {
-  const hide = paint("hide"),
-    wool = paint("wool");
-  function piece(
-    parent: T.Object3D,
-    g: T.BufferGeometry,
-    col: number,
-    x: number,
-    y: number,
-    z: number,
-    map = hide,
-  ) {
-    const mesh = new T.Mesh(
-      g,
-      new T.MeshStandardMaterial({
-        color: col,
-        map,
-        roughness: 0.88,
-        side: T.DoubleSide,
-      }),
-    );
-    mesh.castShadow = true;
-    mesh.position.set(x, y, z);
-    parent.add(mesh);
-    return mesh;
-  }
-  const box = (x: number, y: number, z: number, r = 0.014) =>
-    new RoundedBoxGeometry(x, y, z, 1, r);
-  const hood = new T.LatheGeometry(
-    [
-      [0.29, 0],
-      [0.305, 0.16],
-      [0.27, 0.36],
-      [0.16, 0.47],
-      [0.04, 0.5],
-      [0, 0.49],
-    ].map(([x, y]) => new T.Vector2(x, y)),
-    16,
-  );
-  const hp = hood.attributes.position;
-  for (let i = 0; i < hp.count; i++)
-    hp.setZ(i, hp.getZ(i) + hp.getY(i) ** 2 * 0.52);
-  hood.computeVertexNormals();
-  piece(body, hood, 0xc7311c, 0, 1.375, 0, wool);
-  piece(
-    body,
-    new T.SphereGeometry(0.24, 16, 10).scale(0.92, 1, 0.6),
-    0x2d1f1a,
-    0,
-    1.565,
-    -0.166,
-  );
-  for (const s of [-1, 1])
-    piece(
-      body,
-      box(0.041, 0.019, 0.012, 0.005),
-      0xffda92,
-      s * 0.074,
-      1.58,
-      -0.307,
-    );
-  const cloth = new T.PlaneGeometry(1, 1, 24, 10),
-    p = cloth.attributes.position;
-  for (let i = 0; i < p.count; i++) {
-    const x = p.getX(i),
-      v = 0.5 - p.getY(i);
-    p.setXYZ(
-      i,
-      x * (0.66 + 0.36 * v),
-      -v * (0.98 - 0.26 * x * x),
-      0.09 - 0.54 * x * x + (0.016 + v * 0.025) * sin(32 * x),
-    );
-  }
-  cloth.computeVertexNormals();
-  const pattern = paint("cloak");
-  const ctx = pattern.image.getContext("2d")!;
-  ctx.globalCompositeOperation = "multiply";
-  ctx.fillStyle = "#bd2317";
-  ctx.fillRect(0, 0, 256, 195);
-  ctx.fillStyle = "#611519";
-  ctx.fillRect(0, 195, 256, 61);
-  ctx.globalCompositeOperation = "source-over";
-  ctx.strokeStyle = "#edb154";
-  ctx.lineWidth = 3;
-  for (let x = 0; x < 256; x += 32) {
-    ctx.beginPath();
-    ctx.moveTo(x, 222);
-    ctx.lineTo(x + 16, 207);
-    ctx.lineTo(x + 32, 222);
-    ctx.lineTo(x + 16, 237);
-    ctx.closePath();
-    ctx.stroke();
-  }
-  ctx.fillStyle = "#e7ae4f";
-  ctx.fillRect(0, 244, 256, 5);
-  ctx.fillRect(0, 198, 256, 3);
-  pattern.colorSpace = T.SRGBColorSpace;
-  const cloak = piece(body, cloth, 0xffffff, 0, 1.34, 0.19, pattern);
-  piece(body, box(0.48, 0.39, 0.2, 0.05), 0x703419, 0, 1.075, 0.405);
-  piece(body, box(0.5, 0.164, 0.21, 0.046), 0xad5424, 0, 1.163, 0.42);
-  piece(
-    body,
-    new T.CylinderGeometry(0.088, 0.088, 0.63, 14).rotateZ(PI / 2),
-    0x768781,
-    0,
-    1.324,
-    0.421,
-    wool,
-  );
-  for (const s of [-1, 1]) {
-    piece(
-      body,
-      new T.CylinderGeometry(0.094, 0.094, 0.045, 12).rotateZ(PI / 2),
-      0x402218,
-      s * 0.164,
-      1.324,
-      0.421,
-    );
-    piece(body, box(0.045, 0.327, 0.036), 0x422112, s * 0.164, 1.086, 0.526);
-    piece(body, box(0.066, 0.06, 0.021), 0xfac168, s * 0.164, 1.071, 0.55);
-  }
-  piece(body, box(0.076, 0.076, 0.026), 0xffcf67, 0, 1.164, 0.544).rotation.z =
-    PI / 4;
-  return cloak;
-}
-
-// Clustered deciduous crowns and drooping wetland foliage.
 export function broadleaf(wet: boolean, far: boolean) {
   const parts: T.BufferGeometry[] = [];
   const count = far ? 3 : 8;

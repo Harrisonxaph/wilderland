@@ -75,7 +75,7 @@ for (let x = -144; x < 144; x += 4)
 for (const b of Object.values(biomes)) assert(habitats.has(b.habitat));
 console.log(habitats);
 
-import { solveLeg, foothold } from "./gait.ts";
+import { solveLeg, foothold, cadence } from "./gait.ts";
 for (const slope of [-0.5, 0, 0.4]) {
   for (const side of [-1, 1])
     for (let i = 0; i < 64; i++) {
@@ -97,6 +97,50 @@ for (const slope of [-0.5, 0, 0.4]) {
       assert(Math.abs(hip + knee + ankle - Math.atan(slope)) < 1e-6);
     }
 }
+// Follow the boot through the entire support interval. Use world coordinates
+// reconstructed from the joint angles, rather than only testing the target.
+let planted = 0,
+  peakDrift = 0;
+for (const speed of [0.4, 1.3, 3, 5]) {
+  for (const slope of [-0.3, 0, 0.3]) {
+    for (const side of [-1, 1]) {
+      const mid = side === 1 ? 0 : Math.PI;
+      let contacts = 0;
+      for (let j = -128; j <= 128; j++) {
+        const phase = (j * Math.PI) / 128;
+        const distance = (speed * phase) / cadence(speed);
+        const f = foothold(
+          0,
+          -distance,
+          0,
+          side,
+          mid + phase,
+          speed,
+          (_, z) => -z * slope,
+        );
+        assert(Number.isFinite(f.hipLimit));
+        if (f.lift > 0) continue;
+        const drop = f.hipLimit - 0.145 - f.ground - 0.03;
+        const { hip, knee } = solveLeg(f.reach, drop, f.grade);
+        const toe =
+          distance + 0.395 * Math.sin(hip) + 0.28 * Math.sin(hip + knee);
+        peakDrift = Math.max(peakDrift, Math.abs(toe));
+        assert(Math.abs(f.ground) < 1e-8);
+        contacts++;
+      }
+      assert(contacts > 40);
+      planted += contacts;
+    }
+  }
+}
+assert(peakDrift < 1e-7);
+assert.equal(cadence(0), 0);
+console.log(
+  "Steady planted samples",
+  planted,
+  "maximum drift in metres",
+  peakDrift,
+);
 import { shoreline } from "./shore.ts";
 const shore = shoreline();
 s.load(0, 0);

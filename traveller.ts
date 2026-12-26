@@ -1,44 +1,9 @@
 import * as T from "three";
 import { mergeGeometries } from "three/examples/jsm/utils/BufferGeometryUtils.js";
-import { outfit, paint } from "./art.ts";
-
-// Rigid garments share a draw per fabric. Keep the swinging cape independent.
-function clothing(body: T.Group) {
-  const cloak = outfit(body);
-  const groups = new Map<T.Texture, T.BufferGeometry[]>();
-  for (const piece of [...body.children]) {
-    if (!(piece instanceof T.Mesh) || piece === cloak) continue;
-    const texture = piece.material.map;
-    const g = piece.geometry.index
-      ? piece.geometry.toNonIndexed()
-      : piece.geometry;
-    piece.updateMatrix();
-    g.applyMatrix4(piece.matrix);
-    const colors = new Float32Array(g.attributes.position.count * 3);
-    for (let i = 0; i < colors.length; i += 3)
-      piece.material.color.toArray(colors, i);
-    g.setAttribute("color", new T.BufferAttribute(colors, 3));
-    if (!groups.has(texture)) groups.set(texture, []);
-    groups.get(texture)!.push(g);
-    body.remove(piece);
-  }
-  for (const [map, parts] of groups) {
-    const mesh = new T.Mesh(
-      mergeGeometries(parts),
-      new T.MeshStandardMaterial({
-        map,
-        vertexColors: true,
-        side: T.DoubleSide,
-      }),
-    );
-    mesh.castShadow = true;
-    body.add(mesh);
-  }
-  return cloak;
-}
+import { paint } from "./art.ts";
+import { outfit } from "./costume.ts";
 
 export function traveller(body: T.Group) {
-  const cloak = clothing(body);
   const bones: T.Bone[] = [],
     parts: T.BufferGeometry[] = [];
   function joint(name: string, parent: T.Bone | null, x: number, y: number) {
@@ -50,6 +15,25 @@ export function traveller(body: T.Group) {
     return b;
   }
   const root = joint("hips", null, 0, 0.82);
+  const spine = joint("spine", root, 0, 0.22);
+  const neck = joint("neck", spine, 0, 0.34);
+  const drape = outfit(spine, neck, (g, color, bone) => {
+    const count = g.attributes.position.count;
+    if (!g.index) g.setIndex(Array.from({ length: count }, (_, i) => i));
+    const colors = new Float32Array(count * 3),
+      indices = new Uint16Array(count * 4),
+      weights = new Float32Array(count * 4);
+    const c = new T.Color(color);
+    for (let i = 0; i < count; i++) {
+      c.toArray(colors, 3 * i);
+      indices[4 * i] = bones.indexOf(bone);
+      weights[4 * i] = 1;
+    }
+    g.setAttribute("color", new T.BufferAttribute(colors, 3));
+    g.setAttribute("skinIndex", new T.BufferAttribute(indices, 4));
+    g.setAttribute("skinWeight", new T.BufferAttribute(weights, 4));
+    parts.push(g);
+  });
   // Each ring holds its distance below the joint, radius, colour and distal weight.
   function tube(
     bone: T.Bone,
@@ -102,18 +86,18 @@ export function traveller(body: T.Group) {
   const navy = 0x304558,
     boot = 0x532c1a,
     brass = 0xc38b41;
-  tube(root, root, 0, 1.42, [
-    [0, 0.15, navy, 0],
-    [0.09, 0.391, 0xb51d13, 0, 0.88],
-    [0.15, 0.356, 0x911711, 0],
-    [0.25, 0.32, navy, 0, 0.78],
-    [0.46, 0.29, navy, 0],
+  tube(root, spine, 0, 1.42, [
+    [0, 0.15, navy, 1],
+    [0.09, 0.391, 0xb51d13, 1, 0.88],
+    [0.15, 0.356, 0x911711, 1],
+    [0.25, 0.32, navy, 0.86, 0.78],
+    [0.46, 0.29, navy, 0.15],
     [0.47, 0.31, boot, 0],
     [0.55, 0.31, boot, 0],
     [0.65, 0.35, navy, 0],
   ]);
   const limbs = [-1, 1].map((s) => {
-    const arm = joint("shoulder" + s, root, s * 0.35, 0.46),
+    const arm = joint("shoulder" + s, spine, s * 0.35, 0.24),
       elbow = joint("elbow" + s, arm, 0, -0.32);
     const leg = joint("thigh" + s, root, s * 0.147, 0),
       shin = joint("knee" + s, leg, 0, -0.395);
@@ -121,7 +105,7 @@ export function traveller(body: T.Group) {
     tube(arm, elbow, s * 0.35, 1.28, [
       [-0.085, 0.025, navy, 0],
       [0, 0.145, navy, 0],
-      [0.11, 0.15, navy, 0],
+      [0.11, 0.15, navy, 1],
       [0.16, 0.135, brass, 0],
       [0.19, 0.126, navy, 0],
       [0.28, 0.108, navy, 0.1],
@@ -169,5 +153,5 @@ export function traveller(body: T.Group) {
   skin.castShadow = true;
   skin.frustumCulled = false;
   body.add(skin);
-  return { cloak, limbs, skin };
+  return { drape, limbs, skin, spine, neck };
 }

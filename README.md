@@ -17,7 +17,8 @@ The default world uses seed 732. Append ?seed=812 to the preview to start or res
 - world.ts defines biome profiles, seeded integer hashing, elevation, terrain interpolation, habitat suitability, resource IDs and real-time regeneration intervals. Five profiles control tree colour, density and scale, ground cover, mineral colour and habitat. Flora and deposits share low-poly geometry. Natural distribution varies with elevation and local noise. Walking on flowering plants flattens them for five minutes. Tree and mineral timers are available for future interactions. There is no harvesting, crafting, construction, character progression or combat.
 - stream.ts keeps a seven-by-seven window of 48 m tiles. Each has 24 × 24 cells. Heights, surface colours and normals sample global coordinates including adjacent terrain. Leaving tiles dispose of geometry. Returning tiles regenerate from the seed. The distant ring is atmospheric scenery. The playable surface has no artificial edge. Very large coordinates remain subject to WebGL precision limits.
 - journal.ts handles versioned per-seed local saves, four-metre discovery cells, waypoint controls and canvas cartography. Environmental changes use sparse ID-to-expiry entries. Regeneration continues while the game is closed.
-- main.ts coordinates movement and rendering. Grounding follows the rendered triangle diagonal. Uphill movement slows and deep water changes speed and animation. Nearby trees and rocks deflect movement and temporarily hide when they obstruct the camera. The original lighting cycle, animated water and traveller remain. Near objects cast shadows, distant geometry is simplified and resolution scales down when sampled FPS drops. Vegetation uses instanced buffers. Chunk creation and local save writes are synchronous and may cause frame spikes.
+- traveller.ts builds the weighted skeleton and costume.ts generates the outfit and animated cloak. gait.ts computes cadence, ground contacts and two-link leg poses.
+- main.ts coordinates movement and rendering. Grounding follows the rendered triangle diagonal. Uphill movement slows and deep water changes speed and animation. Nearby trees and rocks deflect movement and temporarily hide when they obstruct the camera. The lighting cycle, animated water and traveller respond to the environment. Near objects cast shadows, distant geometry is simplified and resolution scales down when sampled FPS drops. Vegetation uses instanced buffers. Chunk creation and local save writes are synchronous and may cause frame spikes.
 
 ## Cloud build
 
@@ -29,7 +30,7 @@ See VERIFICATION.md for results and open device checks.
 
 [Art sources, licences and limitations](ART.md) · [Verification](VERIFICATION.md) · [Render samples](review/results.json)
 
-Run npm run visuals against the local production server to capture six real WebGL views. The harness selects known coordinates using local saves in isolated browser contexts. These are rendered gameplay images with no post-processing.
+Run npm run visuals against the local production server to capture eight real WebGL views. The harness selects known coordinates using local saves in isolated browser contexts. These are rendered gameplay images with no post-processing.
 
 ![Meadows at sunrise](review/Meadows.jpg)
 
@@ -40,3 +41,5 @@ Run npm run visuals against the local production server to capture six real WebG
 | ![Woodland](review/Woodland.jpg) | ![Mountains](review/Mountains.jpg) |
 | Marshlands | Coastlands |
 | ![Marshlands](review/Marshlands.jpg) | ![Coastlands](review/Coastlands.jpg) |
+
+[Portrait view of the traveller](review/Traveller.jpg) · [Running across the meadow](review/Stride.jpg)

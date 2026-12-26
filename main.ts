@@ -1,6 +1,6 @@
 import { airborne, skyFragment, ridgeHaze } from "./atmosphere.ts";
 import { shoreline, shoreVertex, shoreFragment } from "./shore.ts";
-import { foothold, solveLeg } from "./gait.ts";
+import { cadence, foothold, solveLeg } from "./gait.ts";
 import { traveller } from "./traveller.ts";
 import { reflection } from "./reflection.ts";
 import { generate, biomes, recover, disturb, type NodeData } from "./world.ts";
@@ -514,7 +514,7 @@ const hero = new T.Group(),
   body = new T.Group();
 scene.add(hero);
 hero.add(body);
-const { cloak, limbs, skin } = traveller(body);
+const { drape, limbs, skin, spine, neck } = traveller(body);
 const el = (s: string) => document.querySelector<HTMLElement>(s)!,
   menu = document.querySelector("dialog")!,
   keys = new Set<string>();
@@ -709,6 +709,8 @@ renderer.setAnimationLoop((t) => {
   const pace = swimming
     ? 0.52
     : 1 / (1 + (Math.max(0, slope) / Math.max(0.001, step)) * 0.45);
+  const priorX = p.x,
+    priorZ = p.z;
   p.x += dx * step * pace;
   p.z += dz * step * pace;
   const loaded = terrain.load(p.x, p.z);
@@ -763,31 +765,37 @@ renderer.setAnimationLoop((t) => {
     groundY < -0.07 && !jump ? 0.25 + 0.75 * speed : 0,
     p.z,
   );
-  stride += dt * (swimming ? 5 : 13 * pace) * speed;
-  body.position.y =
-    0.045 * Math.abs(sin(stride)) * speed + 0.012 * sin(t * 0.003);
-  cloak.rotation.x = -0.24 - 0.36 * speed + 0.06 * sin(t * 0.007);
-  wind.value = t * 0.001;
-  body.rotation.y =
-    sin(stride) * speed * 0.075 + 0.013 * sin(t * 0.002) * (1 - speed);
-  cloak.rotation.z = cos(stride) * 0.047 * speed;
+  const velocity =
+    dt && speed ? min(5, hypot(p.x - priorX, p.z - priorZ) / dt) : 0;
+  const motion = swimming ? speed : velocity / 5;
+  const seconds = t * 0.001;
+  stride += dt * (swimming ? 1.6 + 3.4 * speed : cadence(velocity));
+  body.position.y = swimming ? 0.042 * sin(stride * 2) + 0.018 : 0;
+  wind.value = seconds;
+  const twist = sin(stride) * motion;
+  spine.rotation.set(
+    -0.12 * motion + 0.018 * sin(seconds * 2.7),
+    -0.16 * twist + 0.025 * sin(seconds * 1.6) * (1 - motion),
+    0.047 * motion * cos(stride),
+  );
+  neck.rotation.set(
+    (swimming ? 0.45 : 0.06 * motion) - 0.027 * sin(seconds * 2.7),
+    0.11 * twist + 0.118 * sin(seconds * 1.09) * (1 - motion),
+    -0.65 * spine.rotation.z,
+  );
+  drape(seconds, stride, motion, jump, swimming);
   const grounded = !swimming && !jump;
   const contacts = grounded
     ? limbs.map(({ s }) =>
-        foothold(
-          p.x,
-          p.z,
-          hero.rotation.y + body.rotation.y,
-          s,
-          stride,
-          speed,
-          floorAt,
-        ),
+        foothold(p.x, p.z, hero.rotation.y, s, stride, velocity, floorAt),
       )
     : [];
   if (grounded)
     body.position.y = clamp(
-      min(contacts[0].hipLimit, contacts[1].hipLimit) - p.y - 0.82,
+      min(contacts[0].hipLimit, contacts[1].hipLimit) -
+        p.y -
+        0.82 -
+        0.048 * motion * cos(stride) ** 2,
       -0.22,
       0.08,
     );
@@ -798,7 +806,7 @@ renderer.setAnimationLoop((t) => {
     arm.rotation.z = swimming ? s * (0.98 + 0.52 * cos(stride)) : 0;
     arm.rotation.x = swimming
       ? sin(stride) * 0.86
-      : s * sin(stride) * speed * 0.65;
+      : s * twist * 0.77 - 0.11 * motion;
     leg.rotation.x = -arm.rotation.x + (jump ? s * 0.42 : 0);
     ankle.rotation.x = 0;
     if (grounded) {
@@ -943,6 +951,9 @@ renderer.setAnimationLoop((t) => {
       swimming,
       bones: skin.skeleton.bones.length,
       knee: limbs[0].shin.rotation.x,
+      spineYaw: spine.rotation.y,
+      neckYaw: neck.rotation.y,
+      velocity,
       reflection: mirror.stats(),
       reflectNow,
       visibleWater,

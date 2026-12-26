@@ -2,6 +2,8 @@ import { chromium } from "playwright-core";
 import assert from "node:assert/strict";
 import { mkdir, writeFile } from "node:fs/promises";
 const shots = [
+  ["Meadows", 0, 0, 11, "Traveller", Math.PI],
+  ["Meadows", 0, 0, 11, "Stride"],
   ["Meadows", 0, 0, 7.05],
   ["Mountains", -104, 2, 10],
   ["Woodland", -107, 59, 15],
@@ -16,9 +18,12 @@ const browser = await chromium.launch({
 });
 try {
   const results = [];
-  for (const [region, x, z, hour, name = region] of shots) {
+  for (const [region, x, z, hour, name = region, yaw = 0] of shots) {
     const page = await browser.newPage({
-      viewport: { width: 960, height: 540 },
+      viewport:
+        name === "Traveller"
+          ? { width: 390, height: 844 }
+          : { width: 960, height: 540 },
       hasTouch: true,
     });
     const errors = [];
@@ -27,7 +32,7 @@ try {
       if (m.type() === "error") errors.push(m.text());
     });
     await page.addInitScript(
-      ({ x, z, hour }) =>
+      ({ x, z, hour, yaw }) =>
         localStorage.setItem(
           "wild.1.732",
           JSON.stringify({
@@ -35,21 +40,45 @@ try {
             x,
             z,
             hour,
-            yaw: 0,
+            yaw,
             pins: [],
             seen: [],
             changes: {},
           }),
         ),
-      { x, z, hour },
+      { x, z, hour, yaw },
     );
     await page.goto("http://127.0.0.1:3000/?inspect&hour=" + hour);
     await page.waitForFunction(() => window.wilderland?.frames >= 3, null, {
       timeout: 90000,
     });
+    if (name === "Stride") {
+      await page.keyboard.down("d");
+      await page.waitForFunction(
+        () => window.wilderland.x > 0.5 && window.wilderland.velocity > 2,
+        null,
+        { timeout: 90000 },
+      );
+      const poses = await page.evaluate(async () => {
+        const samples = [];
+        for (let i = 0; i < 5; i++) {
+          await new Promise((resolve) => requestAnimationFrame(resolve));
+          const { neckYaw, spineYaw, knee, velocity } = window.wilderland;
+          samples.push({ neckYaw, spineYaw, knee, velocity });
+        }
+        return samples;
+      });
+      for (const field of ["neckYaw", "spineYaw", "knee"]) {
+        const values = poses.map((p) => p[field]);
+        assert(
+          Math.max(...values) - Math.min(...values) > 0.005,
+          JSON.stringify(poses),
+        );
+      }
+    }
     const state = await page.evaluate(() => window.wilderland);
     assert.equal(state.region, region);
-    assert.equal(state.bones, 11);
+    assert.equal(state.bones, 13);
     if (name === "Moonlight") assert.equal(state.day, 0);
     if (region === "Woodland") assert(state.ferns > 0);
     if (region === "Mountains") assert(state.gravel > 0);
@@ -97,9 +126,10 @@ try {
     results.push({
       name,
       region,
-      x,
-      z,
+      x: state.x,
+      z: state.z,
       hour,
+      yaw,
       ...stats,
       triangles: state.triangles,
       draws: state.draws,
