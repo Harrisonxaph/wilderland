@@ -303,3 +303,81 @@ export function outfit(body: T.Group) {
     PI / 4;
   return cloak;
 }
+
+// Clustered deciduous crowns and drooping wetland foliage.
+export function broadleaf(wet: boolean, far: boolean) {
+  const parts: T.BufferGeometry[] = [];
+  const count = far ? 3 : 8;
+  for (let i = 0; i < count; i++) {
+    const a = i * 2.4,
+      r = i ? 1.13 : 0;
+    const g = new T.IcosahedronGeometry(1, far || i % 2 ? 0 : 1),
+      p = g.attributes.position;
+    const c = [];
+    for (let j = 0; j < p.count; j++) {
+      const x = p.getX(j),
+        y = p.getY(j),
+        z = p.getZ(j);
+      const k = 1 + 0.14 * sin(x * 9 + z * 13 + y * 6);
+      const light = 0.9 + 0.34 * y + 0.11 * sin(x * 3 + z * 4 + a);
+      c.push(light * (wet ? 0.91 : 1.13), light, light * 0.74);
+      p.setXYZ(j, x * k, y * k, z * k);
+    }
+    g.setAttribute("color", new T.Float32BufferAttribute(c, 3));
+    const b = far ? 1.62 : 1.24;
+    g.scale(b, wet && i ? 1.54 : 1.26, b).translate(
+      r * cos(a),
+      i ? 4.12 + 0.62 * sin(i * 3.7) : 5.42,
+      r * sin(a),
+    );
+    parts.push(g);
+    if (i && !far) {
+      const limb = new T.CylinderGeometry(
+        0.065,
+        0.14,
+        2.4,
+        5,
+        1,
+        true,
+      ).toNonIndexed();
+      limb
+        .rotateZ(-0.69)
+        .rotateY(-a)
+        .translate(0.68 * cos(a), 3, 0.68 * sin(a));
+      const colors = [];
+      for (let j = 0; j < limb.attributes.position.count; j++)
+        colors.push(0.58, 0.23, 0.12);
+      limb.setAttribute("color", new T.Float32BufferAttribute(colors, 3));
+      parts.push(limb);
+      // Tapered leaf sprays break up the canopy outline.
+      const pos = [],
+        uv = [],
+        tones = [];
+      for (let j = 0; j < 28; j++) {
+        const angle = a + (rand() - 0.5) * 2.7;
+        const spread = 0.65 + rand() * 0.65;
+        const x = r * cos(a) + cos(angle) * spread,
+          z = r * sin(a) + sin(angle) * spread;
+        const y = 4.12 + 0.62 * sin(i * 3.7) + rand() * 1.34 - 0.72;
+        const length = wet ? 1.12 + rand() * 1.59 : 0.3 + rand() * 0.54;
+        const width = 0.09 + rand() * 0.19;
+        for (const [w, h] of [
+          [-width, 0],
+          [width, 0],
+          [0, 1],
+        ]) {
+          pos.push(
+            x + w * sin(angle) + cos(angle) * h * 0.33,
+            y - length * h,
+            z - w * cos(angle) + sin(angle) * h * 0.33,
+          );
+          uv.push(w, h);
+          const light = 1.28 - h * 0.57 + rand() * 0.16;
+          tones.push(light, light * 1.08, light * 0.74);
+        }
+      }
+      parts.push(geometry(pos, uv, tones));
+    }
+  }
+  return mergeGeometries(parts);
+}

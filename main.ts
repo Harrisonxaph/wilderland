@@ -1,8 +1,10 @@
+import { traveller } from "./traveller.ts";
+import { reflection } from "./reflection.ts";
 import { generate, biomes, recover, disturb, type NodeData } from "./world.ts";
 import { journal, atlas } from "./journal.ts";
 import { stream } from "./stream.ts";
 import * as T from "three";
-import { paint, pine, tuft, breeze, deposit, outfit, wind } from "./art.ts";
+import { paint, pine, tuft, breeze, deposit, broadleaf, wind } from "./art.ts";
 const { sin, cos, hypot, max, min, PI } = Math,
   clamp = T.MathUtils.clamp;
 let seed = 732;
@@ -84,9 +86,6 @@ function batch(
   scene.add(mesh);
   return mesh;
 }
-const stone = new T.DodecahedronGeometry(),
-  lit = (color: number) =>
-    new T.MeshStandardMaterial({ color, map: grain, flatShading: true });
 // Displace an annular ridge and tint exposed summits.
 const ridge = new T.PlaneGeometry(1, 1, 320, 22),
   rv = ridge.attributes.position,
@@ -119,6 +118,7 @@ const horizon = new T.Mesh(
   }),
 );
 scene.add(horizon);
+const mirror = reflection();
 const water = new T.Mesh(
   new T.PlaneGeometry(330, 330).rotateX(-PI / 2),
   new T.ShaderMaterial({
@@ -128,9 +128,10 @@ const water = new T.Mesh(
       h: { value: fog.color },
       sunDir: sky.material.uniforms.dir,
       foam: { value: clouds },
+      ...mirror.uniforms,
     },
     vertexShader: `varying vec3 v;void main(){v=(modelMatrix*vec4(position,1.)).xyz;gl_Position=projectionMatrix*viewMatrix*vec4(v,1.);}`,
-    fragmentShader: `varying vec3 v;uniform float time,light;uniform vec3 h,sunDir; uniform sampler2D foam;
+    fragmentShader: `varying vec3 v;uniform float time,light;uniform vec3 h,sunDir; uniform sampler2D foam,lake;uniform mat4 mirrorVP;
  void main(){
  vec3 eye=normalize(cameraPosition-v);
  vec2 q=v.xz;
@@ -142,7 +143,11 @@ const water = new T.Mesh(
  vec3 refl=reflect(-eye,n);
  float fres=pow(1.-clamp(dot(eye,n),0.,1.),4.);
  float flash=pow(max(0.,dot(refl,sunDir)),230.);
- vec3 col=mix(vec3(.009,.205,.211)*(.78+swirl*.52)*(.13+light),h*.74,fres)+vec3(1.,.75,.4)*flash*2.;
+ vec4 image=mirrorVP*vec4(v,1.);
+ vec2 uv=image.xy/image.w*.5+.5;
+ float edge=smoothstep(.0,.06,min(min(uv.x,1.-uv.x),min(uv.y,1.-uv.y)));
+ vec3 reflected=texture2D(lake,clamp(uv+n.xz*vec2(.064,.12),.001,.999)).rgb;
+ vec3 col=mix(vec3(.009,.18,.188)*(.78+swirl*.52)*(.13+light),mix(h*.74,reflected,edge),.24+.61*fres)+vec3(1.,.75,.4)*flash*2.;
  col+=light*vec3(.48,.74,.71)*smoothstep(.64,.74,swirl)*smoothstep(.9,1.42,waves);gl_FragColor=vec4(mix(col,h,smoothstep(35.,160.,distance(cameraPosition,v))),1.);
  #include <colorspace_fragment>
  }`,
@@ -177,6 +182,20 @@ const stones = batch(
   capacity,
 );
 const distantPines = batch(pine(true), leaf, [], false, capacity);
+const oak = batch(broadleaf(false, false), leaf, [], true, capacity),
+  willow = batch(broadleaf(true, false), leaf, [], true, capacity),
+  farOak = batch(broadleaf(false, true), leaf, [], false, capacity);
+function canopy(o: NodeData, near: boolean) {
+  if (o.region === "Marshlands") return near ? willow : farOak;
+  if (
+    o.region === "Meadows" ||
+    (o.region === "Woodland" &&
+      world.hash(Math.floor(o.x), Math.floor(o.z)) > 0.68)
+  )
+    return near ? oak : farOak;
+  return near ? crowns : distantPines;
+}
+const trunkIndex = new Map<NodeData, number>();
 const distantRocks = batch(
   new T.IcosahedronGeometry(),
   new T.MeshLambertMaterial(),
@@ -208,6 +227,9 @@ const matrix = new T.Matrix4();
 // Keep compact near/far instance lists. Only the near lists cast shadows.
 function regroup() {
   const groups = [
+    oak,
+    willow,
+    farOak,
     farTrunks,
     trunks,
     crowns,
@@ -215,19 +237,22 @@ function regroup() {
     distantPines,
     distantRocks,
   ];
+  trunkIndex.clear();
   for (const g of groups) g.count = 0;
   const color = new T.Color();
+  const backX = sin(yaw),
+    backZ = cos(yaw);
   for (const o of obstacles) {
     const distance = hypot(o.x - p.x, o.z - p.z);
     if (log.data.changes[o.id] || distance > 122) continue;
+    // Retain a margin for turns, camera offset and nearby shadow casters.
+    if (
+      distance > 42 &&
+      (o.x - p.x) * backX + (o.z - p.z) * backZ > 14 + distance * 0.22
+    )
+      continue;
     const near = distance < detailRange;
-    const mesh = o.tree
-      ? near
-        ? crowns
-        : distantPines
-      : near
-        ? stones
-        : distantRocks;
+    const mesh = o.tree ? canopy(o, near) : near ? stones : distantRocks;
     o.slot = mesh.count++;
     o.hidden = false;
     matrix.makeRotationY(o.x);
@@ -246,6 +271,7 @@ function regroup() {
     );
     if (o.tree) {
       const wood = near ? trunks : farTrunks;
+      if (near) trunkIndex.set(o, wood.count);
       wood.setMatrixAt(wood.count++, matrix);
     }
   }
@@ -282,9 +308,10 @@ function occlusion() {
         ),
       )
       .setPosition(o.x, o.y, o.z);
-    for (const mesh of o.tree ? [trunks, crowns] : [stones]) {
-      mesh.setMatrixAt(o.slot, matrix);
-      mesh.instanceMatrix.addUpdateRange(o.slot * 16, 16);
+    for (const mesh of o.tree ? [trunks, canopy(o, true)] : [stones]) {
+      const slot = mesh === trunks ? trunkIndex.get(o)! : o.slot;
+      mesh.setMatrixAt(slot, matrix);
+      mesh.instanceMatrix.addUpdateRange(slot * 16, 16);
       mesh.instanceMatrix.needsUpdate = true;
     }
   }
@@ -305,6 +332,8 @@ const blooms = batch(
   false,
   600,
 );
+// Cache ground samples across overlapping tile windows and trampling updates.
+const plantCache = new Map<string, Float64Array>();
 let meadowX = Infinity,
   meadowZ = Infinity;
 const plantIds: string[] = [];
@@ -315,13 +344,20 @@ function refreshMeadow() {
   meadowX = mx;
   meadowZ = mz;
   grass.length = flowers.length = plantIds.length = 0;
-  for (let a = mx - 2; a <= mx + 2; a++)
-    for (let b = mz - 2; b <= mz + 2; b++) {
+  const radius = detailRange < 32 ? 1 : 2;
+  const retained = new Set<string>();
+  for (let a = mx - radius; a <= mx + radius; a++)
+    for (let b = mz - radius; b <= mz + radius; b++) {
+      const key = a + "," + b;
+      retained.add(key);
+      const cached = plantCache.has(key);
+      if (!cached) plantCache.set(key, new Float64Array(320));
+      const heights = plantCache.get(key)!;
       seed = 1 + Math.floor(world.hash(a + 39, b + 7) * 2147483645);
       for (let i = 0; i < 320; i++) {
         const x = (a + rand() - 0.5) * 8,
           z = (b + rand() - 0.5) * 8,
-          y = floorAt(x, z),
+          y = cached ? heights[i] : (heights[i] = floorAt(x, z)),
           s = 0.13 + rand() * 0.28;
         if (y < 0 || y > 29 || noise(x * 0.45, z * 0.45) < 0.27) continue;
         const region = world.zone(x, z, y),
@@ -361,6 +397,8 @@ function refreshMeadow() {
         }
       }
     }
+  for (const key of plantCache.keys())
+    if (!retained.has(key)) plantCache.delete(key);
   for (const [mesh, points] of [
     [blades, grass],
     [blooms, flowers],
@@ -374,8 +412,12 @@ function refreshMeadow() {
       mesh.setMatrixAt(i, matrix);
       mesh.setColorAt(i, tint.set(c));
     });
+    mesh.instanceMatrix.addUpdateRange(0, mesh.count * 16);
     mesh.instanceMatrix.needsUpdate = true;
-    if (mesh.instanceColor) mesh.instanceColor.needsUpdate = true;
+    if (mesh.instanceColor) {
+      mesh.instanceColor.addUpdateRange(0, mesh.count * 3);
+      mesh.instanceColor.needsUpdate = true;
+    }
     mesh.frustumCulled = false;
   }
 }
@@ -385,47 +427,7 @@ const hero = new T.Group(),
   body = new T.Group();
 scene.add(hero);
 hero.add(body);
-const leather = 0x512d23,
-  red = 0xb32516,
-  gold = 0xf2ab44;
-function part(
-  parent: T.Object3D,
-  c: number,
-  x: number,
-  y: number,
-  z: number,
-  w: number,
-  h: number,
-  d: number,
-  g: T.BufferGeometry = stone,
-) {
-  const m = new T.Mesh(g, lit(c));
-  parent.add(m);
-  m.position.set(x, y, z);
-  m.scale.set(w, h, d);
-  m.castShadow = true;
-  return m;
-}
-part(body, 0x344653, 0, 1.04, 0, 0.33, 0.46, 0.24);
-part(body, leather, 0, 0.9, 0, 0.35, 0.105, 0.26);
-const cloak = outfit(body);
-part(body, red, 0, 1.34, 0, 0.445, 0.151, 0.353);
-const limbs = [-1, 1].map((s) => {
-  const arm = new T.Group(),
-    leg = new T.Group();
-  body.add(arm, leg);
-  arm.position.set(0.35 * s, 1.3, 0);
-  leg.position.set(0.15 * s, 0.82, 0);
-  part(arm, 0x374957, 0, -0.19, 0, 0.14, 0.275, 0.16);
-  part(arm, leather, 0, -0.49, -0.05, 0.109, 0.21, 0.128);
-  part(leg, 0x30292b, 0, -0.24, 0, 0.148, 0.32, 0.16);
-  const shin = new T.Group();
-  leg.add(shin);
-  shin.position.y = -0.402;
-  part(shin, leather, 0, -0.191, 0, 0.14, 0.24, 0.14);
-  part(shin, 0x30201a, 0, -0.335, -0.055, 0.15, 0.11, 0.21);
-  return { arm, leg, shin, s };
-});
+const { cloak, limbs, skin } = traveller(body);
 const el = (s: string) => document.querySelector<HTMLElement>(s)!,
   menu = document.querySelector("dialog")!,
   keys = new Set<string>();
@@ -531,6 +533,45 @@ function resize() {
 onresize = resize;
 resize();
 
+const diagnostics = params.has("benchmark");
+const windows: {
+  seconds: number;
+  frames: number;
+  fps: number;
+  p95ms: number;
+  biome: string;
+  ratio: number;
+  detailRange: number;
+}[] = [];
+const timings: number[] = [];
+if (diagnostics) {
+  const download = document.createElement("button");
+  download.textContent = "Save performance report";
+  download.onclick = () => {
+    const link = document.createElement("a");
+    link.download = "wilderland-performance.json";
+    link.href = URL.createObjectURL(
+      new Blob(
+        [
+          JSON.stringify(
+            {
+              browser: navigator.userAgent,
+              screen: [screen.width, screen.height],
+              devicePixelRatio,
+              windows,
+            },
+            null,
+            2,
+          ),
+        ],
+        { type: "application/json" },
+      ),
+    );
+    link.click();
+    setTimeout(() => URL.revokeObjectURL(link.href), 10000);
+  };
+  menu.append(download);
+}
 const probe = params.has("inspect") ? {} : null;
 if (probe) {
   Object.assign(window, { wilderland: probe });
@@ -573,7 +614,8 @@ renderer.setAnimationLoop((t) => {
     obstacles = loaded;
     cell = "";
   }
-  const id = Math.floor(p.x / 4) + "," + Math.floor(p.z / 4);
+  const id =
+    Math.floor(p.x / 4) + "," + Math.floor(p.z / 4) + "," + Math.round(yaw * 4);
   if (id !== cell) {
     cell = id;
     regroup();
@@ -620,7 +662,9 @@ renderer.setAnimationLoop((t) => {
   wind.value = t * 0.001;
   body.rotation.y = sin(stride) * speed * 0.075;
   cloak.rotation.z = cos(stride) * 0.047 * speed;
-  for (const { arm, leg, shin, s } of limbs) {
+  for (const { arm, leg, shin, elbow, s } of limbs) {
+    elbow.rotation.x =
+      0.18 + speed * (0.27 + 0.18 * cos(stride) * s) + (swimming ? 0.52 : 0);
     shin.rotation.x = -Math.max(0, s * cos(stride)) * 0.8 * speed - jump * 0.5;
     arm.rotation.z = swimming ? s * (0.98 + 0.52 * cos(stride)) : 0;
     arm.rotation.x = swimming
@@ -709,6 +753,17 @@ renderer.setAnimationLoop((t) => {
       .join(":");
   }
   renderer.shadowMap.autoUpdate = false;
+  const compact = detailRange < 32;
+  // Stagger the offscreen pass with shadow updates.
+  const reflectNow = frameNo === 0 || frameNo % (compact ? 8 : 4) === 1;
+  if (reflectNow)
+    mirror.render(
+      renderer,
+      scene,
+      camera,
+      [water, hero, blades, blooms, stones, distantRocks],
+      compact,
+    );
   renderer.shadowMap.needsUpdate = frameNo++ % 2 === 0;
   renderer.render(scene, camera);
   if (probe)
@@ -716,6 +771,15 @@ renderer.setAnimationLoop((t) => {
       x: p.x,
       z: p.z,
       swimming,
+      bones: skin.skeleton.bones.length,
+      knee: limbs[0].shin.rotation.x,
+      reflection: mirror.stats(),
+      reflectNow,
+      oak: oak.count,
+      willow: willow.count,
+      conifers: crowns.count,
+      pixelRatio: ratio,
+      detailRange,
       region,
       chunks: terrain.tiles.size,
       changes: Object.keys(log.data.changes),
@@ -730,10 +794,24 @@ renderer.setAnimationLoop((t) => {
       frames: frameNo,
     });
 
+  if (diagnostics) timings.push(clock.getDelta() * 1000);
   total += clock.getDelta();
   frames++;
   if (total >= 2) {
     const fps = frames / total;
+    if (diagnostics) {
+      timings.sort((a, b) => a - b);
+      windows.push({
+        seconds: total,
+        frames,
+        fps,
+        p95ms: timings[Math.ceil(frames * 0.95) - 1],
+        biome: region,
+        ratio,
+        detailRange,
+      });
+      timings.length = 0;
+    }
     measured += total;
     samples += frames;
     el("#stats").textContent =
@@ -747,10 +825,12 @@ renderer.setAnimationLoop((t) => {
       " s";
     if (fps < 29 && detailRange > 24) {
       detailRange -= 7;
+      meadowX = Infinity;
       cell = "";
     }
     if (fps > 48 && detailRange < 38) {
       detailRange += 7;
+      meadowX = Infinity;
       cell = "";
     }
     if (fps < 29 && ratio > 0.7) {

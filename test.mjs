@@ -14,7 +14,7 @@ try {
   page.on("console", (m) => {
     if (m.type() === "error") errors.push(m.text());
   });
-  await page.goto("http://127.0.0.1:3000/?inspect");
+  await page.goto("http://127.0.0.1:3000/?inspect&benchmark");
   await page.waitForSelector("#time span:not(:empty)", { timeout: 60000 });
   await page.screenshot({ path: "/tmp/world.jpg" });
   const state = () => page.evaluate(() => window.wilderland);
@@ -45,6 +45,13 @@ try {
   await page.tap("#pause");
   assert(await page.isVisible("dialog[open]"));
   const frozen = await state();
+  assert.equal(frozen.bones, 9);
+  const report = page.waitForEvent("download");
+  await page.getByText("Save performance report").click();
+  const file = await report;
+  const { readFile } = await import("node:fs/promises");
+  const data = JSON.parse(await readFile(await file.path(), "utf8"));
+  assert(data.windows.every((w) => w.fps > 0 && w.p95ms > 0));
   await page.waitForTimeout(300);
   assert.deepEqual(await state(), frozen);
   await page.tap("#resume");

@@ -2,7 +2,7 @@ export const size = 48;
 export const biomes = {
   Meadows: {
     land: 0x9ca747,
-    tree: "Field pine",
+    tree: "Field oak",
     leaf: 0x487039,
     density: 0.24,
     plant: "Buttercup",
@@ -14,7 +14,7 @@ export const biomes = {
   },
   Woodland: {
     land: 0x517334,
-    tree: "Fir",
+    tree: "Fir and oak",
     leaf: 0x214f40,
     density: 0.75,
     plant: "Bluebell",
@@ -38,7 +38,7 @@ export const biomes = {
   },
   Marshlands: {
     land: 0x667744,
-    tree: "Bald cypress",
+    tree: "Willow",
     leaf: 0x656e2c,
     density: 0.35,
     plant: "Cattail",

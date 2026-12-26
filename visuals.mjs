@@ -48,6 +48,10 @@ try {
     });
     const state = await page.evaluate(() => window.wilderland);
     assert.equal(state.region, region);
+    assert.equal(state.bones, 9);
+    assert(state.reflection.renders > 0 && state.reflection.triangles > 0);
+    if (region === "Meadows") assert(state.oak > 0);
+    if (region === "Marshlands") assert(state.willow > 0);
     assert(state.triangles > 20000 && state.triangles < 500000);
     const bytes = await page.screenshot({
       path: "review/" + region + ".jpg",
@@ -85,6 +89,7 @@ try {
       ...stats,
       triangles: state.triangles,
       draws: state.draws,
+      reflection: state.reflection,
     });
     console.log(results.at(-1));
     await page.close();

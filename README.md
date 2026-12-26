@@ -1,6 +1,10 @@
 # Wilderland · Phase 1
 
-Open the private Cloud preview in a WebGL 2 browser. Move with the left stick or WASD, drag the view to orbit and press ↑ or Space to jump. Enter deep water to swim automatically and walk ashore to leave it. Pause displays recent and average FPS. Landscape gives the widest view.
+Open [the production game](https://wilderland-three.vercel.app/) in a WebGL 2 browser. Move with the left stick or WASD, drag the view to orbit and press ↑ or Space to jump. Enter deep water to swim automatically and walk ashore to leave it. Pause displays recent and average FPS. Landscape gives the widest view.
+
+## Physical Safari measurement
+
+Open [benchmark mode](https://wilderland-three.vercel.app/?benchmark) on iPhone or iPad. After a warmup, play through two day cycles in the foreground. Include all five biomes, swimming and camera turns. Pause and choose **Save performance report** before leaving the page. The JSON file stays on the device. It includes the browser user agent, screen dimensions and approximately two-second windows of FPS, 95th-percentile frame interval, biome at the end of the window, resolution scale and detail distance. No data uploads automatically. Record device model and thermal conditions separately. Reloading clears the measurements.
 
 ## Exploration
 

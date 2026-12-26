@@ -4,10 +4,15 @@
     "x": 0,
     "z": 0,
     "hour": 7.05,
-    "luminance": 117,
-    "contrast": 48,
-    "triangles": 135407,
-    "draws": 89
+    "luminance": 112,
+    "contrast": 45,
+    "triangles": 107111,
+    "draws": 44,
+    "reflection": {
+      "renders": 2,
+      "triangles": 80740,
+      "draws": 28
+    }
   },
   {
     "region": "Mountains",
@@ -15,38 +20,58 @@
     "z": 2,
     "hour": 10,
     "luminance": 212,
-    "contrast": 47,
-    "triangles": 115206,
-    "draws": 87
+    "contrast": 48,
+    "triangles": 106878,
+    "draws": 40,
+    "reflection": {
+      "renders": 2,
+      "triangles": 54016,
+      "draws": 19
+    }
   },
   {
     "region": "Woodland",
     "x": -107,
     "z": 59,
     "hour": 15,
-    "luminance": 55,
-    "contrast": 22,
-    "triangles": 139299,
-    "draws": 89
+    "luminance": 58,
+    "contrast": 21,
+    "triangles": 121679,
+    "draws": 44,
+    "reflection": {
+      "renders": 2,
+      "triangles": 82082,
+      "draws": 27
+    }
   },
   {
     "region": "Coastlands",
     "x": 19,
     "z": -4,
     "hour": 17,
-    "luminance": 130,
-    "contrast": 40,
-    "triangles": 122625,
-    "draws": 93
+    "luminance": 115,
+    "contrast": 31,
+    "triangles": 94878,
+    "draws": 42,
+    "reflection": {
+      "renders": 2,
+      "triangles": 82024,
+      "draws": 32
+    }
   },
   {
     "region": "Marshlands",
     "x": 4,
     "z": -43,
     "hour": 8,
-    "luminance": 75,
-    "contrast": 26,
-    "triangles": 159147,
-    "draws": 89
+    "luminance": 70,
+    "contrast": 19,
+    "triangles": 116140,
+    "draws": 46,
+    "reflection": {
+      "renders": 2,
+      "triangles": 105428,
+      "draws": 28
+    }
   }
 ]
