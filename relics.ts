@@ -1,3 +1,5 @@
+import { carveBones } from "./boneArt.ts";
+import type { BoneSite } from "./remains.ts";
 import { carveWonder } from "./wonderArt.ts";
 import { isWonder } from "./discoveries.ts";
 import { devotional } from "./sanctuary.ts";
@@ -17,7 +19,10 @@ const ash = 0x8e9082,
 
 // Carve each site into a single static mesh. The relief strokes, chips and
 // moss share its surface grain, shadow and fog response.
-export function relicGeometry(site: Trace) {
+export function relicGeometry(
+  site: Trace | BoneSite,
+  floor?: (x: number, z: number) => number,
+) {
   const pos: number[] = [],
     tint: number[] = [];
   const color = new T.Color();
@@ -137,7 +142,9 @@ export function relicGeometry(site: Trace) {
       rand() < 0.52 ? lichen : ash,
     );
   }
-  if (isWonder(site.kind)) {
+  if ("deep" in site) {
+    carveBones(site, face, rand, floor);
+  } else if (isWonder(site.kind)) {
     carveWonder(site.kind, { form, join, face, sun, groove, rand });
   } else if (devotional(site.kind)) {
     const bronze = 0x50877a,
@@ -1402,7 +1409,10 @@ export function relics(w: World, ground: T.Texture, ripples = ground) {
     if (i !== a || j !== b) {
       a = i;
       b = j;
-      const near = w.history.nearby(12 * i, 12 * j, 68);
+      const near = [
+        ...w.history.nearby(12 * i, 12 * j, 68),
+        ...w.bones.nearby(12 * i, 12 * j, 53),
+      ];
       for (const [id, m] of active)
         if (!near.some((s) => s.id === id)) {
           group.remove(m);
@@ -1411,11 +1421,12 @@ export function relics(w: World, ground: T.Texture, ripples = ground) {
         }
       for (const s of near)
         if (!active.has(s.id)) {
-          const m = new T.Mesh(relicGeometry(s), stone);
+          const m = new T.Mesh(relicGeometry(s, w.floorAt), stone);
           m.position.set(s.x, s.y, s.z);
           m.rotation.y = s.yaw;
           m.name = s.kind;
-          m.userData.drowned = !!s.piers;
+          m.userData.remain = "deep" in s;
+          m.userData.drowned = "deep" in s ? s.deep : !!s.piers;
           m.receiveShadow = true;
           m.castShadow = true;
           group.add(m);
@@ -1425,7 +1436,8 @@ export function relics(w: World, ground: T.Texture, ripples = ground) {
     for (const m of active.values()) {
       const d = m.position.distanceToSquared(p);
       m.visible =
-        submerged === m.userData.drowned && d < (submerged ? 32 * 32 : 54 * 54);
+        submerged === m.userData.drowned &&
+        d < (submerged ? 32 * 32 : m.userData.remain ? 42 * 42 : 54 * 54);
       m.castShadow = d < 32 * 32;
     }
   }

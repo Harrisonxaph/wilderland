@@ -87,6 +87,15 @@ for (const seed of seeds) {
         [undefined, true],
       ]) {
         const mesh = architecture(s, plan, detail);
+        // Regenerate every style independently. Decorative wear should be
+        // identical after an unload, including all chipped edges and colours.
+        const again = architecture(s, plan, detail);
+        for (const key of ["position", "color"]) {
+          const data = mesh.attributes[key].array;
+          assert(data.every(Number.isFinite));
+          assert.deepEqual(data, again.attributes[key].array);
+        }
+        again.dispose();
         const n = mesh.attributes.position.count / 3;
         assert(Number.isFinite(mesh.boundingSphere.radius));
         assert(n > 0 && n < (plan ? 56000 : 24000));

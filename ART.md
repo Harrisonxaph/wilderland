@@ -141,3 +141,17 @@ This is a stylised prototype. Oak and willow silhouettes still repeat across sta
 ## World Depth
 
 The buildings, stairways, split-sun instruments, pennants, reliefs and drawings in the field notes are original procedural work under this repository's MIT licence. See masonry.ts, depthView.ts and observations.ts. Seeded vertex tints and local projections of the existing ground texture weather the masonry. The exterior uses Lambert lighting with moving shadows. Interior pools of light and contact shade are calculated in the shader. No additional image files or third-party models are fetched during play. See [World Depth](DEPTH.md) for the Playwright captures and reproduction instructions.
+
+### Weathering and structural damage
+
+The site seed and local coordinates determine which side has lost its roof, the height of broken courses, and where pillars snapped. Those large features are independent of the decoration sequence so changing distance does not rebuild an intact roof. Nearby meshes add fallen blocks, beam fragments, weeds, potsherds and torn cloth. Frost colours exposed mountain stone. The warmer lowland ruins use creeping foliage and patches of lichen. The same packed ground texture supplies streaks, mineral fractures and granularity.
+
+Underground, broken arches expose roots above the nave. A few surviving sconces share their positions with the shader's warm light pools. The instrument has gaps in its copper rings, and the flood carving has lost sections of the inlay. The stone foundations, entrance, room layout, walking surfaces and save fields are unchanged. Debris is decorative. Broken upper courses do not create new entrances.
+
+The [World Depth guide](DEPTH.md) includes in-engine captures of the same seed and viewpoints as the preceding release. The mesh checks in depth-test.mjs rebuild each of the six styles at near and far detail and in the vault, then compare vertex positions and colours.
+
+## Ancient beasts
+
+The six skeletons and journal sketches are original to Wilderland and share the repository's MIT licence. No downloads or external animal models are required. The skull starts with cross sections of the cranium, brow and muzzle, with inset dark wells in the eye and nasal rims. Swept polygon rings form antlers, coiled horns, teeth, rib fragments, vertebrae and scattered limb bones. The jaw and loose bones sample the terrain. A seeded pattern varies broken ends, missing teeth, ribs and tone. The shore and deep-water remains share a skull, with differences in sediment, spine length and rib spacing.
+
+Each specimen uses one static mesh and the existing relic material for grain, shadows, fog and underwater lighting. The active set refreshes on the 12 m grid. Meshes leave the scene and release their geometry outside the streaming neighbourhood. Surface bones render within 42 m and submerged ones within 32 m on a dive. The trunk of the skeleton has a capsule for collision. Thin extremities and separated bones are visual details.

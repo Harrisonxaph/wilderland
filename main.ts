@@ -1411,8 +1411,15 @@ renderer.setAnimationLoop((t) => {
       reflection: mirror.stats(),
       reflectNow,
       notes: log.data.notes?.map((n) => n.id),
+      remains: remnants.group.visible
+        ? remnants.group.children
+            .filter((m) => m.visible && m.userData.remain)
+            .map((m) => m.name)
+        : [],
       traces: remnants.group.visible
-        ? remnants.group.children.filter((m) => m.visible).map((m) => m.name)
+        ? remnants.group.children
+            .filter((m) => m.visible && !m.userData.remain)
+            .map((m) => m.name)
         : [],
       weather: front,
       drops,

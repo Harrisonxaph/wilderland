@@ -12,14 +12,16 @@ import type { World } from "./world.ts";
 export function depthView(w: World, scene: T.Scene, ground: T.Texture) {
   const inside = new T.Scene();
   inside.background = new T.Color(0x102239);
-  inside.fog = new T.FogExp2(0x173452, 0.034);
-  const key = new T.DirectionalLight(0xffcc92, 2.05);
+  inside.fog = new T.FogExp2(0x1d3036, 0.041);
+  const key = new T.DirectionalLight(0xffce98, 1.59);
   key.position.set(-5, 7, 5);
   inside.add(new T.HemisphereLight(0xc0eaff, 0x93664b, 1.4), key);
   const exterior = new T.MeshLambertMaterial({
     vertexColors: true,
     side: T.DoubleSide,
   });
+  const frost = exterior.clone();
+  frost.defines = { FROZEN_STONE: 1 };
   const interior = new T.MeshBasicMaterial({
     vertexColors: true,
     side: T.DoubleSide,
@@ -27,7 +29,7 @@ export function depthView(w: World, scene: T.Scene, ground: T.Texture) {
   const time = { value: 0 },
     span = { value: 3.52 },
     feet = { value: new T.Vector3() };
-  for (const mat of [exterior, interior]) {
+  for (const mat of [exterior, frost, interior]) {
     mat.onBeforeCompile = (shader) => {
       Object.assign(shader.uniforms, {
         grain: { value: ground },
@@ -49,15 +51,34 @@ export function depthView(w: World, scene: T.Scene, ground: T.Texture) {
     #include <color_fragment>
     vec3 b=block;
     vec2 g=b.xy+b.z*vec2(.63,-.57);
-    float patina=0.62+0.76*texture2D(grain,g*.34).r+0.46*texture2D(grain,g*1.3).g;
+    // Packed fields reveal slate cracks and broad patches of damp, with
+    // gravity-aligned mineral stains beneath worn stone and timber.
+    vec3 chips=texture2D(grain,g*.139).rgb;
+    vec3 streaks=texture2D(grain,vec2(b.x+.62*b.z,.13*b.y-.05*b.z)*.26).rgb;
+    float grit=texture2D(grain,g*.81).r;
+    float split=smoothstep(.22,.51,chips.g);
+    float patina=clamp(.91+(grit-.55)*1.18+(chips.g-.52)*.82+(streaks.r-.55)*1.17,.37,1.33);
+    float damp=smoothstep(.46,.69,streaks.r*.58+chips.r*.42);
+    float age=smoothstep(.54,.72,chips.r+(grit-.51)*.52);
+
     vec3 tint=diffuseColor.rgb;
     float flame=step(1.28,max(tint.r,max(tint.g,tint.b)));
     float pulse=1.+.054*sin(clock*3.1+b.x)+.043*sin(clock*5.);
-    diffuseColor.rgb*=patina;
+    diffuseColor.rgb*=patina*mix(.55,1.,split);
+    diffuseColor.rgb=mix(diffuseColor.rgb,diffuseColor.rgb*vec3(.39,.48,.42),damp);
+    #ifdef FROZEN_STONE
+      vec3 lichen=vec3(.19,.225,.24);
+    #else
+      vec3 lichen=vec3(.09,.117,.044);
+    #endif
+    // Keep dark openings readable. Frost and lichen cling to stone,
+    // leaving the black recess behind the portal and torn fabric clear.
+    float stoneMask=smoothstep(.03,.13,min(tint.r,min(tint.g,tint.b)));
+    diffuseColor.rgb=mix(diffuseColor.rgb,lichen*patina,age*.54*stoneMask*(1.-flame));
     ${
-      mat === exterior
+      mat !== interior
         ? `
-      diffuseColor.rgb*=.72+.28*smoothstep(0.,1.4,b.y);
+      diffuseColor.rgb*=.63+.37*smoothstep(.01,1.73,b.y+grit*.42);
       totalEmissiveRadiance+=tint*flame*pulse;
     `
         : `
@@ -66,20 +87,22 @@ export function depthView(w: World, scene: T.Scene, ground: T.Texture) {
       vec3 q=vec3(abs(b.x),b.y-base,b.z);
       vec3 n=normalize(cross(dFdx(b),dFdy(b)));
       float endRoom=step(24.,-q.z);
-      vec3 lamp=q-vec3(mix(3.86,span,endRoom),2.13, mix(-14.,-34.,endRoom)+.74);
-      lamp.z=abs(lamp.z)-mix(3.93,3.61,endRoom);
-      vec3 side=vec3(mod(q.x,4.)-2.,q.y-2.1,mod(q.z+2.,8.)-4.);
-      float fire=max(5.2/(1.+dot(lamp,lamp)),2.3/(1.+dot(side,side)));
+      // Only the two surviving sconces in each hall still throw light.
+      vec3 lamp=vec3(b.x,q.y,q.z)-vec3(mix(3.86,span,endRoom),2.06,mix(-9.33,-29.65,endRoom));
+      vec3 other=vec3(b.x,q.y,q.z)-vec3(-mix(3.86,span,endRoom),2.06,mix(-17.19,-36.87,endRoom));
+      float fire=5.56/(1.+min(dot(lamp,lamp),dot(other,other)));
       vec3 gem=q-vec3(0.,3.6,-37.);
       vec3 seal=q-vec3(26.,2.8,-11.6);
       float halo=13./(1.+dot(gem,gem))+8./(1.+dot(seal,seal));
       float sky=smoothstep(-8.,4.,q.z);
-      vec3 light=vec3(.17,.28,.45)+vec3(1.,.47,.16)*fire*pulse+vec3(.33,.86,1.)*(halo+sky);
+      vec3 light=vec3(.20,.29,.45)+vec3(1.,.46,.17)*fire*pulse+vec3(.31,.77,.78)*(.87*halo+sky);
+      vec2 breakAbove=vec2(b.x-.31*q.y+1.3,b.z+16.-.42*q.y);
+      light+=vec3(.41,.70,.87)*exp(-.124*dot(breakAbove,breakAbove));
       vec3 foot=b-feet;
       light*=1.-.73*exp(-4.1*dot(foot,foot));
       light*=.66+.34*abs(dot(n,normalize(vec3(.39,.8,.21))));
       light*=.57+.43*abs(n.y)+.4*smoothstep(.03,1.32,q.y);
-      diffuseColor.rgb=mix(diffuseColor.rgb*light,tint*pulse*1.64,flame);
+      diffuseColor.rgb=mix(diffuseColor.rgb*light,tint*pulse*1.08,flame);
     `
     }
    `,
@@ -124,7 +147,10 @@ export function depthView(w: World, scene: T.Scene, ground: T.Texture) {
     geometry: T.BufferGeometry,
     plan?: Layout,
   ) {
-    const mesh = new T.Mesh(geometry, plan ? interior : exterior);
+    const mesh = new T.Mesh(
+      geometry,
+      plan ? interior : s.zone === "Mountains" ? frost : exterior,
+    );
     const a = absolute(s, 0, plan ? threshold : 0);
     mesh.position.set(a.x, s.y, a.z);
     mesh.rotation.y = (s.turn * Math.PI) / 2;

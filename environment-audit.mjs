@@ -196,6 +196,71 @@ for (const s of w.ruins.nearby(0, 0, 500)) {
     v,
   );
 }
+import { species } from "./remains.ts";
+import { relicGeometry } from "./relics.ts";
+let surveyed = 0,
+  heaviest = 0;
+for (const seed of [0, 1, -505, 31, 42, 354, 732, 9031]) {
+  const terrain = generate(seed);
+  const records = terrain.bones.nearby(0, 0, 900);
+  // More than 24 cells, so the repeat also exercises cache eviction.
+  assert.deepEqual(terrain.bones.nearby(0, 0, 900), records);
+  for (const s of records) {
+    surveyed++;
+    assert(!terrain.ruins.clear(s.x, s.z, false, 26));
+    assert(!terrain.history.nearby(s.x, s.z, 12, true).length);
+    assert(terrain.history.clear(s.x, s.z));
+    const p = { x: s.x, z: s.z };
+    terrain.history.avoid(p);
+    if (s.deep) {
+      assert(s.y < -5.3 && s.kind === "abyssal");
+      assert.deepEqual(p, { x: s.x, z: s.z });
+      assert(terrain.history.diveBed(p.x, p.z, s.y) > s.y + 2);
+      terrain.history.avoid(p, -s.y - 1);
+    } else assert.equal(s.kind, species[terrain.zone(s.x, s.z, s.y)]);
+    assert(Math.hypot(p.x - s.x, p.z - s.z) > 1);
+    const mesh = relicGeometry(s, terrain.floorAt);
+    mesh.computeBoundingSphere();
+    assert(mesh.boundingSphere.radius < 6);
+    heaviest = Math.max(heaviest, mesh.attributes.position.count / 3);
+    mesh.dispose();
+  }
+}
+assert(heaviest < 3000 && surveyed > 50);
+console.log(
+  "Ancient animal placements and maximum triangles",
+  surveyed,
+  heaviest,
+);
+const finds = w.bones.nearby(0, 0, 420);
+for (const s of finds) {
+  if (subjects().includes(s.kind)) continue;
+  const p = {
+    x: s.x + 2 * s.cos,
+    y: s.deep ? s.y + 2.6 : s.y,
+    z: s.z - 2 * s.sin,
+  };
+  const region = w.zone(s.x, s.z, s.y);
+  if (s.deep) {
+    visit({ ...p, y: -0.92 }, region, 0, false, undefined, []);
+    assert(!subjects().includes(s.kind));
+  }
+  visit(p, region, 0, s.deep, undefined, []);
+  assert(subjects().includes(s.kind));
+  const first = relicGeometry(s, w.floorAt),
+    second = relicGeometry(s, w.floorAt);
+  for (const key of ["position", "color", "normal"]) {
+    assert(first.attributes[key].array.every(Number.isFinite));
+    assert.deepEqual(first.attributes[key].array, second.attributes[key].array);
+  }
+  first.dispose();
+  second.dispose();
+  const shifted = generate(732, [s]);
+  assert.deepEqual(
+    shifted.bones.nearby(0, 0, 420),
+    finds.filter((other) => other.id !== s.id),
+  );
+}
 assert.deepEqual(subjects().sort(), Object.keys(catalogue).sort());
 assert(validNotes(notes));
 const worldFile = {

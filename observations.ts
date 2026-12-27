@@ -10,18 +10,55 @@ import type { Beast } from "./encounters.ts";
 const past = "Relics",
   nature = "Wild places",
   rock = "Cave art",
-  fauna = "Wildlife";
+  fauna = "Wildlife",
+  bones = "Ancient beasts";
 export const catalogue = {
+  elderhart: [
+    bones,
+    "The branch bearer",
+    "I mistook it for a dead sapling. The two trunks meet in a skull. Its brow has the same fork as the bronze sentinel in the high country.",
+    "M32 26 19 18 10 5m10 14-1-12m9 15V10m3 8-7-11m24 19 13-8 9-13M60 18V7M52 22V10m-3 8 7-11M30 26q10-6 20 0l-3 12-4 9h-6l-4-9ZM34 30l4 4m8-4-4 4m-2 6v4",
+  ],
+  longhorn: [
+    bones,
+    "The broken yoke",
+    "One horn has snapped clean across. The other curves high enough to cradle a boat. I found no trace of a herd.",
+    "M29 22Q12 25 6 9q0 20 24 20M51 22q13 2 17-8l5 3q-5 12-23 12M29 22q11-5 22 0l-5 19-6 6-7-6ZM33 28l4 3m10-3-4 3m-5 9h4",
+  ],
+  torhorn: [
+    bones,
+    "Stonecoil",
+    "A curl of horn caught the snow. Inside its last turn the bone is worn smooth, as if something once hung there.",
+    "M31 19C3-5 1 43 21 38c10-3 6-19-2-14M49 19c28-24 30 24 10 19-10-3-6-19 2-14M30 19q10-6 20 0l-3 14-5 11h-5l-5-11Zm4 5 4 3m8-3-4 3m-2 7v4",
+  ],
+  bogfang: [
+    bones,
+    "The mire hunter",
+    "The teeth reach below the jaw. Peat has stained them almost to the tips, and one still carries a thin ring of pale enamel.",
+    "M28 34Q14 10 40 9t12 25M27 29l6 18 3-16m17-2-6 18-3-16m-9 5h10M28 20l8 3m16-3-8 3m-6 6 2-3 2 3",
+  ],
+  strandjaw: [
+    bones,
+    "Above the tideline",
+    "The jaw is full of needles. Sand has filled the eye sockets, but the ribs still point out to sea.",
+    "M11 26Q19 7 39 15l29 13-1 5H18Zm6 4 2 11 46-3M35 32l3 5 4-5 3 5 4-5 3 5 4-5 3 5 4-5M20 22a4 4 0 1 0 8 0 4 4 0 1 0-8 0",
+  ],
+  abyssal: [
+    bones,
+    "The deep spine",
+    "The same swept horns as the shore skull. I followed the spine until the vertebrae disappeared under the sand.",
+    "M9 33Q17 7 34 29M16 38q6-29 24-9M25 42q5-28 23-10M34 42q5-24 22-9M15 22l41 2 16 11-2 6-18-1-9-17 1-13 9 10m5 10 4 2",
+  ],
   village: [
     past,
     "A street of empty hearths",
-    "The roofs have fallen in. A row of cups still waits for hands that never came home.",
+    "One cup stands on the shelf. I found pieces of the others in the grass beneath it.",
     "M9 29l15-14 16 14m-27-3v20h22V25M19 46V34h8v12m12-21 13-13 18 15m-26-5v21h20V23m-9 7v7",
   ],
   fort: [
     past,
     "The last watch",
-    "Arrow slits face down the slope. The only stair leads away from the sky.",
+    "The middle of the arch lies in the road. Beyond it the only stair leads away from the sky.",
     "M13 46V14h7v7h7v-7h6v32m14 0V14h7v7h7v-7h6v32M9 46h62M33 31q7-15 14 0M23 27v7m34-7v7",
   ],
   meridian: [
@@ -369,6 +406,13 @@ export function observations(w: World, entries: Entry[]) {
       )
         record(cave.kind);
     } else {
+      for (const s of w.bones.nearby(p.x, p.z, 4.6)) {
+        if (
+          s.deep === submerged &&
+          Math.abs(p.y - s.y) < (submerged ? 3.9 : 1.88)
+        )
+          record(s.kind);
+      }
       for (const s of w.history.nearby(p.x, p.z, 5.25)) {
         if (
           !!s.piers === submerged &&

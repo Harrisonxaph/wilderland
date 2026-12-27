@@ -4,7 +4,31 @@
 
 Follow the broken paving to an arch marked with the split sun. Walk through it with the left stick or WASD. The brass lines connect both stairs. A side gallery leads back to the first hall. Look behind the worn hanging in the opposite wing. Return up the entrance stair toward daylight to leave. **Map → Field notes → Show on map** points underground observations back to the entrance.
 
-The sites are unmarked until approached. No item, quest, level, character stat or biome permission is needed. The five new illustrated field notes are observations. They confer no rewards. The pre-existing overworld activities remain in the game. This pass adds no survival, combat, treasure, crafting, character progression or encounter logic.
+The sites are unmarked until approached. No item, quest, level, character stat or biome permission is needed. Five architectural discoveries and six ancient beasts have illustrated field notes. They confer no rewards. The pre-existing overworld activities remain in the game. This pass adds no survival, combat, treasure, crafting, character progression or encounter logic.
+
+## Ruins revisited
+
+Hearthfield has lost two roof ridges. Look for an overturned beam, a cup left on a shelf and the fragments below it. On the salt road, one beacon tower has collapsed and the other is cold. In the lower halls, follow the remaining sections of brass between broken arches. You can still enter the houses and reach the hidden chamber by the same routes.
+
+## Ancient beasts
+
+Follow a curve of ribs through the grass or look for a pair of antlers among the firs. Walk or swim within 4.6 m of the skull at roughly the same height to record a first sighting. The biome button opens the map and **Field notes → Ancient beasts**. You can revisit a find using its sketch. Bones stay in place and cannot be harvested.
+
+<details>
+<summary>Six gameplay captures · spoilers</summary>
+
+| Habitat | Field note | Detail |
+| --- | --- | --- |
+| Woodland | [The branch bearer](review/BranchBearer.jpg) | A fork that also appears on an old bronze figure |
+| Mountains | [Stonecoil](review/Stonecoil.jpg) | A polished curl of horn |
+| Meadows | [The broken yoke](review/BrokenYoke.jpg) | An uneven pair of great horns |
+| Marshlands | [The mire hunter](review/MireHunter.jpg) | A low skull with long canines |
+| Coastlands | [Above the tideline](review/Strandjaw.jpg) | Sand inside the eye sockets |
+| Seabed | [The deep spine](review/DeepSpine.jpg) | Swept horns and vertebrae disappearing into sediment |
+
+</details>
+
+The generator tries to place one example of each type in suitable habitat 53–155 m from the origin. On seed 732 the meadow specimen is farther afield. Other 320 m cells have a 64% chance to attempt a single placement. A cell can remain empty. Older landmarks and camps take precedence. No new save keys are necessary. As with other first sightings, proximity can register a find behind vegetation.
 
 ## Gameplay captures
 
@@ -21,12 +45,12 @@ These are in-engine screenshots from the production build on Linux Playwright We
 
 | Place | Centre X, Z | What to look for |
 | --- | --- | --- |
-| [Hearthfield](review/Hearthfield.jpg) | −186, 54 | Four walk-in houses, open rafters, abandoned vessels |
+| [Hearthfield](review/Hearthfield.jpg) | −186, 54 | Four walk-in houses, shattered rafters and terracotta fragments |
 | [Yewfold](review/Yewfold.jpg) | −190, −68 | Tall gables and overgrown timber frames |
 | [Reed Court](review/ReedCourt.jpg) | −404, −50 | Reed roofs, plank thresholds, the Silt Archive |
-| [Cairnwatch](review/Cairnwatch.jpg) | 186, −286 | Snow-capped towers and vaulted gate |
-| [Salt Ward](review/SaltWard.jpg) | 206, 220 | Pale ramparts, twin beacons, a single surviving light |
-| [The Meridian](review/Meridian.jpg) | 132, 200 | Rare open colonnade under a copper sky instrument |
+| [Cairnwatch](review/Cairnwatch.jpg) | 186, −286 | Snow on broken battlements and the remains of the gate arch |
+| [Salt Ward](review/SaltWard.jpg) | 206, 220 | Breached ramparts and an extinguished beacon |
+| [The Meridian](review/Meridian.jpg) | 132, 200 | Broken colonnade under a fractured copper sky instrument |
 
 [Lower chamber](review/SunChamber.jpg) · [Concealed record of the flood](review/TideLedger.jpg)
 
@@ -50,19 +74,25 @@ Run the following with Node 24, Chromium and Playwright's Python WebKit browser 
 | --- | --- |
 | `npm run build` | TypeScript and Vite production bundle |
 | `npm test` | Existing interaction, environment, river, terrain, graphics, audio, browser and save tests, plus the new world depth test |
-| `node depth-test.mjs` | 472 districts within 1,200 m across seeds 732, 0, 1, −505, 31, 42, 354 and 9031. All six surface styles appeared on each. 16 interior floor plans. 403,551 route steps, tile connectivity, entrance and return, camera wall tests, camp precedence, anchor clearance, cache eviction and save round trips |
+| `node environment-audit.mjs` | 156 skeletons within 900 m across eight seeds. Placement, cache regeneration, collision, diving, camps, finite geometry, all 52 field notes and save transfer |
+| `python remains_smoke.py` | Six Linux WebKit touch views, one per habitat. Check visible mesh and field note, then tap through the journal |
+| `node depth-test.mjs` | 472 districts within 1,200 m across seeds 732, 0, 1, −505, 31, 42, 354 and 9031. All six surface styles appeared on each. 16 interior floor plans. 403,551 route steps, tile connectivity, entrance and return, camera wall tests, camp precedence, anchor clearance, cache eviction, save round trips and identical mesh rebuilds |
 | `python depth_smoke.py` | WebKit captures, five new observations, walk in, reload inside and walk out |
 | `node depth-touch.mjs` | Chromium portrait stick input, field notes, pin preservation, reload, orientation change and exit |
 | `node depth-profile.mjs` | 2,400 simulated updates of placement, collision, camera and scene management. Excludes GPU work, surrounding terrain rendering, audio and animation |
+
+Compared with [the preceding build](https://github.com/Harrisonxaph/wilderland/commit/e54e8fda6456094f5f7b243afb3b684086d314c3), all 22,131 tree and mineral records in 512 sampled chunks, 753 previous outdoor discovery records and 472 district records within 1,200 m matched across eight seeds. Small grass patches can change around the bones.
 
 The compatibility sweep placed a prior-format character at 56,454 quarter-metre grid positions across six surface styles. Of these, 13,218 needed correction. All landed outside the wall envelopes in a single update and moved less than two metres. Repeating the original failing sweep across the nearby default districts left zero intersecting points among 27,212 corrections.
 
 ## Mobile budget and limitations
 
+Each skeleton is a single mesh. The largest sampled specimen contained 2,862 triangles. Thin horns, scattered bones and ribs can overlap the player. A central capsule keeps the main body solid and allows swimming over submerged remains.
+
 A district uses a single vertex-coloured mesh per visible LOD. Distant buildings shed details. The surface streams within about 123 m with a 55/70 m hysteresis band. Approaching a portal prepares one interior incrementally. The interior scene bypasses outdoor rendering, water reflection, sky, weather particles and distant terrain updates. Its lighting uses textured stone, analytical pools of light, a contact shadow and fog. Outdoor geometry stays resident for the return. The underlying scene, player rig and equipment are reused.
 
-In three Node 24 runs of the CPU microbenchmark on the shared Linux host, the 95th percentile of the 194 approach updates ranged from 1.39 to 5.82 ms. The 2,206 underground updates ranged from 0.065 to 0.110 ms at the 95th percentile. The single slowest samples reached 195 ms on approach and 61 ms inside. The benchmark starts cold near a settlement and includes scheduling delays. These outliers exceed a 33 ms frame budget and warrant device profiling.
+In the previous release, three Node 24 runs of the CPU microbenchmark on the shared Linux host measured the 95th percentile of the 194 approach updates at 1.39 to 5.82 ms. The 2,206 underground updates ranged from 0.065 to 0.110 ms at the 95th percentile. The single slowest samples reached 195 ms on approach and 61 ms inside. The benchmark starts cold near a settlement and includes scheduling delays. These outliers exceed a 33 ms frame budget and warrant device profiling.
 
-The three underground WebKit captures each reported **4 draw calls and 31,566 triangles** including the avatar. The six street captures reported **42–53 draw calls and 87,889–113,500 triangles** in their sampled main passes. These are point samples of renderer counters. They do not measure total GPU cost, sustained frame rate or thermal behaviour. Cold starts, shader compilation, LOD changes, doorway transitions and returning to a cold surface can still hitch. Vite warns about the size of the single JavaScript bundle. **30 FPS on a physical iPhone or iPad remains unverified for this build.** Use Pause → Show FPS and Save performance report to measure on device.
+The three underground WebKit captures each reported **4 draw calls and 39,041 triangles** including the avatar. The six street captures reported **42–53 draw calls and 93,035–116,571 triangles** in their sampled main passes. The same three interior views previously showed 31,566 triangles and four calls. New damage and debris increase triangle count by about 24%. These are point samples of renderer counters. They do not measure total GPU cost, sustained frame rate or thermal behaviour. Cold starts, shader compilation, LOD changes, doorway transitions and returning to a cold surface can still hitch. Vite warns about the size of the single JavaScript bundle. **30 FPS on a physical iPhone or iPad remains unverified for this build.** Use Pause → Show FPS and Save performance report to measure on device.
 
 The doorway switches between two walkable scenes. There is no continuous sightline between the exterior and interior. The plan families and flood motif recur. Towers have accessible ground floors only. Small rubble and hanging decorations are visual details, and the camera can move close to the avatar near corners. The tests exercise every sampled site from its approach and cannot prove every possible route across an unbounded landscape. Older saves can see different ground and vegetation inside a new terrace, including the loss of a former gathering spot. The earlier landscape and camps have placement priority.

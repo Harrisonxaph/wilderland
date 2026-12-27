@@ -1,3 +1,4 @@
+import { remains } from "./remains.ts";
 import { districts } from "./depth.ts";
 import { traces } from "./traces.ts";
 import { landforms } from "./landforms.ts";
@@ -256,13 +257,35 @@ export function generate(
         ),
     camp,
   );
+  const bones = remains(
+    hash,
+    floorAt,
+    surfaceAt,
+    zone,
+    (x, z) =>
+      ruins.clear(x, z, false, 26) ||
+      original.nearby(x, z, 12, true).length > 0 ||
+      land.clear(x, z) ||
+      land.thermal(x, z) ||
+      land.shelf(x, z) ||
+      Math.hypot(x - grove.x, z - grove.z - 6) < 27 ||
+      formations.nearby(x, z, 36).length > 0 ||
+      !!rivers.section(x, z),
+    naturalNode,
+    camp,
+  );
   const history = {
     ...original,
     clear: (x: number, z: number, grass = false) =>
-      ruins.clear(x, z, grass) || original.clear(x, z, grass),
+      ruins.clear(x, z, grass) ||
+      original.clear(x, z, grass) ||
+      bones.clear(x, z, grass),
+    diveBed: (x: number, z: number, h: number) =>
+      bones.diveBed(x, z, original.diveBed(x, z, h)),
     avoid: (p: Parameters<typeof original.avoid>[0], depth = 0) => {
       original.avoid(p, depth);
       ruins.collide(p);
+      bones.separate(p, depth);
     },
   };
   const settled = (x: number, z: number) => ruins.grade(x, z, height(x, z));
@@ -348,6 +371,7 @@ export function generate(
     zone,
     floorAt: settledFloor,
     ruins,
+    bones,
     surfaceAt,
     rivers,
     formations,
