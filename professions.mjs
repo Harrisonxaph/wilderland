@@ -298,7 +298,15 @@ function expedition(seed) {
     gather(name);
   make("copperBar", 6);
   make("bronze", 5);
-  for (const id of ["Iron","Quartz","Windfall","Windfall","Cotton sedge","Buttercup"]) gather(id);
+  for (const id of [
+    "Iron",
+    "Quartz",
+    "Windfall",
+    "Windfall",
+    "Cotton sedge",
+    "Buttercup",
+  ])
+    gather(id);
   make("ingot", 12);
   make("sword");
   // A sword brings down a stag in one hit. Use seeded wildlife and actual drops.
@@ -488,7 +496,10 @@ for (const [coat, guard, damage] of [
     ...creature(flat, 1, -1),
     ...pos,
     z: -1,
-    wolf: true, species:"wolf", elite:false, home:pos,
+    wolf: true,
+    species: "wolf",
+    elite: false,
+    home: pos,
     windup: 0.01,
   };
   battle.herd.set("wolf", wolf);

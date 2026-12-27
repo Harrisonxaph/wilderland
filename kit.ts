@@ -44,14 +44,20 @@ import {
   type Work,
   type Target,
 } from "./activities.ts";
-import { ranged, type Beast, fullHealth, title as beastName, type Encounters } from "./encounters.ts";
+import {
+  ranged,
+  type Beast,
+  fullHealth,
+  title as beastName,
+  type Encounters,
+} from "./encounters.ts";
 import { beasts, ranges, attacks } from "./bestiary.ts";
 import { risks } from "./danger.ts";
 const paths: Record<string, string> = {
   bag: "M8 7V5q0-5 8 0v2 M6 6h12l3 5v9l-3 2H6l-3-2v-9z M4 10l8 3 8-3 M11 12h2v4h-2z M7 17v2h10v-2",
-  shield:"M12 2 3 5v6q0 7 9 11 9-4 9-11V5ZM12 6v11m-4-7h8",
-  dodge:"M3 4l7 8-7 8m10-16 7 8-7 8",
-  spear:"M2 22 16 8m-3-1 9-5-5 9zm-5 6 3 3",
+  shield: "M12 2 3 5v6q0 7 9 11 9-4 9-11V5ZM12 6v11m-4-7h8",
+  dodge: "M3 4l7 8-7 8m10-16 7 8-7 8",
+  spear: "M2 22 16 8m-3-1 9-5-5 9zm-5 6 3 3",
   sword: "M5 19 2 22m1-8 7 7m-4-4L17 4l5-2-2 6L9 19 M9 15l8-8",
   axe: "M4 22 17 3M9 5l8 3 2 7 4-6-4-6-8-1zM4 18l3 2",
   pick: "M4 22 16 6M4 4Q17-2 22 18L15 9z",
@@ -375,7 +381,23 @@ export function interfaceKit(
       ${advice[danger]} A fire or shelter also gives relief. Weather never costs health.</div>
       ${locality ? `<h3>${niches[locality][0]}</h3>${niches[locality][2]} Extra ${niches[locality][1] === "water" ? "fish" : niches[locality][1]} from matching finds within 9 m.` : ""}
       <h3>Wildlife and danger</h3>
-      ${ranges[region].map(id=>{const q=beasts[id];return "<strong>"+q.name+"</strong> · "+(q.temper==="shy"?"passive":q.temper+" · "+attacks[q.pattern].label+" · weak to "+q.weak)}).join("<br>")}<br>
+      ${ranges[region]
+        .map((id) => {
+          const q = beasts[id];
+          return (
+            "<strong>" +
+            q.name +
+            "</strong> · " +
+            (q.temper === "shy"
+              ? "passive"
+              : q.temper +
+                " · " +
+                attacks[q.pattern].label +
+                " · weak to " +
+                q.weak)
+          );
+        })
+        .join("<br>")}<br>
       Avoid ${risks[region].name.toLowerCase()} or use ${risks[region].defence.toLowerCase()}. Trail incense and barkskin also protect you.
       <h3>Defend yourself</h3>Tap or hold Attack (R). Hold Guard (C) facing an attack. An equipped roundshield fully blocks with a one-handed weapon. Otherwise bracing costs more stamina and some damage gets through. Raise guard just before contact to parry, then strike the staggered enemy for 50% extra damage. Dodge (V) in the stick direction or step back with the stick centred. Red lines mark committed attacks. Leave the circle for a sweep. Gilded beasts carry amethyst.<br>Hunters can draw in a companion after dark. A fire turns them back. When a prowler approaches, close the door and wait, or head outside to meet it.
       <h3>Living off this land</h3>
@@ -639,19 +661,36 @@ export function interfaceKit(
     prompt = action.querySelector("span")!,
     cycle = get("cycle"),
     progress = action.querySelector("i")!;
-  const prey = get("prey"), guard=get("guard"), dodge=get("evade"), telegraph=get("telegraph");
-  function defence(f:Encounters,hide:boolean,w:Beast|undefined,shield:boolean){
-    guard.hidden=dodge.hidden=hide;
-    guard.classList.toggle("raised",f.guarding);
-    dodge.classList.toggle("spent",f.fatigue>0||l.energy<16);
-    strike.classList.toggle("riposte",f.opening>0);
-    text(guard.querySelector("small")!,shield?"Block":"Guard");
-    const move=w&&attacks[beasts[w.species].pattern];
-    const prompt=move ? move.label+" · "+(move.label==="Sweep"?"Back away":move.label==="Bite"?"Block or dodge":"Sidestep") :
-      f.opening>0?"Counter now":f.alert;
-    telegraph.hidden=hide||!prompt;
-    if(prompt)text(telegraph,prompt);
-    telegraph.classList.toggle("ready",f.opening>0&&!w);
+  const prey = get("prey"),
+    guard = get("guard"),
+    dodge = get("evade"),
+    telegraph = get("telegraph");
+  function defence(
+    f: Encounters,
+    hide: boolean,
+    w: Beast | undefined,
+    shield: boolean,
+  ) {
+    guard.hidden = dodge.hidden = hide;
+    guard.classList.toggle("raised", f.guarding);
+    dodge.classList.toggle("spent", f.fatigue > 0 || l.energy < 16);
+    strike.classList.toggle("riposte", f.opening > 0);
+    text(guard.querySelector("small")!, shield ? "Block" : "Guard");
+    const move = w && attacks[beasts[w.species].pattern];
+    const prompt = move
+      ? move.label +
+        " · " +
+        (move.label === "Sweep"
+          ? "Back away"
+          : move.label === "Bite"
+            ? "Block or dodge"
+            : "Sidestep")
+      : f.opening > 0
+        ? "Counter now · +50%"
+        : f.recoil?"Off balance":f.alert;
+    telegraph.hidden = hide || !prompt;
+    if (prompt) text(telegraph, prompt);
+    telegraph.classList.toggle("ready", f.opening > 0 && !w);
   }
   function update(
     dt: number,
@@ -748,8 +787,13 @@ export function interfaceKit(
     if (victim)
       text(
         prey,
-        (blocked?"Blocked · ":"")+beastName(victim)+" · "+Math.ceil(victim.hp)+" / "+
-          fullHealth(victim.species,victim.elite)+(victim.stagger>0?" · Staggered":""),
+        (blocked ? "Blocked · " : "") +
+          beastName(victim) +
+          " · " +
+          Math.ceil(victim.hp) +
+          " / " +
+          fullHealth(victim.species, victim.elite) +
+          (victim.stagger > 0 ? " · Staggered" : ""),
       );
     const site = job?.target ?? t;
     get("target").hidden = !site && !homeLabel;
@@ -789,5 +833,17 @@ export function interfaceKit(
           : 0) + "%";
     }
   }
-  return { kit, fallen, show, update, notice, action, cycle, strike,guard,dodge,defence };
+  return {
+    kit,
+    fallen,
+    show,
+    update,
+    notice,
+    action,
+    cycle,
+    strike,
+    guard,
+    dodge,
+    defence,
+  };
 }

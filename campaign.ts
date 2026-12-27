@@ -75,6 +75,7 @@ export function campaign(
     targets: Target[] = [],
     index = 0,
     nextScan = 0,
+    buffer = 0,
     held = false,
     attackAngle = 0,
     sightTime = 0,
@@ -127,7 +128,13 @@ export function campaign(
     },
   });
   const foes = encounters(world, life, changes, ui.notice, save, play);
-  const art = fieldArt(scene, rig.limbs[1].elbow, rig.spine, life,rig.limbs[0].elbow);
+  const art = fieldArt(
+    scene,
+    rig.limbs[1].elbow,
+    rig.spine,
+    life,
+    rig.limbs[0].elbow,
+  );
   const home = builder(
     world,
     life,
@@ -268,7 +275,7 @@ export function campaign(
       if (fishing(job.target)) resolve(true, 0);
       return;
     }
-    if (foes.cooldown > 0||foes.guarding||foes.dodging) return;
+    if (foes.cooldown > 0 || foes.guarding || foes.dodging) return;
     if (props[propIndex]) {
       home.use(props[propIndex]);
       nextScan = 0;
@@ -302,25 +309,40 @@ export function campaign(
     if (!targets.length && propIndex >= props.length) propIndex = 0;
   }
   function attack() {
-    if (!env || env.swimming || env.cave || !life.hp || foes.cooldown > 0)
+    if (!env || env.swimming || env.cave || !life.hp || home.active)return;
+    if(foes.cooldown>0||foes.recoil>0||foes.dodging>0){
+      if(Math.max(foes.cooldown,foes.recoil,foes.dodging)<=.15)buffer=.16;
       return;
+    }
+    buffer=0;
     job = undefined;
     const angle = foes.strike(p, env.yaw);
     if (angle !== undefined) attackAngle = angle;
     else held = false;
   }
-  function defend(){
-    if(!env?.land||home.active||!life.hp)return;
-    held=false;job=undefined;foes.guard(true,env.yaw);
+  function defend() {
+    if (!env?.land || home.active || !life.hp) return;
+    buffer=0;
+    held = false;
+    job = undefined;
+    foes.guard(true, env.yaw);
   }
-  function evade(){
-    if(!env?.land||home.active||!life.hp)return;
-    held=false;if(foes.dodge())job=undefined;
+  function evade() {
+    if (!env?.land || home.active || !life.hp) return;
+    buffer=0;
+    held = false;
+    if (foes.dodge()) job = undefined;
   }
-  const unblock=()=>foes.guard(false);
-  ui.guard.onpointerdown=(e)=>{ui.guard.setPointerCapture(e.pointerId);defend()};
-  ui.guard.onlostpointercapture=ui.guard.onpointercancel=ui.guard.onpointerup=unblock;
-  ui.dodge.onpointerdown=evade;
+  const unblock = () => foes.guard(false);
+  ui.guard.onpointerdown = (e) => {
+    ui.guard.setPointerCapture(e.pointerId);
+    defend();
+  };
+  ui.guard.onlostpointercapture =
+    ui.guard.onpointercancel =
+    ui.guard.onpointerup =
+      unblock;
+  ui.dodge.onpointerdown = evade;
   ui.action.onclick = interact;
   ui.cycle.onclick = cycle;
   ui.strike.onpointerdown = (e) => {
@@ -338,8 +360,8 @@ export function campaign(
     if (code === "KeyF") interact();
     if (code === "Tab") cycle();
     if (code === "KeyR") attack();
-    if(code==="KeyC")defend();
-    if(code==="KeyV")evade();
+    if (code === "KeyC") defend();
+    if (code === "KeyV") evade();
   }
   function animate(dt: number, e: Context, time: number) {
     env = e;
@@ -352,13 +374,15 @@ export function campaign(
       e.nodes,
       job?.implement && !fishing(job.target) ? 15 : e.moving ? 6 : 0,
       e.shade,
-      time,e.yaw,
+      time,
+      e.yaw,
     );
-    if (e.swimming || e.cave) held = false;
-    if (held && foes.cooldown === 0) attack();
+    if (e.swimming || e.cave) {held = false;buffer=0}
+    if ((held||buffer>0) && !foes.cooldown&&!foes.recoil&&!foes.dodging) attack();
+    buffer=Math.max(0,buffer-dt);
     if (foes.hurt > 0.73 && job) {
       job = undefined;
-      nextScan=0;
+      nextScan = 0;
     }
     resolve(false, dt);
     if ((nextScan -= dt) <= 0 && !job) scan();
@@ -373,7 +397,12 @@ export function campaign(
       swimming: e.swimming,
       sheltered: e.cave || home.protected,
       fire,
-      busy: !!job || foes.guarding || !!foes.dodging || foes.cooldown > 0 || foes.hurt > 0,
+      busy:
+        !!job ||
+        foes.guarding ||
+        !!foes.dodging ||
+        foes.cooldown > 0 ||
+        foes.hurt > 0,
       moving: e.moving,
     });
     if (!life.hp) save();
@@ -402,7 +431,7 @@ export function campaign(
     } else if (!e.swimming) {
       if (swing) hero.rotation.y = attackAngle;
       arm.arm.rotation.z = bow ? 0.38 : 0.24;
-      const phase=Math.min(1,foes.cooldown/(foes.duration||1));
+      const phase = Math.min(1, foes.cooldown / (foes.duration || 1));
       arm.arm.rotation.x = bow
         ? swing
           ? 1.37
@@ -417,13 +446,13 @@ export function campaign(
           : 0.86 * Math.sin(2 * Math.PI * phase);
         arm.arm.rotation.y = bow ? -0.22 * drive : -0.82 * drive;
         arm.arm.rotation.z += bow ? 0 : 0.34 * drive;
-        if(weapon==="spear"||weapon==="wand"){
-          arm.arm.rotation.x=1.26*drive;
-          arm.arm.rotation.y=.06;
-          arm.elbow.rotation.x=.4*(1-drive);
-          rig.spine.rotation.y=.3*drive;
+        if (weapon === "spear" || weapon === "wand") {
+          arm.arm.rotation.x = 1.26 * drive;
+          arm.arm.rotation.y = 0.06;
+          arm.elbow.rotation.x = 0.4 * (1 - drive);
+          rig.spine.rotation.y = 0.3 * drive;
         }
-        if(weapon==="waraxe"&&foes.winding)arm.arm.rotation.x+=.87;
+        if (weapon === "waraxe" && foes.winding) arm.arm.rotation.x += 0.87;
         if (bow) {
           other.arm.rotation.x = 0.92;
           other.elbow.rotation.x = 1.6;
@@ -431,17 +460,24 @@ export function campaign(
       }
     }
 
-    if(foes.guarding){
-      hero.rotation.y=e.yaw;
-      other.arm.rotation.x=1.26; other.elbow.rotation.x=1.12;
-      other.arm.rotation.z=-.45;arm.arm.rotation.x=.93;rig.spine.rotation.y=-.45;
+    if (foes.guarding) {
+      hero.rotation.y = e.yaw;
+      other.arm.rotation.x = 1.26;
+      other.elbow.rotation.x = 1.12;
+      other.arm.rotation.z = -0.45;
+      arm.arm.rotation.x = 0.93;
+      rig.spine.rotation.y = -0.45;
     }
-    if(foes.dodging){rig.spine.rotation.x-=.98*Math.sin(foes.dodging/.34*Math.PI)}
-    const shooter=bow||weapon==="wand";
-    let warning:import("./encounters.ts").Beast|undefined;
-    for(const c of foes.herd.values())if(c.windup>0)warning=c;
+    if (foes.dodging) {
+      rig.spine.rotation.x -= 0.98 * Math.sin((foes.dodging / 0.34) * Math.PI);
+    }
+    const shooter = bow || weapon === "wand";
+    let warning: import("./encounters.ts").Beast | undefined;
+    for (const c of foes.herd.values()) if (c.windup > 0) warning = c;
     const victim =
-      e.swimming || e.cave ? undefined : warning??foes.target(p, e.yaw, shooter);
+      e.swimming || e.cave
+        ? undefined
+        : (warning ?? foes.target(p, e.yaw, shooter));
     sightTime -= dt;
     if (!victim) {
       blocked = false;
@@ -462,7 +498,12 @@ export function campaign(
       victim,
       blocked,
     );
-    ui.defence(foes,e.cave||e.swimming||home.active,warning,!!life.gear.shield&&oneHand(weapon));
+    ui.defence(
+      foes,
+      e.cave || e.swimming || home.active,
+      warning,
+      !!life.gear.shield && oneHand(weapon),
+    );
     ui.update(
       dt,
       e.land ? targets[index] : undefined,
@@ -485,10 +526,16 @@ export function campaign(
     key,
     group: art.group,
     unblock,
-    get dodging(){return foes.dodging},
-    get guarding(){return foes.guarding},
+    get dodging() {
+      return foes.dodging;
+    },
+    get guarding() {
+      return foes.guarding;
+    },
     release() {
-      unblock(); held = false;
+      unblock();
+      buffer=0;
+      held = false;
     },
     placement: () => art.placement(),
     get activity() {
@@ -528,8 +575,12 @@ export function campaign(
       job: job?.target.label,
       creatures: [...foes.herd.values()],
       shots: foes.arrows.length,
-      guard:foes.guarding,roll:foes.dodging,counter:foes.opening,cooldown:foes.cooldown,
-      danger:foes.alert,patrol:foes.patrol.scout,
+      guard: foes.guarding,
+      roll: foes.dodging,
+      counter: foes.opening,
+      cooldown: foes.cooldown,
+      danger: foes.alert,
+      patrol: foes.patrol.scout,
     }),
   };
 }
