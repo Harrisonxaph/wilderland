@@ -1,6 +1,6 @@
 # Wilderland · Phase 1
 
-Open [the production game](https://wilderland-three.vercel.app/) in a WebGL 2 browser. Move with the left stick or WASD, drag the view to orbit and press ↑ or Space to jump. Enter deep water to swim automatically and walk ashore to leave it. Pause displays recent and average FPS. Landscape gives the widest view.
+Open [the production game](https://wilderland-three.vercel.app/) in a WebGL 2 browser. Move with the left stick or WASD, drag the view to orbit and press ↑ or Space to jump. Enter deep water to swim automatically and walk ashore to leave it. Tap **Pause** to see frame rates or switch on **Show FPS while playing**. Landscape gives the widest view.
 
 ## Swimming and diving
 
@@ -12,9 +12,13 @@ Swim out into deeper water, then hold **Dive** (Q) or **Rise** (E or Space). Rel
 
 ![Swimming below the surface](review/Underwater.jpg)
 
-## Physical Safari measurement
+## Frame rate on iPhone and iPad
 
-Open [benchmark mode](https://wilderland-three.vercel.app/?benchmark) on iPhone or iPad. After a warmup, play through two day cycles in the foreground. Include all five biomes, surface swimming, diving and camera turns. Pause and choose **Save performance report** before leaving the page. The JSON file stays on the device. It includes the browser user agent, screen dimensions and approximately two-second windows of FPS, 95th-percentile frame interval, biome at the end of the window, resolution scale and detail distance. No data uploads automatically. Record device model and thermal conditions separately. Reloading clears the measurements. Run `node performance.mjs report.json` in Cloud with an exported report to calculate duration-weighted FPS, worst window, time below 30 FPS and biome breakdown. This summary cannot establish device authenticity or visual acceptance.
+After two seconds of play, tap **Pause**. The frame rate panel shows the most recent completed interval, the average since page load and the lowest interval average. Intervals last roughly two seconds of active play. A single slow frame may be hidden in that average. Enable **Show FPS while playing** to put the last reading below the pause button. The switch is off by default and its setting is stored locally across worlds.
+
+**Save performance report** downloads a JSON file in the regular game. No special URL is required. It contains browser and screen details, frames and elapsed seconds per interval, 95th-percentile frame interval, the biome at the end of each interval, resolution scale and detail distance. No data uploads automatically. The file keeps the latest 900 completed intervals (about half an hour). The summary on screen includes every completed interval. Reloading starts a fresh measurement.
+
+For a longer check, play through two day cycles in the foreground. Include all five biomes, surface swimming, diving and camera turns. Record device model and thermal conditions separately. Run `node performance.mjs report.json` in Cloud with the exported file to calculate duration-weighted FPS, worst window, time below 30 FPS and biome breakdown.
 
 ## Exploration
 
@@ -27,12 +31,13 @@ The default world uses seed 732. Append ?seed=812 to the preview to start or res
 - world.ts defines biome profiles, seeded integer hashing, elevation, terrain interpolation, habitat suitability, resource IDs and real-time regeneration intervals. Five profiles control tree colour, density and scale, ground cover, mineral colour and habitat. Each herb type uses a distinct instanced model. Deposits share low-poly geometry. Natural distribution varies with elevation and local noise. Walking on flowering plants flattens them for five minutes. Tree and mineral timers are available for future interactions. There is no harvesting, crafting, construction, character progression or combat.
 - ground.mjs generates the packed terrain texture. flora.ts caches seeded placements in eight-metre cells and overlays trampling without rerolling IDs. cover.ts culls ground vegetation and loose stones in four-metre groups. art.ts builds five flower forms and applies wind, contact and distance falloff.
 - stream.ts keeps a seven-by-seven window of 48 m tiles. Each has 24 × 24 cells. Heights, surface colours and normals sample global coordinates including adjacent terrain. Leaving tiles dispose of geometry. Returning tiles regenerate from the seed. horizon.ts joins the playable window to a coarser world-aligned surface. Extra distant peaks serve as scenery. The playable surface has no artificial edge. Very large coordinates remain subject to WebGL precision limits.
+- meter.ts calculates the frame rate readings, provides measurements for adaptive graphics and prepares a capped local report.
 - journal.ts handles versioned per-seed local saves, four-metre discovery cells, waypoint controls and canvas cartography. Environmental changes use sparse ID-to-expiry entries. Regeneration continues while the game is closed.
-- forest.ts generates the foliage atlas, branches, roots and distant tree silhouettes. distant.ts selects visible distant instances across the main and mirrored views. shade.ts projects soft tree shade beyond the detailed shadow range.
+- forest.ts generates the foliage atlas, branches, roots and distant tree silhouettes. distant.ts selects visible distant instances across the main and mirrored views. shade.ts tests tree shadows against the streamed terrain and blends successive sun positions. sight.ts keeps trees in the shadow and reflection passes when they block the camera.
 - traveller.ts builds the weighted skeleton and costume.ts generates the outfit and animated cloak. gait.ts computes cadence, ground contacts and two-link leg poses.
 - diving.ts bounds the swimmer and underwater camera against terrain and animates the surface underside and drifting particles. seabed.ts places and shades the same stones and plants on both sides of the waterline. shore.ts renders the transparent shallows and expanding wake. ripples.mjs bakes the slope and light patterns used above and below water.
 - viewport.ts keeps the long side of the WebGL buffer horizontal. In portrait, opposite rotations of the camera projection and canvas keep the image upright without clearing the buffer. Adaptive resolution uses a smaller viewport and scissor inside the same allocation.
-- main.ts coordinates movement and rendering. Grounding follows the rendered triangle diagonal. Uphill movement slows and deep water changes speed and animation. Nearby trees and rocks deflect movement and temporarily hide when they obstruct the camera. The lighting cycle, animated water and traveller respond to the environment. Near objects cast shadows, distant geometry is simplified and resolution scales down when sampled FPS drops. Vegetation uses instanced buffers. Chunk creation and local save writes are synchronous and may cause frame spikes.
+- main.ts coordinates movement and rendering. Grounding follows the rendered triangle diagonal. Uphill movement slows and deep water changes speed and animation. Nearby trees and rocks deflect movement. The main view softens obstructions between the camera and the player. The lighting cycle, animated water and traveller respond to the environment. Near objects cast shadows, distant geometry is simplified and resolution scales down when sampled FPS drops. Vegetation uses instanced buffers. Chunk creation and local save writes are synchronous and may cause frame spikes.
 
 ## Cloud build
 
@@ -46,13 +51,17 @@ See VERIFICATION.md for results and open device checks.
 
 [Art sources, licences and limitations](ART.md) · [Verification](VERIFICATION.md) · [Render samples](review/results.json)
 
-Run npm run visuals against the local production server to capture fifteen real WebGL views. The harness selects known coordinates using local saves in isolated browser contexts. These are rendered gameplay images with no post-processing.
+Run npm run visuals against the local production server to capture seventeen real WebGL views. The harness selects known coordinates using local saves in isolated browser contexts. These are rendered gameplay images with no post-processing.
 
 | Full vegetation range | Compact vegetation range |
 | --- | --- |
 | ![Buttercups at 16 metres](review/Buttercups.jpg) | ![Buttercups at 11 metres](review/Compact.jpg) |
 
 For a controlled comparison, `?inspect&cover=full` and `?inspect&cover=compact` pin only the vegetation radius. Resolution, tree detail and reflections still adapt.
+
+| Looking through the oak | Camera turned beside the oak |
+| --- | --- |
+| ![Open sight line](review/Boughs.jpg) | ![Tree beside the traveller](review/Turned.jpg) |
 
 ![Meadows at sunrise](review/Meadows.jpg)
 

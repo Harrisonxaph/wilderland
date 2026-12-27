@@ -1,3 +1,5 @@
+import { performancePanel } from "./meter.ts";
+import { sightLine } from "./sight.ts";
 import {
   bloomLimit,
   floraWindow,
@@ -209,18 +211,15 @@ const middleOak = batch(farOak.geometry, outerLeaves, [], true, 512),
   middleWillow = batch(farWillow.geometry, outerLeaves, [], true, 512),
   middleFir = batch(distantPines.geometry, outerLeaves, [], true, 512),
   middleTrunk = batch(farTrunksGeo(), trunks.material, [], true, 512);
+const sight = sightLine();
+for (const material of [leaf, trunks.material, stones.material])
+  sight.attach(material);
 function canopy(o: NodeData, near: boolean, middle = false) {
-  if (o.region === "Marshlands")
+  if (o.form?.kind === "willow")
     return near ? willow : middle ? middleWillow : farWillow;
-  if (
-    o.region === "Meadows" ||
-    (o.region === "Woodland" &&
-      world.hash(Math.floor(o.x), Math.floor(o.z)) > 0.68)
-  )
-    return near ? oak : middle ? middleOak : farOak;
+  if (o.form?.kind === "oak") return near ? oak : middle ? middleOak : farOak;
   return near ? crowns : middle ? middleFir : distantPines;
 }
-const trunkIndex = new Map<NodeData, number>();
 const distantRocks = batch(
   new T.IcosahedronGeometry(),
   new T.MeshLambertMaterial(),
@@ -256,33 +255,19 @@ const outer = distantInstances(
   distantRocks,
 );
 const reflectedView = mirroredView();
-function canopyScale(o: NodeData) {
-  if (!o.tree) return 0.8;
-  return {
-    Woodland: 1.04,
-    Marshlands: 1.16,
-    Coastlands: 0.71,
-    Mountains: 0.83,
-    Meadows: 0.89,
-  }[o.region];
-}
 let obstacles: NodeData[] = [],
   nearby: NodeData[] = [],
   cell = "";
 const matrix = new T.Matrix4();
-// Match both LODs and restore the same proportions after camera occlusion.
-function place(o: NodeData, hide = false) {
-  const size = hide ? 0 : o.s;
-  const x = Math.floor(o.x),
-    z = Math.floor(o.z);
-  const width = o.tree ? 0.81 + 0.46 * world.hash(x + 27, z) : 1;
-  const depth = o.tree ? 0.84 + 0.36 * world.hash(x, z + 92) : 0.8;
-  const height = o.tree ? 0.83 + 0.35 * world.hash(x - 134, z) : 1;
+function place(o: NodeData) {
+  const { width, height, depth } = o.form ?? {
+    width: 1,
+    height: 0.8,
+    depth: 0.8,
+  };
   matrix
     .makeRotationY(o.x)
-    .scale(
-      scale.set(size * width, size * height * canopyScale(o), size * depth),
-    )
+    .scale(scale.set(o.s * width, o.s * height, o.s * depth))
     .setPosition(o.x, o.y, o.z);
 }
 // Keep compact near/far instance lists. Near and middle trees cast shadows.
@@ -299,7 +284,6 @@ function regroup() {
     stones,
   ];
   outer.reset();
-  trunkIndex.clear();
   for (const g of groups) g.count = 0;
   const color = new T.Color();
   for (const o of obstacles) {
@@ -312,7 +296,6 @@ function regroup() {
       : near
         ? stones
         : distantRocks;
-    o.hidden = false;
     place(o);
     const x = Math.floor(o.x),
       z = Math.floor(o.z);
@@ -332,7 +315,6 @@ function regroup() {
     mesh.setColorAt(o.slot, color);
     if (o.tree) {
       const wood = near ? trunks : middleTrunk;
-      if (near) trunkIndex.set(o, wood.count);
       wood.setMatrixAt(wood.count++, matrix);
     }
   }
@@ -348,29 +330,6 @@ function regroup() {
     g.computeBoundingSphere();
   }
 }
-function occlusion() {
-  const dx = camera.position.x - p.x,
-    dz = camera.position.z - p.z;
-  for (const o of nearby) {
-    const k = ((o.x - p.x) * dx + (o.z - p.z) * dz) / (dx * dx + dz * dz);
-    const hide =
-      k > 0 &&
-      k < 1.6 &&
-      hypot(o.x - p.x - dx * min(1, k), o.z - p.z - dz * min(1, k)) <
-        o.s * (o.tree ? 1.65 : 1) + 0.22 &&
-      o.y + o.s * (o.tree ? 7 : 0.8) > p.y + 0.6;
-    if (o.hidden === hide) continue;
-    o.hidden = hide;
-    place(o, hide);
-    for (const mesh of o.tree ? [trunks, canopy(o, true)] : [stones]) {
-      const slot = mesh === trunks ? trunkIndex.get(o)! : o.slot;
-      mesh.setMatrixAt(slot, matrix);
-      mesh.instanceMatrix.addUpdateRange(slot * 16, 16);
-      mesh.instanceMatrix.needsUpdate = true;
-    }
-  }
-}
-
 // Reuse fixed GPU buffers as meadow tiles move in and out of range.
 const coverProbe = params.has("inspect") ? params.get("cover") : null;
 const reach = { value: coverProbe === "compact" ? compactRadius : fullRadius };
@@ -500,9 +459,7 @@ let yaw = log.data.yaw,
   vy = 0,
   jump = 0,
   stride = 0,
-  hour = log.data.hour,
-  frames = 0,
-  total = 0;
+  hour = log.data.hour;
 function leap() {
   if (!jump && !swimming) vy = 5;
 }
@@ -602,53 +559,13 @@ onresize = () => {
 };
 resize();
 
-const diagnostics = params.has("benchmark");
-const windows: {
-  seconds: number;
-  frames: number;
-  fps: number;
-  p95ms: number;
-  biome: string;
-  ratio: number;
-  detailRange: number;
-}[] = [];
-const timings: number[] = [];
-if (diagnostics) {
-  const download = document.createElement("button");
-  download.textContent = "Save performance report";
-  download.onclick = () => {
-    const link = document.createElement("a");
-    link.download = "wilderland-performance.json";
-    link.href = URL.createObjectURL(
-      new Blob(
-        [
-          JSON.stringify(
-            {
-              browser: navigator.userAgent,
-              screen: [screen.width, screen.height],
-              devicePixelRatio,
-              windows,
-            },
-            null,
-            2,
-          ),
-        ],
-        { type: "application/json" },
-      ),
-    );
-    link.click();
-    setTimeout(() => URL.revokeObjectURL(link.href), 10000);
-  };
-  menu.append(download);
-}
+const measure = performancePanel();
 const probe = params.has("inspect") ? {} : null;
 if (probe) {
   Object.assign(window, { wilderland: probe });
   hour = clamp(Number(params.get("hour") ?? 7.05) || 0, 0, 23.99);
 }
-let frameNo = 0,
-  measured = 0,
-  samples = 0;
+let frameNo = 0;
 const clock = new T.Timer(),
   p = hero.position;
 const book = atlas(log, world, clearInput);
@@ -877,7 +794,6 @@ renderer.setAnimationLoop((t) => {
     }
     camera.lookAt(p.x, p.y + 1.6, p.z);
   }
-  occlusion();
   if (!submerged) refreshMeadow();
   if (speed && !jump && !swimming)
     flowers.forEach(({ bloom: [x, , z], id }) => {
@@ -916,7 +832,15 @@ renderer.setAnimationLoop((t) => {
   sun.position
     .set(0.22 * cos(a), max(0.15, sin(a)), -0.91 * cos(a))
     .normalize();
-  terrain.canopy.update(obstacles, log.data.changes, p, sun.position, restored);
+  terrain.canopy.update(
+    obstacles,
+    log.data.changes,
+    p,
+    sun.position,
+    restored,
+    6,
+  );
+  terrain.canopy.advance(dt);
   sky.material.uniforms.dir.value.copy(sun.position).multiplyScalar(day);
   sun.position.multiplyScalar(50).add(p);
   sun.intensity = day * 2.7;
@@ -981,6 +905,7 @@ renderer.setAnimationLoop((t) => {
     ),
   );
   if (!submerged) {
+    sight.aim(camera, p);
     outer.select(groundView, visibleWater ? reflectedView(camera) : undefined);
     if (coverProbe !== "full" && coverProbe !== "compact")
       reach.value = coverRadius(reach.value, compact, dt);
@@ -1088,35 +1013,8 @@ renderer.setAnimationLoop((t) => {
       frames: frameNo,
     });
 
-  if (diagnostics) timings.push(clock.getDelta() * 1000);
-  total += clock.getDelta();
-  frames++;
-  if (total >= 2) {
-    const fps = frames / total;
-    if (diagnostics) {
-      timings.sort((a, b) => a - b);
-      windows.push({
-        seconds: total,
-        frames,
-        fps,
-        p95ms: timings[Math.ceil(frames * 0.95) - 1],
-        biome: region,
-        ratio: drawScale,
-        detailRange,
-      });
-      timings.length = 0;
-    }
-    measured += total;
-    samples += frames;
-    el("#stats").textContent =
-      Math.round(fps) +
-      " FPS · " +
-      renderer.info.render.calls +
-      " draws · " +
-      Math.round(samples / measured) +
-      " avg over " +
-      Math.floor(measured) +
-      " s";
+  const fps = measure(clock.getDelta(), region, drawScale, detailRange);
+  if (fps !== undefined) {
     if (fps < 29 && detailRange > 24) {
       detailRange -= 7;
       cell = "";
@@ -1129,6 +1027,5 @@ renderer.setAnimationLoop((t) => {
       ratio = max(0.7, ratio - 0.2);
       pendingResize = true;
     }
-    total = frames = 0;
   }
 });

@@ -73,6 +73,18 @@ def exercise(browser):
     page.tap("#rise")
     page.wait_for_function("window.wilderland.depth===0 && window.wilderland.visibleWater")
     assert capture("WebKitRise")["reflection"]["renders"] > 0
+    page.wait_for_function("!document.getElementById('report').disabled")
+    page.tap("#pause")
+    assert page.is_visible("#stats") and page.text_content("#latest") != "—"
+    for width, height in ((390,844), (667,320)):
+        page.set_viewport_size({"width":width,"height":height})
+        assert page.locator("#pauseMenu").evaluate("d=>d.scrollHeight<=d.clientHeight+1")
+    page.tap("#showFps")
+    assert page.is_checked("#showFps")
+    page.tap("#resume")
+    assert page.is_visible("#liveFps")
+    assert " FPS" in page.text_content("#liveFps")
+    print("WebKit portrait and landscape performance menu and live FPS passed")
     assert not errors, errors
     print("WebKit swim, dive, resize and rise passed")
 

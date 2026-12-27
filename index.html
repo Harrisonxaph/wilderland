@@ -197,6 +197,165 @@
       gap: 7px;
     }
   }
+  #pauseMenu {
+    width: min(390px, 94vw);
+    padding: 22px;
+    background: linear-gradient(155deg, #1b3338fa, #0a1b22fc);
+    border-radius: 12px;
+    border-color: #eac685aa;
+    box-shadow: 0 12px 52px #09151bbb;
+    max-height: 94dvh;
+    overflow-y: auto;
+    line-height: 1.35;
+  }
+  #pauseMenu,
+  #pauseMenu * {
+    touch-action: pan-y;
+  }
+  #pauseMenu h2 {
+    font: normal 25px Georgia;
+    letter-spacing: 1px;
+    color: #ffdf9c;
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    margin: 0 0 16px;
+  }
+  #pauseMenu h2:before,
+  #pauseMenu h2:after {
+    content: "";
+    height: 1px;
+    flex: 1;
+    background: #ffdf9c66;
+  }
+  #stats {
+    background: #07181f96;
+    border: 1px solid #9dbab52e;
+    border-radius: 7px;
+    padding: 12px;
+    font:
+      14px system-ui,
+      sans-serif;
+    font-variant-numeric: tabular-nums;
+  }
+  #readings,
+  #frameTitle,
+  #pauseMenu label {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+  }
+  #duration,
+  #readings span {
+    color: #b4cece;
+    font-size: 13px;
+  }
+  #readings {
+    margin-top: 11px;
+  }
+  #readings span {
+    flex: 1;
+  }
+  #readings span + span {
+    border-left: 1px solid #b4cece40;
+  }
+  #readings b {
+    display: block;
+    color: ivory;
+    font-size: 22px;
+    font-weight: 500;
+  }
+  #pauseMenu label {
+    min-height: 48px;
+    cursor: pointer;
+    font:
+      15px system-ui,
+      sans-serif;
+  }
+  #showFps {
+    appearance: none;
+    -webkit-appearance: none;
+    width: 44px;
+    height: 26px;
+    margin: 0;
+    border-radius: 15px;
+    border: 1px solid #fff6;
+    background: radial-gradient(circle at 12px 50%, ivory 8px, transparent 9px)
+      #0c202a;
+    cursor: pointer;
+  }
+  #showFps:checked {
+    background: radial-gradient(
+        circle at 30px 50%,
+        #132729 8px,
+        transparent 9px
+      )
+      #f6d69b;
+  }
+  #resume:focus-visible {
+    outline: 1px solid #ffe6af;
+    outline-offset: 2px;
+  }
+  #actions {
+    display: grid;
+    gap: 8px;
+  }
+  #actions button {
+    border-radius: 7px;
+    border-color: #f2d79480;
+    font-size: 16px;
+  }
+  #resume {
+    background: #f6d69b;
+    color: #14282e;
+  }
+  #report:disabled {
+    opacity: 0.55;
+  }
+  #pauseMenu p {
+    font: 14px/1.5 Georgia;
+    color: #dee8e3;
+    margin: 16px 0 0;
+  }
+  #liveFps {
+    position: fixed;
+    right: var(--x);
+    top: calc(var(--y) + 52px);
+    font:
+      600 14px system-ui,
+      sans-serif;
+    font-variant-numeric: tabular-nums;
+    color: #ffebb9;
+    background: #0b2128cc;
+    padding: 6px 10px;
+    border: 1px solid #fff5;
+    border-radius: 16px;
+    pointer-events: none;
+  }
+  @media (max-height: 470px) {
+    #pauseMenu {
+      width: min(520px, 94vw);
+      padding: 9px 18px;
+    }
+    #pauseMenu h2 {
+      font-size: 21px;
+      margin: 0 0 9px;
+    }
+    #stats {
+      padding: 8px 12px;
+    }
+    #readings {
+      margin-top: 4px;
+    }
+    #actions {
+      grid-template-columns: 2fr 3fr;
+    }
+    #pauseMenu p {
+      margin-top: 7px;
+      line-height: 1.28;
+      font-size: 13px;
+    }
+  }
 </style>
 <header>
   <svg viewBox="0 0 52 48">
@@ -235,15 +394,29 @@
     <path d="M5 13 12 20 19 13M12 20V7M3 4q3-3 6 0t6 0 6 0" /></svg
   >Dive
 </button>
-<dialog>
-  <strong>W I L D E R L A N D</strong>
+<div id="liveFps" hidden>— FPS</div>
+<dialog id="pauseMenu" aria-labelledby="paused">
+  <h2 id="paused">Game paused</h2>
+  <div id="stats">
+    <div id="frameTitle">
+      <strong>Frame rate (FPS)</strong
+      ><span id="duration">Play for 2 seconds</span>
+    </div>
+    <div id="readings">
+      <span><b id="latest">—</b>Last 2 s</span>
+      <span><b id="mean">—</b>Average</span>
+      <span><b id="lowest">—</b>Lowest 2 s</span>
+    </div>
+  </div>
+  <label>Show FPS while playing<input type="checkbox" id="showFps" /></label>
+  <div id="actions">
+    <button id="resume" autofocus>Resume</button>
+    <button id="report" disabled>Save performance report</button>
+  </div>
   <p>
-    Move with the stick or WASD<br />Drag to look around<br />Tap ↑ or press
-    Space to jump<br />In deep water, hold Dive (Q) or Rise (E).<br />Release to
-    hold your depth.
+    Move with the stick or WASD. Drag to look. Jump with ↑ or Space.<br />
+    Hold Dive (Q) or Rise (E) to swim. Release to hold depth.
   </p>
-  <p id="stats"></p>
-  <button id="resume">Resume</button>
 </dialog>
 <script type="module" src="/main.ts"></script>
 <style>

@@ -60,9 +60,10 @@ export function stream(
   }
   const submerged = { value: 0 },
     seconds = { value: 0 };
-  const canopy = canopyShade();
+  const canopy = canopyShade(tiles);
   const contact = { value: new T.Vector3() };
   material.onBeforeCompile = (shader) => {
+    shader.uniforms.canopyBlend = canopy.blend;
     shader.uniforms.canopyMap = { value: canopy.map };
     shader.uniforms.canopyOrigin = { value: canopy.origin };
     shader.uniforms.bedShade = { value: bed?.shade ?? map };
@@ -80,7 +81,7 @@ export function stream(
     landPoint=(modelMatrix*vec4(position,1.)).xyz;`,
       );
     shader.fragmentShader =
-      "uniform sampler2D canopyMap,bedShade,ripples; uniform vec2 canopyOrigin,bedOrigin; varying vec4 weights; varying vec3 landPoint; uniform vec3 contact; uniform float submerged,seconds;\n" +
+      "uniform sampler2D canopyMap,bedShade,ripples; uniform vec2 canopyOrigin,bedOrigin; varying vec4 weights; varying vec3 landPoint; uniform vec3 contact; uniform float submerged,seconds,canopyBlend;\n" +
       shader.fragmentShader
         .replace("#include <lights_fragment_begin>", canopyLights)
         .replace(

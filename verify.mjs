@@ -599,7 +599,7 @@ console.log(
 );
 
 import { pine, broadleaf, bole } from "./forest.ts";
-import { canopyShade, canopyLights } from "./shade.ts";
+import { canopyShade, canopyLights, sampleReceivers } from "./shade.ts";
 import { distantInstances, mirroredView } from "./distant.ts";
 
 // Keep opaque proxies inside the dense tile and near foliage in the atlas.
@@ -741,15 +741,23 @@ import { distantInstances, mirroredView } from "./distant.ts";
 
 {
   assert(canopyLights.includes("texture2D(canopyMap"));
-  const shade = canopyShade(),
+  const shade = canopyShade(new Map()),
     eye = new T.Vector3(),
     sun = new T.Vector3(1, 0.5, 0).normalize();
   const trees = [
-    { id: "fir", tree: true, x: 48, z: 3, s: 1.75 },
+    {
+      id: "fir",
+      tree: true,
+      x: 48,
+      y: 0,
+      z: 3,
+      s: 1.75,
+      form: { kind: "fir", height: 1, width: 1, depth: 1 },
+    },
     { id: "rock", tree: false, x: -20, z: 0, s: 1 },
   ];
   shade.update(trees, {}, eye, sun);
-  const pixels = shade.map.image.data;
+  const pixels = shade.current;
   function at(x, z) {
     return pixels[(z - shade.origin.y) * 256 + x - shade.origin.x];
   }
@@ -776,13 +784,13 @@ import { distantInstances, mirroredView } from "./distant.ts";
 // Cross an actual streaming boundary. The inner 180 metres are covered on
 // both sides even with crowns that cast long sunrise shadows.
 {
-  const shade = canopyShade(),
-    tiles = stream(new T.Scene(), w, new T.Texture());
+  const tiles = stream(new T.Scene(), w, new T.Texture()),
+    shade = tiles.canopy;
   const eye = new T.Vector3(47.8, 0, -12),
     light = new T.Vector3(0.22, 0.15, -0.91).normalize();
   const first = tiles.load(eye.x, eye.z);
   shade.update(first, {}, eye, light);
-  const before = shade.map.image.data.slice();
+  const before = shade.current.slice();
   eye.x = 48.2;
   const second = tiles.load(eye.x, eye.z);
   assert.notEqual(first, second);
@@ -791,7 +799,7 @@ import { distantInstances, mirroredView } from "./distant.ts";
   for (let j = 38; j < 218; j++)
     for (let i = 38; i < 218; i++) {
       const index = j * 256 + i;
-      assert.equal(shade.map.image.data[index], before[index]);
+      assert.equal(shade.current[index], before[index]);
       if (before[index] > 0) dark++;
     }
   assert(dark > 500);
@@ -1081,5 +1089,154 @@ import { wildflower } from "./art.ts";
     checked,
     ". Stable roots across handover:",
     shared(before).length,
+  );
+}
+
+import { frameMeter } from "./meter.ts";
+{
+  const meter = frameMeter();
+  assert.equal(meter.record(0, "Meadows", 1, 38), undefined);
+  let stats;
+  for (const fps of [64, 32, 16]) {
+    for (let i = 0; i < 2 * fps; i++)
+      stats = meter.record(1 / fps, "Meadows", 1, 38);
+    assert.equal(stats.fps, fps);
+    assert.equal(stats.worst, fps);
+  }
+  assert.equal(stats.measured, 6);
+  assert.equal(stats.average, 224 / 6);
+  assert.equal(meter.windows[2].p95ms, 62.5);
+  for (let i = 0; i < 900; i++) meter.record(2, "Woodland", 0.9, 31);
+  assert.equal(meter.omitted, 3);
+  assert.equal(meter.windows.length, 900);
+  assert.equal(meter.windows[0].biome, "Woodland");
+  console.log(
+    "Live FPS, weighted average, worst window, P95 and bounded history passed",
+  );
+}
+{
+  const terrain = stream(new T.Scene(), w, new T.Texture());
+  const heights = new Float32Array(65536);
+  let error = 0;
+  for (const [x, z] of [
+    [0, 0],
+    [-208, 96],
+    [144, -160],
+  ]) {
+    terrain.load(x, z);
+    heights.fill(NaN);
+    sampleReceivers(terrain.tiles, x - 128, z - 128, heights);
+    for (let i = 0; i < heights.length; i++) {
+      const expected = w.floorAt(
+        x - 127.5 + (i % 256),
+        z - 127.5 + Math.floor(i / 256),
+      );
+      error = Math.max(error, Math.abs(expected - heights[i]));
+    }
+  }
+  assert(error < 1e-5);
+  console.log(
+    "196,608 receiver heights checked. Maximum error in metres",
+    error,
+  );
+}
+{
+  const scene = new T.Scene();
+  const tile = new T.Mesh(
+    new T.PlaneGeometry(48, 48, 24, 24).rotateX(-Math.PI / 2),
+  );
+  tile.position.set(24, 0, 24);
+  scene.add(tile);
+  const vertices = tile.geometry.attributes.position;
+  const tree = {
+    id: "test",
+    tree: true,
+    x: 24.5,
+    z: 16.5,
+    y: 0.52,
+    s: 1,
+    form: { height: 1, width: 1, depth: 1, kind: "fir" },
+  };
+  const light = new T.Vector3(-1, 0.5, 0).normalize();
+  const peaks = [];
+  for (const slope of [0.25, 0, -0.25]) {
+    for (let i = 0; i < vertices.count; i++)
+      vertices.setY(i, slope * (vertices.getX(i) - 0.5));
+    const shade = canopyShade(new Map([["0,0", { mesh: tile }]])),
+      eye = new T.Vector3(),
+      stand = [tree];
+    shade.update(stand, {}, eye, light);
+    const start = (128 + 16) * 256 + 128 + 24;
+    const row = shade.current.slice(start, start + 23);
+    // Quantization can give several adjacent pixels the same peak value.
+    const maxShade = Math.max(...row);
+    assert(maxShade === 235);
+    const peak = (row.indexOf(maxShade) + row.lastIndexOf(maxShade)) / 2;
+    assert(Math.abs(peak - 4 / (0.5 + slope)) < 0.51);
+    peaks.push(peak);
+    const before = shade.current.slice();
+    shade.update(stand, {}, eye, new T.Vector3(-1, 0.53, 0).normalize());
+    assert.equal(shade.blend.value, 0);
+    const pair = shade.map.image.data;
+    for (let i = 0; i < before.length; i++) {
+      assert.equal(pair[i * 2], shade.current[i]);
+      assert.equal(pair[i * 2 + 1], before[i]);
+    }
+    shade.advance(0.18);
+    assert.equal(shade.blend.value, 0.5);
+    const half = before.map((v, i) => Math.round((v + shade.current[i]) / 2));
+    eye.set(16, 0, 16);
+    shade.update(stand, {}, eye, light);
+    for (let i = 0; i < 22; i++)
+      assert.equal(pair[2 * (start - 16 * 257 + i) + 1], half[start + i]);
+    shade.advance(0.36);
+    assert.equal(shade.blend.value, 1);
+  }
+  assert.deepEqual(peaks, [5.5, 8, 16]);
+  console.log("Uphill, level and downhill shade peak distances", peaks);
+}
+
+{
+  // Match every published channel, even after an interrupted recenter.
+  const land = stream(new T.Scene(), w, new T.Texture());
+  const ref = canopyShade(land.tiles),
+    work = land.canopy;
+  const eye = new T.Vector3(0, 0, 0),
+    light = new T.Vector3(0.2, 0.6, -0.9).normalize();
+  const trees = land.load(0, 0);
+  const compare = () => {
+    assert.deepEqual(work.map.image.data, ref.map.image.data);
+    assert.deepEqual(work.origin, ref.origin);
+  };
+  ref.update(trees, {}, eye, light);
+  work.update(trees, {}, eye, light, false, 6);
+  compare();
+  for (const x of [0, 16, 32, 16, 0, -16, 0]) {
+    eye.x = x;
+    light.y += 0.023;
+    light.normalize();
+    const rev = work.map.version;
+    const prior = work.map.image.data.slice();
+    ref.update(trees, {}, eye, light);
+    for (let i = 0; i < 6; i++) {
+      work.update(trees, {}, eye, light, false, 6);
+      if (i < 5) {
+        assert.equal(work.map.version, rev);
+        assert.deepEqual(work.map.image.data, prior);
+      }
+    }
+    assert.equal(work.map.version, rev + 1);
+    compare();
+    ref.advance(0.4);
+    work.advance(0.4);
+  }
+  eye.x = 16;
+  work.update(trees, {}, eye, light, false, 6);
+  eye.x = 0;
+  ref.update(trees, {}, eye, light, true);
+  work.update(trees, {}, eye, light, true, 6);
+  compare();
+  console.log(
+    "Six-frame crown updates match single-pass shade at seven handovers and after interruption",
   );
 }

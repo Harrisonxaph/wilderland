@@ -17,6 +17,8 @@ const shots = [
   ["Coastlands", 19, -4, 23, "Moonlight"],
   ["Meadows", 0, 0, 11, "Stride"],
   ["Mountains", -61, 3, 10, "Edelweiss"],
+  ["Meadows", -5.89, 19.67, 15, "Boughs"],
+  ["Meadows", -5.89, 19.67, 15, "Turned", -0.82],
 ];
 await mkdir("review", { recursive: true });
 const browser = await chromium.launch({

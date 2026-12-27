@@ -14,7 +14,7 @@ try {
   page.on("console", (m) => {
     if (m.type() === "error") errors.push(m.text());
   });
-  await page.goto("http://127.0.0.1:3000/?inspect&benchmark");
+  await page.goto("http://127.0.0.1:3000/?inspect");
   await page.waitForSelector("#time span:not(:empty)", { timeout: 60000 });
   await page.screenshot({ path: "/tmp/world.jpg" });
   const state = () => page.evaluate(() => window.wilderland);
@@ -40,21 +40,49 @@ try {
   console.log(await state());
   assert((await state()).hour >= 7.05);
 
+  await page.waitForFunction(
+    () =>
+      window.wilderland.shadeVersion > 1 &&
+      !document.getElementById("report").disabled,
+    null,
+    { timeout: 90000 },
+  );
   await page.tap("#jump");
   await page.waitForFunction(() => window.wilderland.jump > 0);
   await page.tap("#pause");
   assert(await page.isVisible("dialog[open]"));
   const frozen = await state();
   assert.equal(frozen.bones, 13);
+  assert(await page.isVisible("#stats"));
+  assert.notEqual(await page.textContent("#latest"), "—");
+  assert(await page.isEnabled("#report"));
+  assert(!(await page.isVisible("#liveFps")));
+  for (const size of [
+    { width: 667, height: 320 },
+    { width: 390, height: 844 },
+  ]) {
+    await page.setViewportSize(size);
+    assert(
+      await page
+        .locator("#pauseMenu")
+        .evaluate((d) => d.scrollHeight <= d.clientHeight + 1),
+    );
+  }
+  await page.tap("#showFps");
+  assert(await page.isChecked("#showFps"));
+  await page.screenshot({ path: "review/Performance.jpg", quality: 94 });
   const report = page.waitForEvent("download");
   await page.getByText("Save performance report").click();
   const file = await report;
   const { readFile } = await import("node:fs/promises");
   const data = JSON.parse(await readFile(await file.path(), "utf8"));
+  assert(data.windows.length > 0);
   assert(data.windows.every((w) => w.fps > 0 && w.p95ms > 0));
   await page.waitForTimeout(300);
   assert.deepEqual(await state(), frozen);
   await page.tap("#resume");
+  assert(await page.isVisible("#liveFps"));
+  assert((await page.textContent("#liveFps")).includes(" FPS"));
   await page.setViewportSize({ width: 390, height: 844 });
   await page.screenshot({ path: "/tmp/mobile.jpg" });
   await page.tap("#atlas");
@@ -70,6 +98,7 @@ try {
   await page.reload();
   await page.waitForFunction(() => window.wilderland?.frames > 0);
   const restored = await state();
+  assert(await page.isVisible("#liveFps"));
   assert.equal(restored.x, saved.x);
   assert.equal(restored.z, saved.z);
   assert.equal(restored.chunks, 49);

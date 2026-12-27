@@ -1,6 +1,7 @@
 export const size = 48;
 export const biomes = {
   Meadows: {
+    height: 0.89,
     grass: [0x97b446, 0x679333],
     land: 0x9ca747,
     tree: "Field oak",
@@ -14,6 +15,7 @@ export const biomes = {
     scale: 1,
   },
   Woodland: {
+    height: 1.04,
     grass: [0x547734, 0x3e6938],
     land: 0x517334,
     tree: "Fir and oak",
@@ -27,6 +29,7 @@ export const biomes = {
     scale: 1.55,
   },
   Mountains: {
+    height: 0.83,
     grass: [0x939551, 0x6a8148],
     land: 0x858688,
     tree: "Dwarf spruce",
@@ -40,6 +43,7 @@ export const biomes = {
     scale: 0.72,
   },
   Marshlands: {
+    height: 1.16,
     grass: [0x718639, 0x50661e],
     land: 0x667744,
     tree: "Willow",
@@ -53,6 +57,7 @@ export const biomes = {
     scale: 1.17,
   },
   Coastlands: {
+    height: 0.71,
     grass: [0xd7b665, 0x9ca464],
     land: 0xd9b87f,
     tree: "Shore pine",
@@ -149,6 +154,23 @@ export function generate(seed: number) {
       ? sample(i, j) * (1 - a - b) + l * a + r * b
       : sample(i + 2, j + 2) * (a + b - 1) + l * (1 - b) + r * (1 - a);
   }
+  // The main view, mirror and distant shade share the same tree form.
+  function treeForm(x: number, z: number, region: Zone) {
+    const i = Math.floor(x),
+      j = Math.floor(z);
+    const kind =
+      region === "Marshlands"
+        ? "willow"
+        : region === "Meadows" || (region === "Woodland" && hash(i, j) > 0.68)
+          ? "oak"
+          : "fir";
+    return {
+      kind,
+      width: 0.81 + 0.46 * hash(i + 27, j),
+      depth: 0.84 + 0.36 * hash(i, j + 92),
+      height: (0.83 + 0.35 * hash(i - 134, j)) * biomes[region].height,
+    };
+  }
   function populate(cx: number, cz: number) {
     const out = [];
     for (let i = 0; i < 100; i++) {
@@ -181,7 +203,7 @@ export function generate(seed: number) {
         region,
         color: tree ? profile.leaf : profile.ore,
         slot: 0,
-        hidden: false,
+        form: tree ? treeForm(x, z, region) : null,
       });
     }
     return out;
