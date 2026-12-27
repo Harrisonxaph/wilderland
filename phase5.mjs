@@ -356,3 +356,51 @@ console.log("Seeded biome survey and streaming limits passed", {
   regions: patches.size,
   max,
 });
+{
+  const { l, c, e, step, changes } = setup("wolf", 6, true);
+  c.home = { ...p };
+  c.angle = Math.PI;
+  c.rooted = 0.5;
+  e.watch.register(c);
+  e.controls.stance = 2;
+  step(0.25);
+  assert(!c.angry && c.suspicion === 0);
+  assert.match(e.watch.claim(p, e.herd), /Unseen/);
+  assert.equal(l.bag.bandage, 2);
+  assert.equal(l.bag.arrow, 6);
+  assert(c.hp === fullHealth("wolf", true));
+  e.watch.register(c);
+  assert(!e.watch.closest(p));
+  const data = readWorld(
+    exportWorld({
+      life: l,
+      seed: 732,
+      ...p,
+      yaw: 0,
+      hour: 6,
+      pins: [],
+      seen: [],
+      changes,
+    }),
+  );
+  assert(data.changes["pack:" + c.id] > Date.now());
+  const front = setup("wolf", 5, true);
+  front.c.rooted = 1.5;
+  front.e.watch.register(front.c);
+  front.step(0.23);
+  assert(!front.c.angry && front.c.suspicion > 0);
+  front.step(0.8);
+  assert(front.c.angry);
+  assert.equal(front.e.watch.claim(p, front.e.herd), "");
+  const trap = setup();
+  give(trap.l, { snare: 1 });
+  trap.e.trail.action(p, "snare");
+  const loaded = restore(trap.l);
+  const e2 = encounters(flat, loaded, {}, quiet, quiet);
+  e2.trail.cycle(new Map(), { ...p, x: 350 }, 0, 1, false, 0, false, 0);
+  assert.match(e2.trail.action(p, "read"), /snare/i);
+  assert(!loaded.snares && loaded.bag.snare === 1);
+  console.log(
+    "PASS 5.7 elite sight, stealth loot, cooldown, distance, snare streaming and restore",
+  );
+}

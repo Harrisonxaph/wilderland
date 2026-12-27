@@ -1062,6 +1062,24 @@ export function fieldArt(
     }
     if (shelf.count) shelf.instanceMatrix.needsUpdate = true;
     signs.count = 0;
+    for (const { x, y, z } of foes.watch.sites.values()) {
+      mark(x, y + 0.22, z, 0.51, 0.29, 0.32, 0, 0x66351d);
+      for (const side of [-1, 1]) {
+        mark(x + side * 0.23, y + 0.22, z, 0.066, 0.32, 0.34, 0, 0xe7b754);
+        mark(x + side * 0.36, y + 0.28, z, 0.16, 0.18, 0.21, 0, 0x975b33);
+      }
+      mark(x, y + 0.47, z, 0.48, 0.12, 0.19, 0, 0x44655c);
+      mark(
+        x,
+        y + 0.67 + sin(time * 3) * 0.055,
+        z,
+        0.05,
+        0.1,
+        0.05,
+        0,
+        0xffe59c,
+      );
+    }
     for (const t of foes.trail.signs) {
       if (distance(p, t) > 19 || t.type === "call") continue;
       const { x, y, z, angle: a, type: k } = t;

@@ -303,6 +303,11 @@ export function campaign(
     }
 
     if (foes.cooldown > 0 || foes.guarding || foes.dodging) return;
+    if (foes.watch.closest(p)) {
+      ui.notice(foes.watch.claim(p, foes.herd));
+      save();
+      return;
+    }
     if (props[propIndex]) {
       home.use(props[propIndex]);
       nextScan = 0;
@@ -518,7 +523,17 @@ export function campaign(
           arm.elbow.rotation.x = 0.4 * (1 - drive);
           rig.spine.rotation.y = 0.3 * drive;
         }
-        if (weapon === "waraxe" && foes.winding) arm.arm.rotation.x += 0.87;
+        if (weapon === "knife") {
+          arm.elbow.rotation.x = 0.9 - drive * 0.7;
+          arm.arm.rotation.z = 0.8 * drive;
+          rig.spine.rotation.y *= 0.55;
+        }
+        if (weapon === "waraxe") {
+          arm.arm.rotation.x += foes.winding ? 0.87 : -0.19 * drive;
+          rig.spine.rotation.x -= 0.16 * drive;
+        }
+        if (weapon === "wand")
+          arm.arm.rotation.z += 0.45 * Math.sin(phase * 6.28);
         if (bow) {
           other.arm.rotation.x = 0.92;
           other.elbow.rotation.x = 1.6;
@@ -587,7 +602,11 @@ export function campaign(
       foes.hurt,
       fire,
       e.swimming || e.cave,
-      e.land && props[propIndex] ? home.describe(props[propIndex]) : "",
+      e.land && !job && foes.watch.closest(p)
+        ? "Open supply pack"
+        : e.land && props[propIndex]
+          ? home.describe(props[propIndex])
+          : "",
       home.protected,
       e,
       active,
@@ -611,7 +630,7 @@ export function campaign(
       return foes.focus;
     },
     get shake() {
-      return Math.max(0, foes.hurt - 0.89);
+      return Math.max(foes.impactPulse, foes.hurt - 0.89);
     },
     get dodging() {
       return foes.dodging;
@@ -661,6 +680,7 @@ export function campaign(
       targets: targets.map((t) => t.label),
       job: job?.target.label,
       creatures: [...foes.herd.values()],
+      caches: [...foes.watch.sites.values()],
       shots: foes.arrows.length,
       guard: foes.guarding,
       locked: foes.locked,

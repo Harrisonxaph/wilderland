@@ -7,3 +7,9 @@ Old JSON saves and export format v1 remain readable. Autosave checks for a stale
 Maps index 4 m cells in 16 × 16 pages. A synthetic 100 km route retained all 325,113 cells in 168,477 JSON characters for the pages. Large worlds still serialise buildings and their compact map on checkpoint. The measured size is not a device timing.
 
 The expedition bench accepts costlier local substitutes. The three-seed test branches from a real workshop and gathered inventory for each of 28 patterns in each biome. It also exercises 86 core recipes. Added recovery, corruption, stale-tab and counterattack regressions. Shelter blocks attacks before payment, dangerous areas block instant bedroll use and occupied pens require release.
+
+## 5.7 • Gilded sentries
+
+Watch the gold-bound pack at an elite's home. Tap Walk twice to Sneak. The creature watches a forward sector and hears nearby movement. Leave bait at the edge of its route via Quick gear → Field, move behind cover and approach while it investigates. Within 2.2 m use Open supply pack. The sentry must be over 2.6 m away or staggered. Combat remains optional. Materials, arrows and bandages return after 15 real minutes, independently of the creature. No new spawn slots or unique treasure.
+
+Focus cycles visible opponents. A dodge cancels a committed wind-up at its stamina cost. Entering shelter refunds an interrupted wind-up. Rain shortens burns and improves conduction. Aiming through the centre of a creature earns the charged bow bonus. Field snares retain their original three-minute clock across streaming. Tests cover watch, retreat behind the guard, taking supplies without damage, single reward, cooldown transfer, snares, four elements and weapon behaviour. Browser captures in review use real seeded gameplay with prepared equipment.

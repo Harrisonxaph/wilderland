@@ -34,9 +34,26 @@ type Sign = Position & {
   ttl: number;
   angle: number;
   species?: Species;
+  key?: string;
+  until?: number;
 };
-export function hunt(w: World, l: Survival) {
+export function hunt(
+  w: World,
+  l: Survival,
+  changes: Record<string, number> = {},
+) {
   const signs: Sign[] = [];
+  for (const t of l.snares ?? [])
+    if (t.until > Date.now())
+      signs.push({ ...t, type: "snare", angle: 0, ttl: Infinity });
+  function remember() {
+    const snares = signs
+      .filter((t) => t.type === "snare")
+      .map(({ x, y, z, until }) => ({ x, y, z, until: until! }));
+    if (snares.length) l.snares = snares;
+    else delete l.snares;
+  }
+  remember();
   const visits = new Set<string>();
   const state = {
     rain: 0,
@@ -49,20 +66,24 @@ export function hunt(w: World, l: Survival) {
   };
   let timer = 0;
   function add(p: Position, type: Sign["type"], ttl: number, c?: Beast) {
-    if (signs.length >= 60)
-      signs.splice(
-        Math.max(
-          0,
-          signs.findIndex((t) => t.type === "spoor"),
-        ),
-        1,
+    if (signs.length >= 60) {
+      const at = signs.findIndex(
+        (t) => t.type !== "snare" && t.type !== "carcass",
       );
+      if (at < 0) return;
+      signs.splice(at, 1);
+    }
+    const key =
+      c && (type === "nest" || type === "antler") ? "sign:" + c.id : undefined;
+    if (key && changes[key]) return;
     signs.push({
       x: p.x,
       y: p.y,
       z: p.z,
       ttl,
       type,
+      key,
+      until: type === "snare" ? Date.now() + 180000 : undefined,
       angle: c?.angle || 0,
       species: c?.species,
     });
@@ -112,6 +133,8 @@ export function hunt(w: World, l: Survival) {
               : "snare";
         give(l, { [id]: 1 });
         signs.splice(signs.indexOf(t), 1);
+        if (t.key) changes[t.key] = Date.now() + 600000;
+        remember();
         return items[id].name;
       }
       return (
@@ -129,6 +152,7 @@ export function hunt(w: World, l: Survival) {
       return cmd === "call" ? "Equip a reed call" : "Need " + items[cmd].name;
     if (cmd !== "call") give(l, { [cmd]: -1 });
     add(p, cmd, cmd === "snare" ? 180 : cmd === "bait" ? 65 : 14);
+    remember();
     return cmd + " active";
   }
   function cycle(
@@ -152,8 +176,14 @@ export function hunt(w: World, l: Survival) {
     state.rustle = Math.max(0, state.rustle - dt);
     if (!l.gear.optic || stance === 1) state.zoom = false;
     for (let i = signs.length - 1; i >= 0; i--)
-      if ((signs[i].ttl -= dt) <= 0 || distance(signs[i], p) > 65)
+      if (
+        signs[i].type === "snare"
+          ? signs[i].until! <= Date.now()
+          : (signs[i].ttl -= dt) <= 0 || distance(signs[i], p) > 65
+      ) {
         signs.splice(i, 1);
+        remember();
+      }
     if ((timer -= dt) > 0) return;
     timer = 0.55;
     for (const c of herd.values()) {
@@ -206,6 +236,7 @@ export function hunt(w: World, l: Survival) {
       );
       if (trap) {
         signs.splice(signs.indexOf(trap), 1);
+        remember();
         c.stagger = 2.8;
         c.exposed = 2.8;
         c.windup = 0;
@@ -218,6 +249,16 @@ export function hunt(w: World, l: Survival) {
           c.idle = "feeding";
           lure.ttl = Math.min(lure.ttl, 6);
         }
+        continue;
+      }
+      if (c.elite) {
+        const angle = clock * 0.24 + c.home.x;
+        c.goal = {
+          x: c.home.x + 6 * Math.sin(angle),
+          z: c.home.z + 6 * Math.cos(angle),
+          y: c.home.y,
+        };
+        c.idle = "patrol";
         continue;
       }
       const others = [...herd.values()].filter(
@@ -256,7 +297,9 @@ export function hunt(w: World, l: Survival) {
         c.idle = distance(c, c.home) < 1.5 ? "sleep" : "den";
         continue;
       }
-      const parent = others.find((b) => !b.wolf && !b.young);
+      const parent = others.find(
+        (b) => !b.wolf && !b.young && beasts[b.species].form === type.form,
+      );
       if (
         !c.wolf &&
         parent &&

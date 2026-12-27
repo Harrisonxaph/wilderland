@@ -172,7 +172,7 @@ export function belt(
  ]
    .map(([id, name]) => `<button data-field="${id}">${name}</button>`)
    .join("")}</div>
- <p>Walk into the wind in Sneak. Approach remains and tracks to inspect them. Set a lure and withdraw.</p>
+ <p>Walk into the wind in Sneak. Approach remains and tracks to inspect them. Tap Focus to cycle visible threats. Gilded sentries patrol gold-bound packs. Sneak behind them or place bait away from the pack. Break sight before suspicion fills, then open the pack. Rain weakens burns and extends lightning arcs.</p>
  ${l.bag.roll ? `<button data-camp="1">${l.bedroll ? "Clear" : "Set"} one-use bedroll respawn</button>` : ""}
  <details id="staff" ${l.gear.weapon === "wand" ? "open" : ""}><summary>Dawn staff · ${l.element || "fire"}</summary>
  <div class="choices">${elements.map((el) => `<button data-element="${el}" aria-pressed="${el === (l.element || "fire")}">${el}</button>`).join("")}</div><p>${lore[l.element ?? "fire"]}</p>
@@ -274,7 +274,7 @@ export function belt(
     quick.onpointercancel =
       () => clearTimeout(timer);
   focus.onclick = () => {
-    foes.toggleLock();
+    foes.toggleLock(p);
     focus.setAttribute("aria-pressed", String(foes.locked));
   };
   pace.onclick = () => {

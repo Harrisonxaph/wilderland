@@ -601,6 +601,7 @@ export const info = (id: Item): Definition => items[id];
 export type Stacks = Partial<Record<Item, number>>;
 export type Survival = TradeState & {
   element?: Element;
+  snares?: (Position & { until: number })[];
   bedroll?: { x: number; z: number };
   bag: Stacks;
   gear: Partial<Record<Slot, Item>>;
@@ -617,6 +618,16 @@ const clamp = (n: number) => Math.max(0, Math.min(100, n));
 export function validPlans(l: Survival) {
   const ok = (id: Item) => recipes.some((r) => r.out === id);
   return (
+    (l.snares === undefined ||
+      (Array.isArray(l.snares) &&
+        l.snares.length <= 2 &&
+        l.snares.every(
+          (t) =>
+            t &&
+            [t.x, t.y, t.z, t.until].every(Number.isFinite) &&
+            t.until > 0 &&
+            t.until <= Number.MAX_SAFE_INTEGER,
+        ))) &&
     (l.bedroll === undefined ||
       (!!l.bedroll &&
         l.bag.roll === 1 &&
@@ -670,6 +681,7 @@ export function restore(raw?: Survival): Survival {
   }
   if (validTrades(raw)) {
     if (validPlans(raw)) {
+      if (raw.snares) life.snares = structuredClone(raw.snares);
       if (raw.bedroll) life.bedroll = { x: raw.bedroll.x, z: raw.bedroll.z };
       if (raw.element) life.element = raw.element;
       if (raw.pinned) life.pinned = raw.pinned;

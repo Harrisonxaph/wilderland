@@ -1,3 +1,4 @@
+import { guardians } from "./guardians.ts";
 import {
   beasts,
   attacks,
@@ -45,6 +46,7 @@ export type Beast = Position & {
   wolf: boolean;
   species: Species;
   elite: boolean;
+  suspicion?: number;
   stagger: number;
   exposed: number;
   poise: number;
@@ -160,8 +162,9 @@ export function encounters(
   play: (cue: Cue) => void = () => {},
 ) {
   const sentry = defences(l, () => play("bell"));
-  const trail = hunt(w, l);
+  const trail = hunt(w, l, changes);
   const geometry = obstacles(w, l, changes);
+  const watch = guardians(l, changes, geometry.obscured);
   const herd = new Map<string, Beast>(),
     arrows: Arrow[] = [];
   let locked = false,
@@ -213,8 +216,10 @@ export function encounters(
     nextTell = 0,
     alert = "",
     guarded = false;
+  let impactPulse = 0;
   let pending:
-    { id?: string; weapon: Item; angle: number; time: number } | undefined;
+    | { id?: string; weapon: Item; angle: number; time: number; cost: number }
+    | undefined;
   const hazardsHere = hazards(w, l),
     patrol = perimeter(l);
   const ice: (Position & { left: number })[] = [];
@@ -265,8 +270,9 @@ export function encounters(
     return msg;
   }
   function enchant(b: Beast, el: Element, charged: boolean) {
+    const wet = trail.state.rain > 0.55 || b.y - w.surfaceAt(b.x, b.z) < 0.32;
     if (el === "fire") {
-      b.burn = 3;
+      b.burn = wet ? 1 : 3;
       b.pulse = 1;
       if (charged)
         for (const c of herd.values())
@@ -290,11 +296,11 @@ export function encounters(
         if (
           c === b ||
           !c.wolf ||
-          distance(b, c) > 5.5 ||
+          distance(b, c) > (wet ? 7 : 5.5) ||
           geometry.obscured(b, c, true)
         )
           continue;
-        hit(c, charged ? 17 : 11, "magic");
+        hit(c, (charged ? 17 : 11) + (wet ? 3 : 0), "magic", false);
         if (--n === 0) break;
       }
     } else {
@@ -308,12 +314,13 @@ export function encounters(
     guarded = yes && rolling <= 0 && !pending && l.hp > 0;
   }
   function dodge() {
-    if (fatigue > 0 || !l.hp || pending) return false;
+    if (fatigue > 0 || !l.hp) return false;
     if (l.energy < rollCost(l)) {
       notice("Dodge needs " + rollCost(l) + " stamina");
       return false;
     }
     guarded = false;
+    pending = undefined;
     rolling = 0.34;
     fatigue = 1.12;
     l.energy -= rollCost(l);
@@ -331,13 +338,20 @@ export function encounters(
     guarded = false;
   }
   function load(p: Position) {
+    watch.trim(p);
     const next: Beast[] = [];
     const a = Math.floor(p.x / 22),
       b = Math.floor(p.z / 22);
     for (let i = a - 2; i <= a + 2; i++)
       for (let j = b - 2; j <= b + 2; j++) {
         const id = "game:" + i + "," + j;
-        if (changes[id]) continue;
+        if (changes[id]) {
+          if (!changes["pack:" + id]) {
+            const former = creature(w, i, j, geometry.blocked);
+            if (former && distance(former, p) < 22) watch.register(former);
+          }
+          continue;
+        }
         const resident = herd.get(id);
         const c =
           resident &&
@@ -361,8 +375,10 @@ export function encounters(
     herd.clear();
     for (const c of next
       .sort((a, b) => distance(p, a) - distance(p, b))
-      .slice(0, 9))
+      .slice(0, 9)) {
       herd.set(c.id, c);
+      watch.register(c);
+    }
   }
   function stagger(c: Beast, seconds: number) {
     c.windup = 0;
@@ -382,6 +398,7 @@ export function encounters(
     const plated = ["crab", "ram"].includes(data.form);
     play(plated ? "parry" : kind === "axe" ? "chop" : "hit");
     burst(c, plated);
+    if (direct && (counter || kind === "axe" || heavy)) impactPulse = 0.085;
     c.hp -= damage;
     c.flash = 0.21;
     c.flee = 5;
@@ -507,8 +524,7 @@ export function encounters(
         l.gear.edge === "hookBit" &&
         ["crab", "ram"].includes(beasts[c.species].form)
       ) {
-        c.poise = 0;
-        c.exposed = 0.75;
+        if (!c.poise) c.exposed = 0.75;
       }
       hit(c, bash ? 9 : Math.round(stats.damage * power), stats.kind);
       if (bash || heavy || chain === 3) {
@@ -596,7 +612,7 @@ export function encounters(
     cooldown = swing = stats.delay * mod.delay + (heavy ? 0.21 : 0);
     const angle = c ? Math.atan2(p.x - c.x, p.z - c.z) : yaw;
     if (arm(weapon).draw && !bash)
-      pending = { weapon, angle, id: c?.id, time: arm(weapon).draw };
+      pending = { weapon, angle, id: c?.id, time: arm(weapon).draw, cost };
     else release(p, weapon, angle, c);
     guarded = false;
     return angle;
@@ -607,6 +623,8 @@ export function encounters(
     guarded = false;
     stagger(c, 0.88);
     play("parry");
+    impactPulse = 0.095;
+    notice("Perfect timing · Counter now");
   }
   function resolveBlow(p: Position, c: Beast, d: number) {
     const pattern = beasts[c.species].pattern,
@@ -710,6 +728,7 @@ export function encounters(
     yaw = facing,
   ) {
     geometry.index(nearby);
+    impactPulse = Math.max(0, impactPulse - dt);
     for (let i = ice.length - 1; i >= 0; i--)
       if ((ice[i].left -= dt) <= 0) ice.splice(i, 1);
     comboTime = Math.max(0, comboTime - dt);
@@ -718,9 +737,17 @@ export function encounters(
     for (let i = bursts.length - 1; i >= 0; i--)
       if ((bursts[i].age += dt) > 0.33) bursts.splice(i, 1);
     if (locked) {
-      if (!focus || !herd.has(focus.id) || distance(p, focus) > 20)
+      if (
+        !focus ||
+        !herd.has(focus.id) ||
+        distance(p, focus) > 20 ||
+        geometry.obscured(p, focus, true)
+      )
         focus = [...herd.values()]
-          .filter((c) => c.wolf && distance(c, p) < 16)
+          .filter(
+            (c) =>
+              c.wolf && distance(c, p) < 16 && !geometry.obscured(p, c, true),
+          )
           .sort((a, b) => distance(a, p) - distance(b, p))[0];
     } else focus = undefined;
     threat = undefined;
@@ -735,6 +762,8 @@ export function encounters(
       recoil = Math.max(0, recoil - dt);
     }
     if (safe || !l.hp) {
+      if (safe && pending)
+        l.energy = Math.min(capacity(l), l.energy + pending.cost);
       pending = undefined;
       guarded = false;
       rolling = 0;
@@ -758,7 +787,10 @@ export function encounters(
       notice(risk);
       play("thud");
     }
-    alert = risk ?? "";
+    const melting = ice.find((q) => q.left < 5 && distance(p, q) < 3);
+    alert =
+      risk ??
+      (melting ? "Ice breaking · " + Math.ceil(melting.left) + "s" : "");
     tick -= dt;
     cooldown = Math.max(0, cooldown - dt);
     hurt = Math.max(0, hurt - dt);
@@ -843,21 +875,44 @@ export function encounters(
         c.retreat = 1.1;
       const alerted = c.provoked > 0 || c.alarm > 0;
       const detects =
-        d <
-          (hunting
-            ? 34
-            : alerted
-              ? 15
-              : c.angry
-                ? territory
-                  ? 9
-                  : 18
-                : radius * (concealed ? 0.78 : 1)) &&
-        (c.angry ||
-          hunting ||
-          alerted ||
-          (!concealed && d < 5.6) ||
-          !geometry.obscured(p, c));
+        c.elite && !c.angry && !scout
+          ? watch.watch(
+              c,
+              p,
+              delta,
+              trail.state.noise,
+              controls.stance === 2,
+              concealed,
+              night,
+            )
+          : d <
+              (hunting
+                ? 34
+                : alerted
+                  ? 15
+                  : c.angry
+                    ? territory
+                      ? 9
+                      : 18
+                    : radius * (concealed ? 0.78 : 1)) &&
+            (c.angry ||
+              hunting ||
+              alerted ||
+              (!concealed && d < 5.6) ||
+              !geometry.obscured(p, c));
+      if (
+        c.elite &&
+        !safe &&
+        !alert &&
+        d < 16 &&
+        !c.angry &&
+        watch.sites.has(c.id)
+      ) {
+        const amount = Math.floor((c.suspicion ?? 0) * 10) * 10;
+        alert = amount
+          ? "Watching · " + amount + "% · Break sight"
+          : "Guarded pack · Sneak behind or bait";
+      }
       const prior = c.angry;
       c.angry =
         c.wolf &&
@@ -945,13 +1000,15 @@ export function encounters(
             : 3.5
           : repel
             ? 2
-            : c.idle === "flee"
-              ? 4
-              : c.idle === "stalk"
-                ? 2.35
-                : c.idle === "herd"
-                  ? 1.35
-                  : 0.64;
+            : c.idle === "patrol" || c.idle === "tracking"
+              ? 1.72
+              : c.idle === "flee"
+                ? 4
+                : c.idle === "stalk"
+                  ? 2.35
+                  : c.idle === "herd"
+                    ? 1.35
+                    : 0.64;
       const flank = c.angry && pursuing === 2 && d > 3 ? 0.52 * c.sidestep : 0;
       // Try the preferred tangent first when following a rock or trunk.
       // Keep that handedness until another obstacle forces a change.
@@ -1014,7 +1071,11 @@ export function encounters(
           }
         if (victim) {
           const weakPoint =
-            a.aimed && Math.hypot(victim.x - a.x, victim.z - a.z) < 0.83;
+            a.aimed &&
+            Math.abs((victim.x - a.x) * a.vz - (victim.z - a.z) * a.vx) <
+              0.26 * 28 &&
+            Math.abs(a.y - victim.y - 0.82) < 0.27;
+          if (weakPoint) play("pluck");
           if (a.element) enchant(victim, a.element, !!a.charged);
           if (a.slow) victim.chill = 2.6;
           hit(victim, Math.round(a.damage * (weakPoint ? 1.17 : 1)), a.kind);
@@ -1046,7 +1107,24 @@ export function encounters(
     falls,
     bursts,
     controls,
-    toggleLock() {
+    watch,
+    get impactPulse() {
+      return impactPulse;
+    },
+    toggleLock(p?: Position) {
+      if (locked && p && focus) {
+        const choices = [...herd.values()]
+          .filter(
+            (c) =>
+              c.wolf && distance(c, p) < 16 && !geometry.obscured(p, c, true),
+          )
+          .sort((a, b) => distance(a, p) - distance(b, p));
+        const next = choices[choices.indexOf(focus) + 1];
+        if (next) {
+          focus = next;
+          return;
+        }
+      }
       locked = !locked;
     },
     get focus() {
