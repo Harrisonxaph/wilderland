@@ -1,3 +1,4 @@
+/// <reference types="vite/client" />
 import "./belt.css";
 import {info,items,use,type Item,type Survival} from "./provisions.ts";
 import {ranged,type Encounters} from "./encounters.ts";
