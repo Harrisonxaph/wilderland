@@ -211,29 +211,41 @@ Station recipes make portable equipment. Building the permanent version uses the
 | Amethyst | Mountain outcrops · alchemy | Mountain elixir, Quarry draught, Amethyst loupe |
 | Ancient cast | A clay impression of an old carving · display on a shelf | — |
 | Berries | +14 food · +3 health · +8 stamina | Healing draught, Berry bait, Dace and berry bake, Poppy tea, Quarry draught, Scented fish lure |
+| Bone | Arrowheads and fertiliser | — |
+| Claw | Weapon fittings | — |
 | Copper | Woodland deposits · smelting, tackle and bronze repairs | Copper reel, Copper bar |
 | Copper cap | Woodland mushrooms · cook first | Woodland stew, Reed eel skewers, Forager’s pie |
+| Far glass | Zoom to inspect the landscape | — |
+| Feather | Fletching | — |
 | Fibre | Cattails, sedge and woodland bark. | Workbench, Hide mantle, Copper reel, Hunting bow, Oak longbow, Bowyer’s jig, Willow recurve, Fire bow, Fly rod, Waxed lashings, Waterproof satchel, Traveller’s bedroll, Ash spear, Oak roundshield |
 | Field poppy | Sunny meadows · a warming infusion | Poppy tea, Frost ward |
 | Flint hatchet | Common trees · 4 timber | — |
 | Flint knife | Quick strikes · 14 damage | — |
+| Fur | Warm clothes | — |
 | Game meat | Hunt deer or wolves · cook first | Roast game |
 | Golden root | +12 food · +2 health · +12 stamina | Orchard hotpot, Forager’s pie |
 | Golden saxifrage | Mountain slopes · frost resistance | Frost ward |
 | Hide | Hunt or cure barkcloth on a drying rack · tailoring | Hide mantle, Oak longbow, Iron brigandine, Bronze scale coat, Forge bellows |
 | Honey morel | Moist woodland · bait and barkskin | Berry bait, Barkskin tincture |
+| Horn | Horn fittings | — |
 | Ice char | Mountain rivers · best by day | Smoked char |
 | Iron ore | Mountain or marsh deposits · smelting | Iron bar |
+| Leaf mantle | Muffle steps and scent in cover | — |
+| Loop snare | Briefly restrain an animal passing through | — |
 | Oak heartwood | Tough hardwood · woodland oak and field oak | Oak longbow, Bronze pick, Forge bellows, Oak rowing boat |
 | Orchard apple | +16 food · +3 health · +24 stamina | Orchard hotpot |
 | Pine resin | Shore pine or woodland fir · seal arrows and armour | Bronze scale coat, Willow recurve, Barkskin tincture, Trail incense, Waxed lashings, Starflower oil, Pine torch, Fishing waders, Quartz diving mask, Waterproof satchel, Oak rowing boat |
 | Quartz | Meadow deposits · alchemy | Herbal still, Sun cordial, Copper condenser, Frost ward, Quartz diving mask, Amethyst loupe, Dawn staff |
+| Reed call | Bring grazing animals closer | — |
 | Reed eel | Marsh banks · best at night | Reed eel skewers |
 | River fish | Reel in a bite from the bank. | Grilled fish, Salted fish, Fish oil, Fish fertiliser, Sealed trail crock |
+| Scutes | Armoured panels | — |
 | Sea holly | Upper shore · salt-tolerant leaves for broth and antidote | Coastal chowder, Iris antidote |
 | Sea salt | Shore deposits · cooking | Salted fish, Smoked char, Preserving brine |
 | Shell | Low beaches · arrowheads | Shell arrows, Willow spinner |
 | Silver dace | Meadow banks · best by day | Dace and berry bake |
+| Sinew | Twist into cord | — |
+| Skinning blade | Recover extra hide and parts from carcasses | — |
 | Speckled trout | Woodland pools · best in rain | Herb-wrapped trout |
 | Spruce billet | Straight mountain grain · precision bow jig | Bowyer’s jig, Steel bodkins, Fly rod, Spruce pack frame, Spruce raft |
 | Stone | Mine any deposit. | Campfire, Stone forge, Herbal still, Arrows, River clay, Flint flakes, Carved stone jar, Whetstone, Ash spear |
@@ -241,7 +253,10 @@ Station recipes make portable equipment. Building the permanent version uses the
 | Tide bass | Coastal banks · best in rain | Coastal chowder |
 | Timber | Cut trees with a hatchet. | Campfire, Workbench, Stone forge, Herbal still, Copper reel, Arrows, Shell arrows, Hunting bow, Iron bar, Iron sword, Iron hatchet, Iron pick, Copper bar, Bronze draw axe, Charcoal, Fire bow, Bronze expedition lantern, Pine torch, Split firewood, Ash spear, Oak roundshield, Bearded axe, Dawn staff |
 | Tin sand | Washed from bog iron · alloy with copper | Bronze |
+| Tooth | Hunting charms | — |
 | Trail bread | +32 food · +10 health · +12 stamina | — |
+| Tusk | Carving | — |
+| Venom | Coatings | — |
 | Water iris | Wet marshes · wild sap is poisonous for 40s | Barkskin tincture, Quarry draught |
 | Wild herbs | Wildflowers and irises · alchemy | Woodland stew, Healing draught, Sun cordial, Mountain elixir, Herb-wrapped trout, Trail incense, River clay, Starflower oil, Fish fertiliser, Preserving brine, Honeyed herbal tea, Dawn staff |
 | Wildflower honey | +16 food · +5 health · +18 stamina | Honeyed herbal tea |
@@ -338,3 +353,17 @@ Station recipes make portable equipment. Building the permanent version uses the
 | Giant stone | crystal |
 | Solstice court | ore |
 | Physic garden | herb |
+
+## Expedition belt patterns
+
+| Result | Location | Materials | Use |
+| --- | --- | --- | --- |
+| 1 × Loop snare | Hand | 3 × Fibre, 1 × Timber | Briefly restrain an animal passing through |
+| 1 × Reed call | Hand | 1 × Timber, 1 × Flint flakes | Bring grazing animals closer |
+| 1 × Skinning blade | Hand | 2 × Flint flakes, 1 × Waxed lashings | Recover extra hide and parts from carcasses |
+| 1 × Far glass | Workbench | 2 × Quartz, 1 × Copper bar | Zoom to inspect the landscape |
+| 1 × Leaf mantle | Workbench | 4 × Wild herbs, 2 × Fibre, 1 × Hide | Muffle steps and scent in cover |
+| 8 × Arrows | Hand | 1 × Bone, 1 × Timber, 1 × Feather | Equip a bow to use these. |
+| 2 × Waxed lashings | Hand | 1 × Sinew | Twist fibres and seal with resin |
+| 3 × Fish fertiliser | Hand | 2 × Bone | Enrich living crops for a larger harvest |
+| 3 × Berry bait | Hand | 1 × Game meat | Bait a rod for regional fish · one per cast |

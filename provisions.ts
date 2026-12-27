@@ -16,7 +16,8 @@ import {
 import { local, validHome, type Home } from "./settlement.ts";
 import type { Zone } from "./world.ts";
 
-export type Slot = "cloak"|"optic"|"call"|"blade"
+import {elements,type Element} from "./outfit.ts";
+export type Slot = "hands"|"legs"|"neck"|"ring"|"ring2"|"edge"|"grip"|"guard"| "cloak"|"optic"|"call"|"blade"
   | "shield"
   | "weapon"
   | "axe"
@@ -82,6 +83,24 @@ function kit(name: string, station: Station, hint: string): Definition {
   return { name, station, icon: station, hint };
 }
 export const items = {
+ resinOil:{...meal("Ember oil","flask",0,0,0,["emberOil",60]),hint:"Burn on melee strikes for 60s"},
+ biteOil:{...meal("Spine oil","flask",0,0,0,["spineOil",60]),hint:"Slow with arrows for 60s"},
+greaves:item("Bronze greaves","coat","Reduce bite and rake damage, heavier rolls","legs"),
+wraps:item("Cloth leggings","coat","Lightweight, easier dodging","legs"),
+helm:item("Ridge helm","coat","Reduce charge and sweep damage, heavier rolls","head"),
+gauntlet:item("Iron gloves","coat","Save 3 stamina per block","hands"),
+bracer:item("Hide bracers","coat","Bow shots cost 2 less stamina","hands"),
+furCape:item("Winter cape","coat","Warm fur and horn clasp","cloak"),
+shellCape:item("Tide cape","coat","Light scutes reduce spit and speed swimming","cloak"),
+charm:item("Tooth pendant","coil","Recover 5 stamina on a kill","neck"),
+loop:item("Gale ring","coil","Sprint with less effort","ring"),
+signet:item("Quartz signet","coil","Reduce Dawn staff costs by 3","ring2"),
+steelBit:item("Steel edge","knife","Melee power +14%, recovery +8%","edge"),
+hookBit:item("Tusk hook","knife","Strip poise from armoured creatures","edge"),
+ironGuard:item("Claw guard","knife","Extend parry by 80 ms","guard"),
+boneGuard:item("Bone guard","knife","Counter damage +20%","guard"),
+willowGrip:item("Willow grip","rod","Faster recovery, reduced impact","grip"),
+oakGrip:item("Oak grip","rod","Stronger impact, +2 stamina per swing","grip"),
 snare:item("Loop snare","coil","Briefly restrain an animal passing through"),
 whistle:item("Reed call","rod","Bring grazing animals closer","call"),
 skinner:item("Skinning blade","knife","Recover extra hide and parts from carcasses","blade"),
@@ -503,6 +522,7 @@ export type Item = keyof typeof items;
 export const info = (id: Item): Definition => items[id];
 export type Stacks = Partial<Record<Item, number>>;
 export type Survival = TradeState & {
+  element?:Element;
   bag: Stacks;
   gear: Partial<Record<Slot, Item>>;
   hp: number;
@@ -518,6 +538,7 @@ const clamp = (n: number) => Math.max(0, Math.min(100, n));
 export function validPlans(l: Survival) {
   const ok = (id: Item) => recipes.some((r) => r.out === id);
   return (
+    (l.element===undefined||elements.includes(l.element))&&
     (l.pinned === undefined || ok(l.pinned)) &&
     (l.favourites === undefined ||
       (Array.isArray(l.favourites) &&
@@ -564,6 +585,7 @@ export function restore(raw?: Survival): Survival {
   }
   if (validTrades(raw)) {
     if (validPlans(raw)) {
+      if(raw.element)life.element=raw.element;
       if (raw.pinned) life.pinned = raw.pinned;
       if (raw.favourites) life.favourites = [...raw.favourites];
     }
@@ -887,7 +909,7 @@ export function endure(
           : 0.83;
   const loss =
     cold -
-    insulation -
+    insulation - (l.gear.cloak==="furCape"?1.4:0)-
     (buffs?.incense ? 0.8 : 0) -
     (buffs?.warmth ? 1 : 0) -
     (buffs?.resistance ? 2.6 : 0);

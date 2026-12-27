@@ -1,3 +1,4 @@
+import {moveFactor} from "./outfit.ts";
 import { specimens } from "./observations.ts";
 import { living } from "./living.ts";
 import { calendar, niches } from "./calendar.ts";
@@ -734,12 +735,12 @@ const under = descent(
   depth || travel.current ? undefined : log.data.vault,
 );
 const places = depthView(world, scene, groundMap);
-const floorAt = (x: number, z: number) =>
+const floorAt = (x: number, z: number):number =>
   under.current
     ? under.floor(x, z)
     : travel.current
       ? travel.floorAt(x, z)
-      : homeSurface(log.data.life?.home, x, z, travel.floorAt(x, z));
+      : game.iceFloor(x,z,homeSurface(log.data.life?.home, x, z, travel.floorAt(x, z)));
 let resourcesDirty = false,
   shoulder = 0;
 const game = campaign(
@@ -870,7 +871,7 @@ renderer.setAnimationLoop((t) => {
     x = roll ? (length > 0.2 ? ix / length : 0) : ix,
     z = roll ? (length > 0.2 ? iz / length : 1) : iz,
     speed = min(1, hypot(x, z)),
-    step = (dt * (roll?8:game.guarding?2.5:game.stance===2?2.25:game.stance===1&&game.life.energy>4?6.6:5)) / max(1, hypot(x, z));
+    step = (dt * moveFactor(game.life,swimming) * (roll?8:game.guarding?2.5:game.stance===2?2.25:game.stance===1&&game.life.energy>4?6.6:5)) / max(1, hypot(x, z));
   const dx = x * cos(yaw) + z * sin(yaw),
     dz = z * cos(yaw) - x * sin(yaw);
   const slope = floorAt(p.x + dx * step, p.z + dz * step) - floorAt(p.x, p.z);
@@ -942,7 +943,7 @@ renderer.setAnimationLoop((t) => {
   const q = vault ? under.local(p.x, p.z) : undefined;
   const room = q ? vault?.cell(q.x, q.z)?.room : undefined;
   if (!cave && !vault) landscape.resolve(p, priorX, priorZ);
-  if(speed&&game.stance===1&&!swimming&&game.life.energy>4)game.life.energy=Math.max(0,game.life.energy-18*dt);
+  if(speed&&game.stance===1&&!swimming&&game.life.energy>4)game.life.energy=Math.max(0,game.life.energy-(game.life.gear.ring?12:18)*dt);
   if (speed && !game.focus) {
     const turn = Math.atan2(-dx, -dz) - hero.rotation.y;
     hero.rotation.y +=

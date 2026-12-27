@@ -23,7 +23,7 @@ try{
    assert(a.right<=b.x||b.right<=a.x||a.bottom<=b.y||b.bottom<=a.y,i+" overlaps "+j);
   }
  }
- await page.tap("#quick");await page.tap("#tune");await page.tap('[data-set="left"]');await page.tap("#dismiss");
+ await page.tap("#quick");await page.tap("#field");await page.tap('[data-element="nature"]');await snap("Forge");await page.tap("#tune");await page.tap('[data-set="left"]');await page.tap("#dismiss");
  assert.deepEqual(errors,[]);
  console.log("PASS 5.1 touch, equipment wheel and left-hand geometry");
 }finally{await browser.close()}

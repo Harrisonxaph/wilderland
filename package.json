@@ -3,7 +3,7 @@
   "version": "1.0.0",
   "description": "",
   "scripts": {
-    "test": "node stage-preview.mjs && node phase5.mjs && node refine-test.mjs && node phase2.mjs && node professions.mjs && node local-expedition.mjs",
+    "test": "node stage-preview.mjs && node phase5.mjs && node refine-test.mjs && node phase2.mjs && node professions.mjs && node local-expedition.mjs && node living-test.mjs",
     "build": "tsc --noEmit && vite build",
     "dev": "vite",
     "refine-views": "node refine-view.mjs",

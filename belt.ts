@@ -1,5 +1,6 @@
 /// <reference types="vite/client" />
 import "./belt.css";
+import {physical,elements,lore,rollCost} from "./outfit.ts";
 import {designList,fabricate} from "./craftwork.ts";
 import type {Position} from "./provisions.ts";
 import {info,items,use,type Item,type Survival} from "./provisions.ts";
@@ -54,11 +55,21 @@ export function belt(l:Survival,foes:Encounters,pause:()=>void,save:()=>void,not
  panel.innerHTML=`<div class="kitIndex"><div id="fieldNote" role="status">${msg||"Wind to "+["S","SE","E","NE","N","NW","W","SW"][(Math.round(s.wind*4/Math.PI)+8)%8]+" · Noise "+s.noise.toFixed(1)+" m"+(s.cover?" · In cover":"")}</div>
  <div class="choices">${[["read","Inspect / skin"],["call","Call"],["bait","Bait"],["snare","Snare"],["scope",s.zoom?"Lower glass":"Far glass"]].map(([id,name])=>`<button data-field="${id}">${name}</button>`).join("")}</div>
  <p>Walk into the wind in Sneak. Approach remains and tracks to inspect them. Set a lure and withdraw.</p>
+ <details id="staff" ${l.gear.weapon==="wand"?"open":""}><summary>Dawn staff · ${l.element||"fire"}</summary>
+ <div class="choices">${elements.map(el=>`<button data-element="${el}" aria-pressed="${el===(l.element||"fire")}">${el}</button>`).join("")}</div><p>${lore[l.element??"fire"]}</p>
+ ${l.element==="lightning"?"":'<button data-invoke="1">Field cast · 24 stamina</button>'}</details>
+ <details><summary>Worn kit · Roll ${rollCost(l)} stamina</summary><div class="plans">${(Object.values(l.gear) as Item[]).map(id=>`<button data-stow="${id}">${items[id].name}<small>${items[id].hint}</small>${["weapon","pick","rod","axe"].includes(info(id).slot!)?"":" · Stow"}</button>`).join("")}</div></details>
  <details open><summary>Field patterns</summary><div class="plans">${designList(l)}</div></details></div>`;
  }
  get("field").onclick=()=>field();
  panel.onclick=e=>{
  const b=(e.target as HTMLElement).closest("button")?.dataset;if(!b)return;
+ if(b.element){
+ const el=elements.find(x=>x===b.element);if(!el)return;
+ l.element=el;save();field("Attuned · "+el);(get("staff") as HTMLDetailsElement).open=true;return}
+ if(b.invoke){const msg=land()?foes.fieldMagic(p):"Find dry ground";save();field(msg);return}
+ if(b.stow){const id=b.stow as Item,slot=info(id).slot;
+ if(slot&&!["weapon","pick","rod","axe"].includes(slot)&&l.gear[slot]===id){delete l.gear[slot];save();field("Stowed "+items[id].name)}return}
  if(b.field||b.make){
  if(!land())return field("Find dry ground");
  const msg=b.field?foes.trail.action(p,b.field):fabricate(l,p,+b.make!);
@@ -86,10 +97,10 @@ export function belt(l:Survival,foes:Encounters,pause:()=>void,save:()=>void,not
  const threat=foes.threat;
  direction.hidden=hidden||threat===undefined;
  if(threat!==undefined)direction.style.transform="rotate("+(yaw-threat)+"rad) translateY(-62px)";
- const w=l.gear.weapon,c=ranged(w)?bowStats(w,quiver(l)).energy:arm(w).energy;
+ const w=l.gear.weapon,c=(ranged(w)?bowStats(w,quiver(l)).energy:arm(w).energy)+physical(l,w).energy;
  cost.hidden=hidden||!draw;
  if(draw)cost.textContent=draw>=.46?"Release · "+(c+6):"Draw · "+Math.ceil(100*draw/.46)+"%";
- if((elapsed-=dt)<=0){elapsed=.2;strip.hidden=hidden;strip.textContent="⚡ "+c+"  ·  "+(foes.controls.stance===2?"Noise "+foes.trail.state.noise.toFixed(1)+" m · ":"")+(foes.locked?"Focus · ":"")+Object.entries(l.effects??{}).slice(0,2).map(([k,v])=>k+" "+Math.ceil(v)+"s").join(" · ")}
+ if((elapsed-=dt)<=0){elapsed=.2;strip.hidden=hidden;strip.textContent=(w==="wand"?(l.element??"fire")+" ":"")+"⚡ "+c+"  ·  "+(foes.controls.stance===2?"Noise "+foes.trail.state.noise.toFixed(1)+" m · ":"")+(foes.locked?"Focus · ":"")+Object.entries(l.effects??{}).slice(0,2).map(([k,v])=>k+" "+Math.ceil(v)+"s").join(" · ")}
  }
  return {menu,update,open,choose,cycle:()=>pace.click(),lock:()=>focus.click()};
 }
