@@ -186,7 +186,7 @@ export function living(
     const now = Date.now();
     for (const n of nodes) {
       const { x, z, id } = n;
-      if (hypot(x - p.x, z - p.z) > 19 || occupies(life.home, x, z, 0.17))
+      if (hypot(x - p.x, z - p.z) > 19 || occupies(life.home, x, z, n.tree?.6:.17))
         continue;
       const y = n.y + (n.tree ? 0.48 : 0.2);
       if (changes[id]) {

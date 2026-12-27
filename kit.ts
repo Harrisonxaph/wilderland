@@ -311,7 +311,8 @@ export function interfaceKit(
         );
       html = `<div class="kitBar"><select aria-label="Craft type" id="discipline"><option value="Patterns" ${patterns?"selected":""}>Expedition</option>${jobs.map((j) => `<option ${!patterns&&j === discipline ? "selected" : ""}>${j}</option>`).join("")}</select><span>${work.join(" · ") || "By hand"}</span></div>`;
       const pool = supply(l, p, opt.chests);
-      html += `<div class="orderTools"><select aria-label="Batches" id="quantity">${[1, 3, 5, 10].map((n) => `<option value="${n}" ${n === opt.quantity ? "selected" : ""}>× ${n}</option>`).join("")}</select><button data-option="starred" aria-pressed="${starred}">★ Saved</button><button data-option="chests" aria-pressed="${opt.chests}">Storage${opt.chests ? " · " + (pool.sources.length - 1) : ""}</button><button data-option="components" aria-pressed="${opt.components}">Auto parts</button></div>`;
+      const storageToggle=`<button data-option="chests" aria-pressed="${opt.chests}">Storage${opt.chests ? " · " + (pool.sources.length - 1) : ""}</button>`;
+      html+=patterns?`<div class="orderTools">${storageToggle}</div>`:`<div class="orderTools"><select aria-label="Batches" id="quantity">${[1, 3, 5, 10].map((n) => `<option value="${n}" ${n === opt.quantity ? "selected" : ""}>× ${n}</option>`).join("")}</select><button data-option="starred" aria-pressed="${starred}">★ Saved</button>${storageToggle}<button data-option="components" aria-pressed="${opt.components}">Auto parts</button></div>`;
       if(patterns){
       html+='<p>Each pattern makes one batch. Equipment is fitted immediately. Use ✥ → Field to stow fittings and tune the staff.</p><div class="plans">'+designList(l,pool.stock)+'</div>';
       }else{

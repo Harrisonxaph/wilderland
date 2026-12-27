@@ -1065,7 +1065,7 @@ renderer.setAnimationLoop((t) => {
     0.11 * twist + 0.118 * sin(seconds * 1.09) * (1 - motion),
     -0.65 * spine.rotation.z,
   );
-  drape(seconds, stride, motion, jump, swimming);
+  drape(seconds, stride, motion, jump, swimming,game.life.gear.cloak==="furCape"?0xefd3ab:game.life.gear.cloak==="shellCape"?0x70d4ed:game.life.gear.cloak==="mantle"?0x8adb78:0xffffff);
   const grounded = !swimming && !jump;
   const contacts = grounded
     ? limbs.map(({ s }) =>

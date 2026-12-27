@@ -107,3 +107,20 @@ import {beasts} from "./bestiary.ts";
  for(const id in beasts)assert(notes(id).includes(beasts[id].weak));
  console.log("PASS 5.5 storage transaction, gear comparison and species tips")
 }
+
+{
+ const l=restore();give(l,{wand:1});use(l,"wand");l.element="frost";
+ const bank={...flat,floorAt:(x,z)=>z< -1.1?-1.25:1};
+ const e=encounters(bank,l,{},quiet,quiet);
+ assert.match(e.fieldMagic(p),/Ice/);assert(e.ice.length>0&&e.ice.length<=12);
+ assert(e.iceFloor(48,-3,-1.25)>0);
+ e.step(p,16,false,true,[]);assert.equal(e.iceFloor(48,-3,-1.25),-1.25);
+ l.element="fire";assert.match(e.fieldMagic(p),/Fire/);assert(l.effects.torchlight);
+ const bed={...p,kind:"plot",id:1,mat:"timber",dir:0,crop:"berry",planted:Date.now()};
+ l.home={pieces:[bed],serial:1};l.element="nature";
+ const stamp=bed.planted;
+ const second=encounters(flat,l,{},quiet,quiet);
+ assert.match(second.fieldMagic(p),/Watered/);
+ assert(bed.watered&&stamp-bed.planted===30000);
+ console.log("PASS 5.3 temporary ice, torchlight and crop watering")
+}

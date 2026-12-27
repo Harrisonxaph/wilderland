@@ -1,6 +1,6 @@
 import {chromium} from "playwright-core";
 import assert from "node:assert/strict";
-import {generate} from "./world.ts";import {build,cost} from "./settlement.ts";
+import {generate,regen} from "./world.ts";import {build,cost} from "./settlement.ts";
 import {restore,give,use} from "./provisions.ts";
 const browser=await chromium.launch({executablePath:process.env.CHROME||"/usr/bin/chromium",args:["--enable-unsafe-swiftshader"]});
 const errors=[];
@@ -20,7 +20,7 @@ try{
  }
  if(nodes.some(n=>n.tree&&Math.hypot(n.x-x,n.z-z)<1.2))continue;
  const life=restore();
- const cleared=Object.fromEntries(nodes.filter(n=>Math.abs(x-n.x)<7&&z-n.z<9&&n.z-z<4).map(n=>[n.id,Date.now()+360000]));
+ const cleared=Object.fromEntries(nodes.filter(n=>Math.abs(x-n.x)<7&&z-n.z<9&&n.z-z<4).map(n=>[n.id,Date.now()+1000*regen[n.tree?"tree":"mineral"]]));
  for(const [k,a,b] of layout){
  give(life,cost(k,"timber"));
  for(const [dx,dz] of [[0,0],[0,1],[0,-1],[1,0],[-1,0],[-1,-1],[1,1],[-1,1],[1,-1],[0,-2],[0,2]]){
@@ -64,5 +64,5 @@ try{
  assert.match(await page.locator("#kitNote").innerText(),/Loop snare/);
  await page.tap("#shut");
  assert.deepEqual(errors,[]);
- console.log("PASS 5.1 touch, equipment wheel and left-hand geometry");
+ console.log("PASS 5.1 touch, equipment wheel and left-hand geometry");console.log("PASS 5.5 production camp, element attunement, filtering and making a snare");
 }finally{await browser.close()}
