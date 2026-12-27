@@ -44,9 +44,9 @@ export function passages(world: World, x: number, z: number, saved?: string) {
       }
     return world.history.ground(u, v, world.floorAt(u, v));
   }
-  function move(p: Vector3, oldX: number, oldZ: number) {
+  function move(p: Vector3, oldX: number, oldZ: number, depth = 0) {
     refresh(p.x, p.z);
-    if (!inside) world.history.avoid(p);
+    if (!inside) world.history.avoid(p, depth);
     if (!inside) {
       for (const s of local) {
         const t = along(s, p.z),
@@ -147,6 +147,7 @@ export function passages(world: World, x: number, z: number, saved?: string) {
     move,
     clip,
     cameraWater,
+    diveBed: world.history.diveBed,
     floorAt,
   };
 }

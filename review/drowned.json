@@ -1,0 +1,136 @@
+[
+  {
+    "name": "DrownedGate",
+    "region": "Coastlands",
+    "x": -109.285,
+    "z": -91.051,
+    "hour": 11,
+    "yaw": 0.14355,
+    "depth": 8.15,
+    "pitch": 0.115,
+    "seabedVisible": 158,
+    "seabedLoaded": 407,
+    "rings": 0,
+    "falls": 0,
+    "riverLevel": 0,
+    "traces": [
+      "gate"
+    ],
+    "weather": {
+      "cloud": 0,
+      "mist": 0,
+      "rain": 0,
+      "flash": 0,
+      "thunder": 0,
+      "angle": -0.49,
+      "aurora": 0,
+      "strike": 15,
+      "seconds": 165.325
+    },
+    "drops": 0,
+    "jet": 0,
+    "animals": {
+      "birds": 0,
+      "fish": 12,
+      "butterflies": 0,
+      "dragonflies": 0
+    },
+    "cave": null,
+    "enclosed": false,
+    "driftwood": 0,
+    "bankRocks": 0,
+    "luminance": 79,
+    "contrast": 18,
+    "triangles": 35236,
+    "draws": 18,
+    "grass": 0,
+    "coverRadius": 16,
+    "blooms": {
+      "Meadows": 0,
+      "Woodland": 0,
+      "Mountains": 0,
+      "Marshlands": 0,
+      "Coastlands": 0
+    },
+    "loadedGrass": 0,
+    "outerSubmitted": 0,
+    "outerLoaded": 1013,
+    "waterTriangles": 0,
+    "wetTriangles": 14058,
+    "reflection": {
+      "renders": 0,
+      "triangles": 0,
+      "draws": 0,
+      "confidence": 0,
+      "width": 320,
+      "height": 180
+    }
+  },
+  {
+    "name": "FloodCourt",
+    "region": "Coastlands",
+    "x": -104.08,
+    "z": 130.513,
+    "hour": 12,
+    "yaw": 0.169,
+    "depth": 2.95,
+    "pitch": 0.115,
+    "seabedVisible": 153,
+    "seabedLoaded": 446,
+    "rings": 0,
+    "falls": 0,
+    "riverLevel": 0,
+    "traces": [
+      "court"
+    ],
+    "weather": {
+      "cloud": 0,
+      "mist": 0,
+      "rain": 0,
+      "flash": 0,
+      "thunder": 0,
+      "angle": -0.49,
+      "aurora": 0,
+      "strike": 16,
+      "seconds": 180.325
+    },
+    "drops": 0,
+    "jet": 0,
+    "animals": {
+      "birds": 0,
+      "fish": 12,
+      "butterflies": 0,
+      "dragonflies": 0
+    },
+    "cave": null,
+    "enclosed": false,
+    "driftwood": 0,
+    "bankRocks": 0,
+    "luminance": 90,
+    "contrast": 20,
+    "triangles": 35214,
+    "draws": 18,
+    "grass": 0,
+    "coverRadius": 16,
+    "blooms": {
+      "Meadows": 0,
+      "Woodland": 0,
+      "Mountains": 0,
+      "Marshlands": 0,
+      "Coastlands": 0
+    },
+    "loadedGrass": 0,
+    "outerSubmitted": 0,
+    "outerLoaded": 795,
+    "waterTriangles": 0,
+    "wetTriangles": 13563,
+    "reflection": {
+      "renders": 0,
+      "triangles": 0,
+      "draws": 0,
+      "confidence": 0,
+      "width": 320,
+      "height": 180
+    }
+  }
+]

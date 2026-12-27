@@ -32,15 +32,24 @@ const traces = [
   ["Coastlands", 58.71, -77.483, 10, "HighWater", 3.065],
   ["Mountains", 106.146, 111.224, 14, "DryChannel", 0.425, 0, null, 346],
 ];
-const focused = process.argv.includes("--traces");
+const drowned = [
+  ["Coastlands", -109.285, -91.051, 11, "DrownedGate", 0.14355, 8.15],
+  ["Coastlands", -104.08, 130.513, 12, "FloodCourt", 0.169, 2.95],
+];
+const focused = process.argv.includes("--drowned")
+  ? drowned
+  : process.argv.includes("--traces")
+    ? traces
+    : null;
 const shots = focused
-  ? traces
+  ? focused
   : [
       ["Meadows", -8, 6, 9, "Buttercups", -0.57],
       ["Meadows", -8, 6, 9, "Compact", -0.57],
       ["Meadows", 20, 41, 11, "Sunbow", 3.08],
       ["Woodland", -75, 70, 18.3, "Glimmerwood", -0.13],
       ...traces,
+      ...drowned,
       ...environments,
       ...passages,
       ["Marshlands", -4, -44, 11, "NorthFalls", 0.58],
@@ -216,7 +225,9 @@ try {
     if (name === "GrindingStone") assert.deepEqual(state.traces, ["quern"]);
     if (name === "HighWater") assert.deepEqual(state.traces, ["gauge"]);
     if (name === "DryChannel") assert.deepEqual(state.traces, ["channel"]);
-    if (state.cave || state.submerged || name === "Traveller")
+    if (name === "DrownedGate") assert.deepEqual(state.traces, ["gate"]);
+    else if (name === "FloodCourt") assert.deepEqual(state.traces, ["court"]);
+    else if (state.cave || state.submerged || name === "Traveller")
       assert.deepEqual(state.traces, []);
     const animals = state.animals;
     if (name === "Lightning")
@@ -389,14 +400,20 @@ try {
   }
   if (!focused)
     await writeFile("review/results.json", JSON.stringify(results, null, 2));
-  await writeFile(
-    "review/traces.json",
-    JSON.stringify(
-      results.filter((v) => traces.some((t) => t[4] === v.name)),
-      null,
-      2,
-    ),
-  );
+  for (const [file, views] of [
+    ["traces", traces],
+    ["drowned", drowned],
+  ]) {
+    if (focused && focused !== views) continue;
+    await writeFile(
+      "review/" + file + ".json",
+      JSON.stringify(
+        results.filter((v) => views.some((t) => t[4] === v.name)),
+        null,
+        2,
+      ),
+    );
+  }
 } finally {
   await browser.close();
 }

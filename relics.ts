@@ -134,7 +134,225 @@ export function relicGeometry(site: Trace) {
       rand() < 0.52 ? lichen : ash,
     );
   }
-  if (site.kind === "quern") {
+  if (site.piers) {
+    // Two rows of paving, split and partly reclaimed by silt.
+    site.levels.forEach((h, i) => {
+      if (i === 1 || (i === 7 && site.wear < 0.5)) return;
+      const seam = (rand() - 0.5) * 0.51;
+      if (i !== 6)
+        slab(
+          -1.32 + rand() * 0.21,
+          seam - 0.02,
+          (i - 3) * 0.96,
+          0.94,
+          h + 0.14,
+          0.56,
+          ash,
+        );
+      if (i !== 0)
+        slab(
+          seam + 0.01,
+          1.28 - rand() * 0.12,
+          (i - 3) * 0.96,
+          0.92,
+          h + 0.105,
+          0.55,
+          i === 3 ? light : ash,
+        );
+    });
+    function panel(x: number, y: number, z: number, r: number, h: number) {
+      const shape: XY[] = [
+        [-r, 0],
+        [r, 0],
+        [r, h * 0.8],
+        [r * 0.75, h * 0.98],
+        [-r * 0.67, h],
+        [-r, h * 0.88],
+      ];
+      const ring = (d: number, k: number): P[] =>
+        shape.map(([u, v]) => [x + u * k, y + v * k, z - d]);
+      const front = ring(0, 1),
+        lip = ring(0.067, 1.075),
+        back = ring(0.68, 1.05);
+      close(front, 0xb7b19a);
+      join(front, lip, light);
+      join(lip, back, shale, 0.28);
+      close(back, ash);
+    }
+    const rust = 0x9c492c;
+    function waves(x: number, y: number, z: number, w: number, n: number) {
+      const line: XY[] = [];
+      for (let i = 0; i <= n * 2; i++)
+        line.push([x + (w * i) / (2 * n), y + (i % 2 ? 0.052 : 0)]);
+      groove(line, z, 0.041);
+    }
+    // A lost crown leaves the space between the springers open to the sky.
+    function arch(side: number) {
+      for (let i = 0; i < (side < 0 ? 4 : 3); i++) {
+        const angle = i * 0.291;
+        function ring(z: number): P[] {
+          const point = (r: number, a: number): P => [
+            side * (0.6 + r * cos(a)),
+            2.12 + r * sin(a),
+            z,
+          ];
+          return [
+            point(1.02, angle),
+            point(1.97, angle),
+            point(1.94, angle + 0.278),
+            point(1.01, angle + 0.278),
+          ];
+        }
+        const a = ring(0.49 - 0.052 * rand()),
+          b = ring(-0.5);
+        close(a, i % 2 ? ash : light);
+        close(b, ash);
+        join(a, b, i === 2 ? lichen : shale, 0.25);
+      }
+    }
+    for (const { x, z, base, top, r } of site.piers) {
+      const side = Math.sign(x);
+      if (z === 0) {
+        slab(x - 0.82, x + 0.82, z, 1.36, base + 0.25, 1.1, ash);
+        slab(x - 0.71, x + 0.71, z, 1.27, base + 0.41, 0.18, light);
+        slab(x - 0.54, x + 0.54, z, 0.94, 1.86, 1.6 - base, shale);
+        slab(x - 0.65, x + 0.65, z, 1.21, 2.13, 0.29, lichen);
+        panel(x, 0.38, 0.53, 0.45, 1.36);
+        sun(x, 1.39, 0.54, 0.245);
+        for (let i = 0; i < 3; i++)
+          waves(x - 0.34, 0.54 + 0.155 * i, 0.54, 0.68, 3);
+        groove(
+          [
+            [x - 0.43, 1.19],
+            [x + 0.43, 1.2],
+          ],
+          0.56,
+          0.058,
+          rust,
+        );
+        arch(side);
+        // Fractured wall wings.
+        for (let j = 0; j < 2; j++) {
+          const u = x + side * (1.13 + j * 0.97);
+          slab(u - 0.49, u + 0.49, 0, 0.72, base + 0.49 - 0.24 * j, 1.4, ash);
+          if (!j)
+            slab(u - 0.47, u + 0.45, 0.07, 0.68, base + 0.83, 0.36, lichen);
+        }
+      } else if (x === 0) {
+        // A village under the same high mark as the tally stone on land.
+        slab(-1.38, 1.38, z, 1.06, base + 0.31, 1, ash);
+        panel(0, base + 0.23, z + 0.37, 1.15, 2.11 - base);
+        const d = z + 0.38;
+        sun(0.47, 1.76, d, 0.22);
+        for (const [u, h] of [
+          [-0.67, 1.17],
+          [-0.12, 1.34],
+          [0.54, 1.09],
+        ]) {
+          groove(
+            [
+              [u - 0.18, 0.56],
+              [u - 0.18, h],
+              [u + 0.18, h],
+              [u + 0.18, 0.56],
+            ],
+            d,
+            0.046,
+          );
+          groove(
+            [
+              [u - 0.27, h - 0.016],
+              [u, h + 0.237],
+              [u + 0.27, h - 0.016],
+            ],
+            d,
+            0.065,
+          );
+          groove(
+            [
+              [u - 0.046, 0.59],
+              [u - 0.046, 0.86],
+              [u + 0.046, 0.86],
+              [u + 0.046, 0.59],
+            ],
+            d,
+            0.038,
+          );
+        }
+        for (let i = 0; i < 3; i++) waves(-1, 0.52 + i * 0.18, d + 0.014, 2, 8);
+        groove(
+          [
+            [-1.09, 1.55],
+            [1.09, 1.6],
+          ],
+          d + 0.03,
+          0.062,
+          rust,
+        );
+        // Broken courses of the back wall. A few stones lie in the silt.
+        for (let i = 0; i < 7; i++) {
+          const u = (i - 3) * 0.91,
+            h = base + 0.32;
+          slab(u - 0.46, u + 0.45, z - 0.84, 0.66, h, 1.3, shale);
+          if (i !== 6)
+            slab(u - 0.57, u + 0.34, z - 0.84, 0.66, h + 0.34, 0.37, ash);
+          if (i === 1 || i === 2 || i === 4)
+            slab(u - 0.42, u + 0.46, z - 0.84, 0.65, h + 0.66, 0.35, lichen);
+        }
+        fragment(-2.51, base + 0.1, z, 0.46);
+        fragment(2.42, base + 0.07, z + 0.13, 0.53);
+        // Storage jars set up on the last surviving ledge.
+        for (const side of [-1, 1]) {
+          const u = side * 1.72;
+          slab(u - 0.4, u + 0.39, z, 0.84, base + 0.61, 1.46, ash);
+          const jar: Ring[] = [
+            [0, 0.14],
+            [0.34, 0.31],
+            [0.48, 0.29],
+            [0.59, 0.16],
+            [0.73, 0.14],
+            [0.76, 0.18],
+            [0.8, 0.18],
+            [0.8, 0.12],
+            [0.59, 0.12],
+          ].map(([h, r]) => [
+            base + 0.61 + h * (side < 0 ? 1 : 0.73),
+            r,
+            r,
+            u,
+            z,
+          ]);
+          form(jar.slice(0, 3), 0xbc6442, 12);
+          form(jar.slice(2, 4), 0xe2bb85, 12);
+          form(jar.slice(3), 0xaf5939, 12, 0, dark);
+        }
+      } else {
+        slab(x - r - 0.15, x + r + 0.15, z, 1.26, base + 0.2, 0.94, shale);
+        // Fluting continues into the broken tops.
+        form(
+          [
+            [base + 0.18, r, r, x, z],
+            [base + 0.32, r * 0.91, r * 0.91, x, z],
+            [top - 0.12, r * 0.75, r * 0.75, x + 0.065, z],
+            [top, r * 0.67, r * 0.67, x + 0.11, z - 0.04],
+          ],
+          ash,
+          16,
+          0.14,
+          lichen,
+        );
+        if (top - base > 1.3)
+          slab(x - 0.53, x + 0.61, z, 1.05, top, 0.18, light);
+      }
+      for (let k = 0; k < 3; k++)
+        fragment(
+          x + rand() - 0.5,
+          base + 0.09,
+          z + 0.64 + 0.26 * rand(),
+          0.13 + 0.28 * rand(),
+        );
+    }
+  } else if (site.kind === "quern") {
     // The broken boundary follows the contour, with each surviving course
     // narrower than the one underneath. A few tiles have slipped downhill.
     for (let i = 0; i < 7; i++) {
@@ -744,8 +962,9 @@ export function relicGeometry(site: Trace) {
   return g;
 }
 
-export function relics(w: World, ground: T.Texture) {
+export function relics(w: World, ground: T.Texture, ripples = ground) {
   const group = new T.Group();
+  const clock = { value: 0 };
   const focus = { value: new T.Vector3() };
   const stone = new T.MeshLambertMaterial({
     vertexColors: true,
@@ -754,6 +973,8 @@ export function relics(w: World, ground: T.Texture) {
   stone.onBeforeCompile = (shader) => {
     shader.uniforms.grain = { value: ground };
     shader.uniforms.focus = focus;
+    shader.uniforms.seconds = clock;
+    shader.uniforms.ripples = { value: ripples };
     shader.vertexShader =
       "varying vec3 cut,rockN,stonePoint;\n" +
       shader.vertexShader.replace(
@@ -763,7 +984,7 @@ export function relics(w: World, ground: T.Texture) {
    stonePoint=(modelMatrix*vec4(position,1.)).xyz;`,
       );
     shader.fragmentShader =
-      "varying vec3 cut,rockN,stonePoint;uniform sampler2D grain;uniform vec3 focus;\n" +
+      "varying vec3 cut,rockN,stonePoint;uniform sampler2D grain,ripples;uniform float seconds;uniform vec3 focus;\n" +
       shader.fragmentShader.replace(
         "#include <color_fragment>",
         `#include <color_fragment>
@@ -780,13 +1001,25 @@ export function relics(w: World, ground: T.Texture) {
    diffuseColor.rgb=mix(base,vec3(.118,.157,.038),moss*.87);
    diffuseColor.rgb*=clamp(.17+.86*patchA.g+.71*chip.g,.31,1.56);
    diffuseColor.rgb+=vec3(.13,.135,.074)*smoothstep(.71,.81,chip.r*.61+patchA.b*.39);
+   if(stonePoint.y < -1.){
+     vec2 uvWater=(stonePoint.xz+stonePoint.y*vec2(.23,.41))*.169;
+     vec3 a=texture2D(ripples,uvWater+seconds*vec2(.01,-.018)).rgb;
+     float b=texture2D(ripples,mat2(.91,.42,-.42,.91)*uvWater*1.3+(a.rg-.5)*.069+seconds*vec2(-.024,.016)).b;
+     diffuseColor.rgb*=vec3(.8,1.1,1.12)*(1.+a.b*b*1.55+.47*b+.34*a.b);
+   }
    `,
       );
   };
   const active = new Map<string, T.Mesh>();
   let a = Infinity,
     b = Infinity;
-  function update(p: T.Vector3, hidden: boolean) {
+  function update(
+    p: T.Vector3,
+    hidden: boolean,
+    submerged = false,
+    seconds = 0,
+  ) {
+    clock.value = seconds;
     group.visible = !hidden;
     focus.value.copy(p);
     focus.value.y += 1.04;
@@ -808,6 +1041,7 @@ export function relics(w: World, ground: T.Texture) {
           m.position.set(s.x, s.y, s.z);
           m.rotation.y = s.yaw;
           m.name = s.kind;
+          m.userData.drowned = !!s.piers;
           m.receiveShadow = true;
           m.castShadow = true;
           group.add(m);
@@ -816,7 +1050,8 @@ export function relics(w: World, ground: T.Texture) {
     }
     for (const m of active.values()) {
       const d = m.position.distanceToSquared(p);
-      m.visible = d < 54 * 54;
+      m.visible =
+        submerged === m.userData.drowned && d < (submerged ? 32 * 32 : 54 * 54);
       m.castShadow = d < 32 * 32;
     }
   }

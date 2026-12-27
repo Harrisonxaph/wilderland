@@ -9,7 +9,7 @@ The player provisionally passed an earlier iPhone build. Physical frame times fo
 | Check | Result | Evidence |
 | --- | --- | --- |
 | Phase 0 preflight | Pass | Original browser suite completed before migration. No critical regression identified in covered behaviour. |
-| TypeScript and Vite | Pass | 43 modules, 205.21 kB compressed JavaScript. Vite warns about the 734.26 kB uncompressed bundle. |
+| TypeScript and Vite | Pass | 44 modules, 207.46 kB compressed JavaScript. Vite warns about the 739.49 kB uncompressed bundle. |
 | Landforms | Pass | Eight seeds reproduced terrace locations. Checked pool depths and dry lips, a wet and dry point on the tidal shelf, the flooded floor and lower exit of the sinkhole and the depth of the ravine. Confirmed the plume cycle, distance and shelter rules. |
 | Weather | Pass | Eight seeds produced a first-day storm, a flash with delayed thunder, mist that thins at altitude and a nighttime aurora. Checked midnight continuity and suppressed rain and lightning in shelter. The standard and compact rain caps were 2,000 and 1,000 streaks. Chromium suppressed lightning with Reduce Motion enabled and restored it when disabled. Rain continued during the test. |
 | Ambient animals | Pass | Checked 1,250 combinations of position and detail level against all three animal limits and the shared geometry capacity. Fish animation changed over time and reproduced after moving away and returning. Checked wet, sheltered, underwater and daytime behaviour. |
@@ -92,6 +92,33 @@ The first render review exposed isolated wet triangles outside the thermal banks
 
 The visual harness fixes weather with the inspection flag so the same scene can be compared under rain, lightning and clear skies. The normal game uses saved time, day, elevation, location and seed. The lightning view holds the peak for capture. Real flashes decay within a second and are followed by delayed thunder. The Geyser view holds the plume during eruption. Real eruptions cycle every 21 seconds. The tests verify rendering state, animal counts and broad image properties. They cannot establish how convincing the motion looks on a physical phone.
 
+## Five-biome audit
+
+The default seed generated all five requested biomes. Tree and deposit counts cover the initial 49 chunks. Plant counts use 289 sampled 8 m cells. The habitat test sampled terrain at 4 m intervals. Habitat labels describe suitable land. The ambient wildlife system renders birds, fish, butterflies and dragonflies. It does not simulate all the animals named in the habitat data.
+
+| Biome | Trees | Deposits | Plants sampled | Habitat detected |
+| --- | ---: | --- | --- | --- |
+| Meadows | 117 | 78 quartz | 372 buttercups | Hare grassland |
+| Woodland | 1,083 | 56 copper | 735 bluebells | Deer cover |
+| Mountains | 171 | 631 iron | 828 edelweiss | Ibex ledge |
+| Marshlands | 65 | 21 bog iron | 106 cattails | Heron shallows |
+| Coastlands | 42 | 55 salt | 165 sea thrift | Gull nesting ground |
+
+Linux WebKit travelled from a fresh spawn through Meadows, Coastlands, Marshlands, Woodland and Mountains in one continuous session with keyboard input. The test used the default seed and no position injection. Run `python biome_smoke.py` to repeat the route. This covers one starting region.
+
+## Submerged ruins
+
+The [two new Chromium captures](review/drowned.json) used 960 × 540 and the gameplay camera. The counts are single frames from software rendering. They provide no measurement of sustained iPhone or iPad performance.
+
+| View | Triangles in ruin | Main triangles | Main draws |
+| --- | ---: | ---: | ---: |
+| [Drowned gateway](review/DrownedGate.jpg) | 2,102 | 35,236 | 18 |
+| [Flooded courtyard](review/FloodCourt.jpg) | 2,792 | 35,214 | 18 |
+
+Node found 38 gateways and 68 courtyards in 392 basins across eight seeds. The checks cover depth clearance, separation from caves, seafloor contact at each pier, collision below the tops and free passage above. All 38 gateways retained dive depth along 76 centreline samples each. Tests also cover visibility above and below water, deterministic meshes and disposal.
+
+Linux WebKit also crossed the default gateway at 8.15 m depth, reloaded between the piers, continued through and returned to the surface. The test starts near the submerged site and uses keyboard input in a touch-enabled context. Run `python drowned_smoke.py` to reproduce it.
+
 ## Stonework regression
 
 The focused Chromium run used the production build at 960 × 540 and the regular third-person camera. Each view checked the expected nearby mesh, the biome, scene and reflection state, browser errors, luminance and contrast. The automated test cannot judge whether a discovery feels subtle. The checked-in images allow visual review. The statue is partly hidden by pine branches on approach. The carving is easiest to see in oblique light and the stairway ends in the hillside.
@@ -105,12 +132,12 @@ The focused Chromium run used the production build at 960 × 540 and the regular
 | [Shore stone](review/HighWater.jpg) | 512 | 134,955 | 60 |
 | [Dry channel](review/DryChannel.jpg) | 684 | 112,399 | 49 |
 
-The main counts include the rest of the world and any scheduled shadow work. Each site is a single mesh. These sample counts cannot establish device frame rates. Run `npm run visuals -- --traces` to refresh these views and [the focused data](review/traces.json). The full GitHub Actions run captures all 45 scenarios.
+The main counts include the rest of the world and any scheduled shadow work. Each site is a single mesh. These sample counts cannot establish device frame rates. Run `npm run visuals -- --traces` to refresh these views and [the focused data](review/traces.json). The full GitHub Actions run captures all 47 scenarios.
 
 - Node checked 392 basins across eight seeds. The sample contained 76 stairways, 78 carvings, 86 statues, 43 dry channels, 10 shore stones and 37 hand mills. Tests checked 747 tread centres, the clear walking line, blocking at stone bases, minimum site spacing from spawn, cave separation, deterministic reconstruction and mesh disposal after leaving. The post and chipped step ends share their positions with the movement code. Checks also cover offshore depth, both corners between the wall and mill, descending channel sections and the walking surface at each joint. A separate comparison with [the first stonework release](https://github.com/Harrisonxaph/wilderland/tree/cc016d4) matched all original site fields for 240 sites in the same eight seeds.
 - Linux WebKit entered the steps from below, climbed, reloaded mid-stair and walked back down. The sampled walking surface was 15.007 m below the flight, 16.138 m before and after reload, 17.408 m above the flight and 15.052 m on return. The test used keyboard movement in a touch-enabled context. Use `python steps_smoke.py` to reproduce it. This test begins near the first tread and does not automate discovery from spawn.
-- Linux WebKit also rendered two camera angles at each of the three new sites during development. These checks used software rendering.
-- Before the stonework updates the compressed JavaScript was 198.81 kB. Together the six discoveries add about 6.40 kB compressed and no external art files.
+- Linux WebKit also rendered two camera angles at each of the hand mill, shore stone and dry channel sites during development. These checks used software rendering.
+- Before the stonework updates the compressed JavaScript was 198.81 kB. Together the eight discoveries add about 8.65 kB compressed and no external art files.
 
 ## Previous graphics baseline
 

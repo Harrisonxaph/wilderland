@@ -51,6 +51,13 @@ for (let i = 0; i < 90; i++) {
   const hit = ray.intersectObjects(scene.children)[0];
   assert(Math.abs(hit.point.y - w.floorAt(x, z)) < 0.00001);
 }
+assert.deepEqual(Object.keys(biomes), [
+  "Meadows",
+  "Woodland",
+  "Mountains",
+  "Marshlands",
+  "Coastlands",
+]);
 const sample = {};
 for (const n of nodes) {
   const k = n.region;
@@ -82,6 +89,19 @@ for (let x = -144; x < 144; x += 4)
   for (let z = -144; z < 144; z += 4) habitats.add(w.habitat(x, z));
 for (const b of Object.values(biomes)) assert(habitats.has(b.habitat));
 console.log(habitats);
+// Sample actual generated flora, including alpine and beach cover away from spawn.
+const flowers = {};
+for (let a = -16; a <= 16; a += 2)
+  for (let b = -16; b <= 16; b += 2) {
+    for (const q of floraCell(w, a, b))
+      for (const plant of q.plants) {
+        const profile = biomes[plant.region];
+        assert.equal(plant.bloom[7], profile.flower);
+        flowers[profile.plant] = (flowers[profile.plant] ?? 0) + 1;
+      }
+  }
+for (const profile of Object.values(biomes)) assert(flowers[profile.plant] > 0);
+console.log("Flowers across 289 cells", flowers);
 
 import { solveLeg, foothold, cadence } from "./gait.ts";
 for (const slope of [-0.5, 0, 0.4]) {
@@ -1547,7 +1567,16 @@ import { grottoes } from "./grottoes.ts";
   const sites = w.history.nearby(0, 0, 180);
   assert.deepEqual(
     sites.map((s) => s.kind),
-    ["steps", "statue", "carving", "gauge", "quern", "channel"],
+    [
+      "steps",
+      "statue",
+      "carving",
+      "gauge",
+      "quern",
+      "channel",
+      "gate",
+      "court",
+    ],
   );
   const counts = {
     steps: 0,
@@ -1556,6 +1585,8 @@ import { grottoes } from "./grottoes.ts";
     channel: 0,
     gauge: 0,
     quern: 0,
+    gate: 0,
+    court: 0,
   };
   let treads = 0,
     basins = 0;
@@ -1567,11 +1598,53 @@ import { grottoes } from "./grottoes.ts";
       for (let j = -3; j <= 3; j++) {
         basins++;
         const entries = world.history.nearby(i * 320, j * 320, 180);
-        assert(entries.length <= (!i && !j ? 6 : 1));
+        assert(entries.filter((s) => !s.piers).length <= (!i && !j ? 6 : 1));
+        assert(entries.filter((s) => s.piers).length <= (!i && !j ? 2 : 1));
         for (const s of entries) {
           counts[s.kind]++;
           assert(!seen.has(s.id));
           seen.add(s.id);
+          if (s.piers) {
+            assert(Math.hypot(s.x, s.z) > 50 && world.history.clear(s.x, s.z));
+            assert.equal(world.formations.nearby(s.x, s.z, 36).length, 0);
+            assert.equal(world.surfaceAt(s.x, s.z), 0);
+            const layer = passages(world, s.x, s.z);
+            const mesh = relicGeometry(s);
+            mesh.computeBoundingBox();
+            assert(s.y + mesh.boundingBox.max.y < -1.5);
+            mesh.dispose();
+            for (const pier of s.piers) {
+              const { x, z } = place(s, pier.x, pier.z);
+              assert(Math.abs(world.floorAt(x, z) - s.y - pier.base) < 1e-6);
+              const over = new T.Vector3(x, -0.92, z);
+              layer.move(over, x, z, 0);
+              assert.equal(over.x, x);
+              assert.equal(over.z, z);
+              const limit = -s.y - pier.top - 0.76;
+              assert(
+                submersion(30, 0, 0.033, x, z, s.yaw, layer) <= limit + 1e-6,
+              );
+              layer.move(over, x, z, limit + 0.1);
+              assert(Math.hypot(over.x - x, over.z - z) > pier.r + 0.7);
+            }
+            if (s.kind === "gate") {
+              const depth = -s.y - 2.1;
+              const p = new T.Vector3();
+              for (let k = 45; k >= -30; k--) {
+                const q = place(s, 0, k / 10);
+                const x = p.x,
+                  z = p.z;
+                p.set(q.x, -depth - 0.92, q.z);
+                layer.move(p, x, z, depth);
+                assert(Math.hypot(p.x - q.x, p.z - q.z) < 1e-5);
+                assert.equal(
+                  submersion(depth, 0, 0.033, p.x, p.z, s.yaw, layer),
+                  depth,
+                );
+              }
+            }
+            continue;
+          }
           assert(Math.hypot(s.x, s.z) > 50 && world.history.clear(s.x, s.z));
           assert(s.y > world.surfaceAt(s.x, s.z));
           assert.equal(world.formations.nearby(s.x, s.z, 36).length, 0);
@@ -1653,6 +1726,9 @@ import { grottoes } from "./grottoes.ts";
   for (const s of sites) {
     models.update(p.set(s.x, s.y, s.z), false);
     const mesh = models.group.children.find((m) => m.name === s.kind);
+    assert.equal(mesh.visible, !s.piers);
+    models.update(p, false, !!s.piers);
+    assert(mesh.visible);
     const geo = mesh.geometry,
       copy = relicGeometry(s);
     for (const key of ["position", "color", "normal"]) {
@@ -1661,7 +1737,7 @@ import { grottoes } from "./grottoes.ts";
       assert.deepEqual(attr, copy.attributes[key].array);
     }
     triangles[s.kind] = geo.attributes.position.count / 3;
-    assert(triangles[s.kind] < 2200);
+    assert(triangles[s.kind] < (s.piers ? 3000 : 2200));
     copy.dispose();
     models.update(p, true);
     assert(!models.group.visible);

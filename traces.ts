@@ -1,7 +1,16 @@
+import { drownedSites, type Pier } from "./drowned.ts";
 import type { Vector3 } from "three";
 
 type Field = (x: number, z: number) => number;
-type Kind = "steps" | "carving" | "statue" | "channel" | "quern" | "gauge";
+type Kind =
+  | "steps"
+  | "carving"
+  | "statue"
+  | "channel"
+  | "quern"
+  | "gauge"
+  | "gate"
+  | "court";
 export type Trace = {
   id: string;
   kind: Kind;
@@ -13,6 +22,7 @@ export type Trace = {
   cos: number;
   wear: number;
   levels: number[];
+  piers?: Pier[];
   treads: { height: number; left: number; right: number }[];
 };
 export const stride = 0.58;
@@ -174,6 +184,7 @@ export function traces(
       const k = hash(i + 844, j);
       find(k < 0.35 ? "channel" : k < 0.7 ? "quern" : "gauge", 0, 0, 0);
     }
+    drownedSites(i, j, hash, floor, excluded, result);
     if (cache.size >= 24) cache.delete(cache.keys().next().value!);
     cache.set(key, result);
     return result;
@@ -207,7 +218,17 @@ export function traces(
       if (Math.abs(a) > 6 || Math.abs(b) > 6) continue;
       const u = Math.abs(a * s.cos - b * s.sin),
         v = a * s.sin + b * s.cos;
-      if (s.kind === "channel") {
+      if (s.piers) {
+        if (u < 1.38 && v > -3.4 && v < 4.25) return true;
+        if (s.kind === "court" && u < 2.8 && Math.abs(v + 1.62) < 1.17)
+          return true;
+        if (
+          s.piers.some(
+            (p) => Math.hypot(u - Math.abs(p.x), v - p.z) < p.r + 0.35,
+          )
+        )
+          return true;
+      } else if (s.kind === "channel") {
         if (u < (grass ? 0.52 : 1.55) && Math.abs(v) < (grass ? 2.36 : 3.64))
           return true;
       } else if (s.kind === "quern") {
@@ -287,8 +308,50 @@ export function traces(
     }
     return h;
   }
-  function avoid(p: Vector3) {
+  // The courtyard tablet and jar ledges form a continuous barrier.
+  function nearestU(p: Pier, u: number) {
+    return p.x === 0 ? Math.max(-1.72, Math.min(1.72, u)) : p.x;
+  }
+  // Only the central dive probe uses pier tops. Ignore them for the long
+  // head and boot probes so turning beside a pier cannot lift the swimmer.
+  function diveBed(x: number, z: number, bed: number) {
+    for (const s of at(x, z)) {
+      if (!s.piers || Math.abs(x - s.x) > 6 || Math.abs(z - s.z) > 6) continue;
+      const u = (x - s.x) * s.cos - (z - s.z) * s.sin,
+        v = (x - s.x) * s.sin + (z - s.z) * s.cos;
+      for (const pier of s.piers) {
+        if (
+          Math.hypot(u - nearestU(pier, u), v - pier.z) <
+          pier.r + 0.76 - 1e-6
+        )
+          bed = Math.max(bed, s.y + pier.top);
+      }
+    }
+    return bed;
+  }
+  function avoid(p: Vector3, depth = 0) {
     for (const s of at(p.x, p.z)) {
+      if (s.piers) {
+        if (!depth || Math.abs(p.x - s.x) > 6 || Math.abs(p.z - s.z) > 6)
+          continue;
+        for (const pier of s.piers) {
+          if (depth <= -s.y - pier.top - 0.76 + 1e-5) continue;
+          const q = place(
+              s,
+              nearestU(pier, (p.x - s.x) * s.cos - (p.z - s.z) * s.sin),
+              pier.z,
+            ),
+            dx = p.x - q.x,
+            dz = p.z - q.z,
+            d = Math.hypot(dx, dz),
+            r = pier.r + 0.76;
+          if (d < r) {
+            p.x = q.x + r * (d ? dx / d : s.sin);
+            p.z = q.z + r * (d ? dz / d : s.cos);
+          }
+        }
+        continue;
+      }
       if (Math.abs(p.x - s.x) > 4 || Math.abs(p.z - s.z) > 4) continue;
       if (s.kind === "steps") {
         const post = place(s, -1.13, 3.5 * stride);
@@ -349,5 +412,5 @@ export function traces(
       }
     }
   }
-  return { nearby, clear, ground, avoid };
+  return { nearby, clear, ground, avoid, diveBed };
 }

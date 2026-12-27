@@ -116,7 +116,7 @@ const [groundMap, ripples] = await Promise.all([
 ]);
 ripples.wrapS = ripples.wrapT = T.RepeatWrapping;
 const vents = springs(world, groundMap);
-const remnants = relics(world, groundMap);
+const remnants = relics(world, groundMap, ripples);
 scene.add(vents.group, remnants.group);
 const depths = lagoon(scene, world, ripples, sky.material.uniforms.dir);
 const wake = wakeTrail();
@@ -686,7 +686,7 @@ renderer.setAnimationLoop((t) => {
       avoid(a, b, 0.22 + s * (tree ? 0.18 : 0.79));
     }
   }
-  travel.move(p, priorX, priorZ);
+  travel.move(p, priorX, priorZ, depth);
   const cave = travel.current;
   if (speed) {
     const turn = Math.atan2(-dx, -dz) - hero.rotation.y;
@@ -980,7 +980,7 @@ renderer.setAnimationLoop((t) => {
     !!cave,
     compact,
   );
-  remnants.update(p, submerged || !!cave);
+  remnants.update(p, !!cave, submerged, seconds);
   caves.update(p, day, submerged, cave);
   sanctuary.update(p, day, submerged);
   const fallsDistance = bank.update(p, day, submerged);

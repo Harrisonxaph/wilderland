@@ -1,3 +1,4 @@
+import { place } from "./traces.ts";
 import * as T from "three";
 import { mergeGeometries } from "three/examples/jsm/utils/BufferGeometryUtils.js";
 import { coverBatch } from "./cover.ts";
@@ -142,6 +143,7 @@ export function shoals(scene: T.Scene, world: World, time: { value: number }) {
             z = 2 * (j + world.hash(j + 23, i));
           const y = world.floorAt(x, z);
           if (y > -0.19 || (!under && y < -2.35)) continue;
+          if (world.history.clear(x, z)) continue;
           const k = world.hash(i - 16, j + 3),
             rock = k < 0.28;
           const meadow = world.noise(x / 6, z / 6);
@@ -168,6 +170,14 @@ export function shoals(scene: T.Scene, world: World, time: { value: number }) {
             tint,
           ]);
           shadow(x, z, rock ? r * 1.46 : r * 0.84);
+        }
+      if (under)
+        for (const site of world.history.nearby(4 * cx, 4 * cz, 24)) {
+          if (!site.piers) continue;
+          for (const pier of site.piers) {
+            const q = place(site, pier.x, pier.z);
+            shadow(q.x, q.z, pier.r + 0.55);
+          }
         }
       vegetation.rebuild(plants);
       gravel.rebuild(rocks);

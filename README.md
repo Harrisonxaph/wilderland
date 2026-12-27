@@ -4,10 +4,10 @@ Open [the production game](https://wilderland-three.vercel.app/) in a WebGL 2 br
 
 ## Traces of the past
 
-Watch for stonework where the grass meets a slope. Some steps end in bare ground. A worn mark appears in more than one place. These discoveries are unmarked and have no interaction prompt or reward. They appear in existing worlds, with a little vegetation and loose stone cleared from the approaches.
+Watch for stonework where the grass meets a slope. Some traces can only be seen by diving. Some steps end in bare ground. A worn mark appears in more than one place. These discoveries are unmarked and have no interaction prompt or reward. They appear in existing worlds, with a little vegetation and loose stone cleared from the approaches.
 
 <details>
-<summary>Reveal six discoveries and the story in their markings</summary>
+<summary>Reveal eight discoveries and the story in their markings</summary>
 
 | Steps | Carving | Statue |
 | --- | --- | --- |
@@ -17,7 +17,13 @@ Watch for stonework where the grass meets a slope. Some steps end in bare ground
 | --- | --- | --- |
 | [![Hand mill and broken grain jar](review/GrindingStone.jpg)](review/GrindingStone.jpg) | [![Water marks cut into a shore stone](review/HighWater.jpg)](review/HighWater.jpg) | [![Dry stone watercourse on a hillside](review/DryChannel.jpg)](review/DryChannel.jpg) |
 
+| Drowned gateway | Flooded courtyard |
+| --- | --- |
+| [![A swimmer approaches a broken arch on the seabed](review/DrownedGate.jpg)](review/DrownedGate.jpg) | [![Carved rooftops and jars beneath the water](review/FloodCourt.jpg)](review/FloodCourt.jpg) |
+
 On the shore stone, someone cut five rows of ripples. Each row has one more tally than the last. The next line is straight. It cuts through the sun, and just above it two small figures carry jars uphill.
+
+Beneath the water, a paved lane runs between two halves of an arch. Both pillars bear that same line. In a flooded courtyard it runs above three rooftops. Two jars still stand on the ledge.
 
 The same sun sits over the mouth of a dry channel. Among the trees, a hooded figure still holds out an empty bowl.
 
@@ -112,7 +118,7 @@ The default world uses seed 732. Append ?seed=812 to the preview to start or res
 
 ## Architecture
 
-- traces.ts selects slopes, field edges and shorelines. Rendering and movement share the positions of steps, channel blocks and solid stonework. relics.ts builds and retires the stone meshes. The map continues to show the surrounding terrain.
+- traces.ts selects slopes, field edges and shorelines. drowned.ts samples the bed for flooded ruins. Rendering and movement share the positions of steps, channel blocks and solid stonework. relics.ts builds and retires the stone meshes. The map continues to show the surrounding terrain.
 - weather.ts derives fronts and the timing of thunder from the world seed and saved game time. atmosphere.ts renders the sky. ambience.ts handles procedural audio. wildlife.ts batches nearby flocks, insects and fish. landforms.ts shares seeded site definitions between terrain, water and decorative meshes.
 - world.ts defines biome profiles, seeded integer hashing, elevation, terrain interpolation, habitat suitability, resource IDs and real-time regeneration intervals. Five profiles control tree colour, density and scale, ground cover, mineral colour and habitat. Each herb type uses a distinct instanced model. Deposits share low-poly geometry. Natural distribution varies with elevation and local noise. Walking on flowering plants flattens them for five minutes. Tree and mineral timers are available for future interactions. There is no harvesting, crafting, construction, character progression or combat.
 - geology.ts chooses the rock formations and defines cave cross-sections. passage.ts tracks the active floor, side walls, camera and transition through a cave mouth. grottoes.ts builds and streams the rock, crystal and water meshes.
@@ -132,7 +138,7 @@ The default world uses seed 732. Append ?seed=812 to the preview to start or res
 
 Use Node 24, npm ci and npm run build. Vite emits dist for Vercel. Serve dist at port 3000 and run npm test with Chromium installed. CHROME overrides the Chromium binary path. The included GitHub Actions workflow runs the same tests, renders the graphics suite and uploads review screenshots. Import the directory as the repository root. No art editor or external asset downloads are required. The repository includes two generated textures. Run `npm run ground` and `npm run ripples` in Cloud to rebuild them. Tests compare both PNGs against the generators. The remaining textures and models are generated at runtime. Three.js uses the MIT licence.
 
-For an additional Linux WebKit check in Cloud, install the Python Playwright package and its WebKit browser with system dependencies, then run `python webkit_smoke.py` against the same production server. The script tests diving and orientation changes and saves three review captures. Run `python cave_smoke.py` against the same server to test entering, reloading and exiting each cave type. Run `python steps_smoke.py` to climb the stairs, reload partway up and descend. The recorded WebKit run used Playwright 1.62.0. GitHub Actions runs the Node and Chromium checks separately.
+For an additional Linux WebKit check in Cloud, install the Python Playwright package and its WebKit browser with system dependencies, then run `python webkit_smoke.py` against the same production server. The script tests diving and orientation changes and saves three review captures. Run `python cave_smoke.py` against the same server to test entering, reloading and exiting each cave type. Run `python biome_smoke.py` to travel from spawn through all five biomes in one session and `python drowned_smoke.py` to cross the gateway, reload and surface. Run `python steps_smoke.py` to climb the stairs, reload partway up and descend. The recorded WebKit run used Playwright 1.62.0. GitHub Actions runs the Node and Chromium checks separately.
 
 See VERIFICATION.md for results and open device checks.
 
@@ -140,7 +146,7 @@ See VERIFICATION.md for results and open device checks.
 
 [Art sources, licences and limitations](ART.md) · [Verification](VERIFICATION.md) · [Render samples](review/results.json)
 
-Run `npm run visuals` against the local production server to capture 45 real WebGL views. Use `npm run visuals -- --traces` for the six stonework views and [their measurements](review/traces.json). The harness selects known coordinates using local saves in isolated browser contexts. These are rendered gameplay images with no post-processing.
+Run `npm run visuals` against the local production server to capture 47 real WebGL views. Use `npm run visuals -- --traces` for the six [land and shoreline views](review/traces.json) or `npm run visuals -- --drowned` for the two [submerged sites](review/drowned.json). The harness selects known coordinates using local saves in isolated browser contexts. These are rendered gameplay images with no post-processing.
 
 | Full vegetation range | Compact vegetation range |
 | --- | --- |

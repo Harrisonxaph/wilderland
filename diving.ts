@@ -9,11 +9,11 @@ export function submersion(
   x: number,
   z: number,
   heading: number,
-  world: Pick<World, "floorAt">,
+  world: Pick<World, "floorAt"> & Partial<Pick<World["history"], "diveBed">>,
 ) {
   const bed = world.floorAt(x, z);
   if (bed >= -0.92) return 0;
-  let limit = -bed - 0.76;
+  let limit = -(world.diveBed?.(x, z, bed) ?? bed) - 0.76;
   // Allow for a prone swimmer’s head and kicking boots.
   for (const d of [-0.88, 0.8]) {
     limit = Math.min(
@@ -80,7 +80,13 @@ export function lagoon(
   const ceiling = new T.Mesh(
     new T.PlaneGeometry(90, 90).rotateX(Math.PI / 2),
     new T.ShaderMaterial({
-      uniforms: { time, light, ripples: { value: ripples }, sunDir: direction },
+      uniforms: {
+        time,
+        light,
+        ripples: { value: ripples },
+        sunDir: direction,
+        haze: { value: scene.fog!.color },
+      },
       vertexShader: `
     varying vec3 v;
     void main(){
@@ -89,7 +95,7 @@ export function lagoon(
     }`,
       fragmentShader: `
     varying vec3 v;
-    uniform sampler2D ripples; uniform vec3 sunDir;
+    uniform sampler2D ripples; uniform vec3 sunDir,haze;
     uniform float time,light;
     void main(){
       vec3 a=texture2D(ripples,v.xz*vec2(.115,.083)+time*vec2(.012,-.038)).rgb;
@@ -107,7 +113,7 @@ export function lagoon(
       colour+=vec3(.68,.89,.92)*pow(glow,18.)*(.46+a.g)*window;
       colour+=vec3(.08,.26,.25)*a.b*max(0.,angle);
       float range=smoothstep(3.,21.,distance(v,cameraPosition));
-      gl_FragColor=vec4(mix(colour,vec3(.009,.145,.186),range)*(.074+light*.926),1.);
+      gl_FragColor=vec4(mix(colour*(.074+light*.926),haze,range),1.);
       #include <colorspace_fragment>
     }`,
     }),
