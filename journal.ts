@@ -6,6 +6,7 @@ type Save = Point & {
   depth?: number;
   cave?: string;
   hour: number;
+  dayIndex?: number;
   seen: string[];
   pins: (Point & { name: string })[];
   changes: Changes;

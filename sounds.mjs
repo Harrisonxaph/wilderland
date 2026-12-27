@@ -14,7 +14,7 @@ try {
       URL.createObjectURL(new Blob([code], { type: "text/javascript" }))
     );
     const samples = [];
-    for (const [place, day, deep, water, river, falls] of [
+    for (const [place, day, deep, water, river, falls, rain, thunder] of [
       ["Meadows", 1, false, 0, 0, 100],
       ["Woodland", 1, false, 0, 0, 100],
       ["Marshlands", 0, false, 0.6, 0, 100],
@@ -22,10 +22,20 @@ try {
       ["Coastlands", 1, false, 1, 1, 3],
       ["Coastlands", 1, true, 1, 0, 100],
       ["Mountains", 1, false, 0, 0, 100],
+      ["Meadows", 1, false, 0, 0, 100, 1, 1],
     ]) {
       const ctx = new OfflineAudioContext(2, 44100 * 3, 44100);
       const sound = mod.soundField(ctx);
-      const mix = mod.mixFor(place, day, deep, water, river, falls);
+      const mix = mod.mixFor(
+        place,
+        day,
+        deep,
+        water,
+        river,
+        falls,
+        rain,
+        thunder,
+      );
       sound.update(mix, 0, false, false, false);
       const later = ctx.suspend(1.3).then(async () => {
         sound.update(mix, Math.PI, true, water > 0, place === "Mountains");

@@ -98,6 +98,11 @@ export function stream(
         float dunes=.83+.94*(fine.b-.56)+.37*(broad.b-.56);
         float mineral=mix(dunes,shale,weights.x);
         float relief=mix(turf,mineral,max(weights.x,weights.y));
+        if(weights.x>.62){
+          float cliff=1.-abs(normalize(cross(dFdx(landPoint),dFdy(landPoint))).y);
+          float seam=sin(5.*landPoint.y+.38*landPoint.x+4.*broad.g+1.6*fine.g);
+          relief*=1.+.21*seam*cliff;
+        }
         // Drifts soften stone edges except on patches of wind-scoured rock.
         float drift=smoothstep(.22,.58,broad.g+.44*(fine.b-.55));
         float snow=.81+.45*(fine.b-.55)+.34*(broad.b-.55);
@@ -135,7 +140,7 @@ export function stream(
           "#include <fog_fragment>",
           `
         float haze=1.-exp(-fogDensity*fogDensity*vFogDepth*vFogDepth);
-        haze*=1.-.32*smoothstep(12.,40.,landPoint.y);
+        haze*=1.-.32*smoothstep(12.,40.,landPoint.y)*(1.-smoothstep(.01,.026,fogDensity));
         gl_FragColor.rgb=mix(gl_FragColor.rgb,fogColor,haze);
       `,
         );
@@ -188,8 +193,10 @@ export function stream(
             h = heights[id];
           p.setY(i, h);
           const section = world.rivers.section(u, v);
-          const level = section ? world.rivers.level(u, v) : 0;
-          if (section && Math.abs(u - section.x) < section.width + 3)
+          const level = world.level(u, v);
+          const hot = world.land.thermal(u, v) && level > 0;
+          if (hot) flow.set([level, 0, 0, -1], 4 * i);
+          if (!hot && section && Math.abs(u - section.x) < section.width + 3)
             flow.set(
               [
                 level,
@@ -234,6 +241,15 @@ export function stream(
           coat(biomes.Mountains.land, stone);
           coat(0xfaf8f1, snow);
           coat(0x706957, bank * 0.89);
+          const wall = world.land.cliff(u, v);
+          if (wall) coat(jitter > 0.47 ? 0x9e7052 : 0xb09272, wall * 0.86);
+          if (hot)
+            coat(
+              h < level ? 0x24adad : jitter > 0.55 ? 0xf9dfaa : 0xce8744,
+              0.92,
+            );
+          if (world.land.shelf(u, v) && Math.abs(h) < 0.65)
+            coat(0x667370, 0.84);
           cover[i * 4] = Math.round(255 * Math.max(bank, stone));
           cover[i * 4 + 1] = Math.round(255 * beach * (1 - marsh));
           cover[i * 4 + 2] = Math.round(255 * snow);

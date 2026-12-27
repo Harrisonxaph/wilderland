@@ -2,11 +2,34 @@
 
 Open [the production game](https://wilderland-three.vercel.app/) in a WebGL 2 browser. Move with the left stick or WASD, drag the view to orbit and press ↑ or Space to jump. Enter deep water to swim automatically and walk ashore to leave it. Tap **Pause** to see frame rates or switch on **Show FPS while playing**. Landscape gives the widest view.
 
+## Weather and wildlife
+
+One full day lasts about six minutes of active play at normal speed. The lowlands can fill with morning fog. The first day brings a passing thunderstorm around midday, followed by a lighter evening shower. Some later days are calmer. Head above the trees after dark to see auroras and occasional shooting stars. Day, hour and location determine the local weather. Reloading a save keeps that timeline.
+
+The game follows the system **Reduce Motion** preference to disable the lightning bolt and its flash. On iPhone or iPad, use **Settings → Accessibility → Motion → Reduce Motion**. Rain and thunder continue. The **Nature sounds** switch in Pause controls all environmental sound.
+
+Watch for flocks over the coast and hills, butterflies over grassland, dragonflies over the marsh and schooling fish when diving. The rock pools are shallow enough to wade through. Elsewhere, look for a winding gorge, a flooded sinkhole and terraced mineral springs. Stay near the steam for a little while. These are unmarked sights. There are no combat encounters, weather penalties or gathering requirements.
+
+<details>
+<summary>Show environmental discoveries and weather in real gameplay</summary>
+
+| Morning fog | Thunderstorm |
+| --- | --- |
+| ![Butterflies in morning fog](review/MorningFog.jpg) | ![Forked lightning over the inlet](review/Lightning.jpg) |
+| **Geyser** | **Northern lights** |
+| ![Steam and spray above the springs](review/Geyser.jpg) | ![Aurora from the summit](review/Aurora.jpg) |
+| **Coastal rock pools** | **Ravine** |
+| ![Pools on the rock shelf](review/RockPools.jpg) | ![Layered canyon walls](review/Ravine.jpg) |
+
+More views include [the sinkhole](review/Sinkhole.jpg), [the coast](review/Gulls.jpg), [a shower](review/Rain.jpg) and [the seabed](review/Underwater.jpg).
+
+</details>
+
 ## Following the water
 
 The first tap or keypress enables environmental audio. Switch **Nature sounds** off or on under **Pause**. The browser remembers the setting. The mix changes with the landscape and time of day. Listen for falling water, follow the current upstream and drag upwards to look higher. Two special places are deliberately unmarked. Revisit at different hours to see how they change.
 
-The rivers are shallow enough to wade. The deeper sea-level water still supports diving. Existing saves keep their seed, position, exploration history and waypoints. The new river beds and woodland clearing reshape local terrain and can move a bank, replace a patch of plants or leave a former land position in water.
+The rivers are shallow enough to wade. The deeper sea-level water still supports diving. Existing saves keep their seed, position, exploration history and waypoints. The new landmarks, river beds and woodland clearing reshape local terrain and can move a bank, replace a patch of plants or leave a former land position in water.
 
 <details>
 <summary>Show the two hidden places in gameplay screenshots</summary>
@@ -62,12 +85,13 @@ For a longer check, play through two day cycles in the foreground. Include all f
 
 ## Exploration
 
-Tap the biome name beneath the mountain emblem or press M. Drag the map, use + and − to zoom and Locate to return to the gold player dot. Tap a location, enter a label and press Mark. Select a saved name to recenter or delete it. Dark areas are undiscovered. The map shows a four-metre sample of each explored cell. At closer zoom, dots show suitable wildlife habitat at the cell centre. Tap a point to check its biome, typical resources and local habitat. Wildlife simulation is outside this build.
+Tap the biome name beneath the mountain emblem or press M. Drag the map, use + and − to zoom and Locate to return to the gold player dot. Tap a location, enter a label and press Mark. Select a saved name to recenter or delete it. Dark areas are undiscovered. The map shows a four-metre sample of each explored cell. At closer zoom, dots show suitable wildlife habitat at the cell centre. Tap a point to check its biome, typical resources and local habitat. The dots describe suitable habitat. Ambient animals follow local paths and the map does not track individuals.
 
 The default world uses seed 732. Append ?seed=812 to the preview to start or resume a separate world, and ?seed=732 to return. The bare URL loads the last active seed. Use signed 32-bit integers. Sessions save locally every three seconds, on hiding or leaving the page and on map edits. The same browser profile and origin are required. Clearing site data, private browsing or browser storage eviction may remove progress. Avoid simultaneous tabs in the same world. There is no account or cloud save service.
 
 ## Architecture
 
+- weather.ts derives fronts and the timing of thunder from the world seed and saved game time. atmosphere.ts renders the sky. ambience.ts handles procedural audio. wildlife.ts batches nearby flocks, insects and fish. landforms.ts shares seeded site definitions between terrain, water and decorative meshes.
 - world.ts defines biome profiles, seeded integer hashing, elevation, terrain interpolation, habitat suitability, resource IDs and real-time regeneration intervals. Five profiles control tree colour, density and scale, ground cover, mineral colour and habitat. Each herb type uses a distinct instanced model. Deposits share low-poly geometry. Natural distribution varies with elevation and local noise. Walking on flowering plants flattens them for five minutes. Tree and mineral timers are available for future interactions. There is no harvesting, crafting, construction, character progression or combat.
 - geology.ts chooses the rock formations and defines cave cross-sections. passage.ts tracks the active floor, side walls, camera and transition through a cave mouth. grottoes.ts builds and streams the rock, crystal and water meshes.
 - rivers.ts generates meandering stepped channels from the seed. The map, riverbed, surface, vegetation and footsteps sample the same terrain. banks.ts batches driftwood and stone shelves and manages nearby falls. landmarks.ts shares the geometry for a family of flowering trees.
@@ -94,7 +118,7 @@ See VERIFICATION.md for results and open device checks.
 
 [Art sources, licences and limitations](ART.md) · [Verification](VERIFICATION.md) · [Render samples](review/results.json)
 
-Run npm run visuals against the local production server to capture thirty real WebGL views. The harness selects known coordinates using local saves in isolated browser contexts. These are rendered gameplay images with no post-processing.
+Run npm run visuals against the local production server to capture 39 real WebGL views. The harness selects known coordinates using local saves in isolated browser contexts. These are rendered gameplay images with no post-processing.
 
 | Full vegetation range | Compact vegetation range |
 | --- | --- |

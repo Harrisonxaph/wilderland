@@ -12,11 +12,24 @@ const passages = [
   ["Coastlands", 102, -112, 11, "SeaMouth", Math.PI, 0, null, 273],
   ["Coastlands", -110, 91, 11, "SeaArch", 0, 0, null, 252],
 ];
+const environments = [
+  // The final field pins a weather state only for isolated inspection pages.
+  ["Mountains", 74, 91, 11, "Geyser", -0.34, 0, null, 243, "geyser"],
+  ["Mountains", 122, 36, 11, "Sinkhole", Math.PI, 0, null, 466, "clear"],
+  ["Mountains", -10, 136, 12, "Ravine", 0.75, 0, null, 401, "clear"],
+  ["Coastlands", -84, 110, 11, "RockPools", 0, 0, null, null, "clear"],
+  ["Coastlands", 19, -4, 12, "Lightning", 0, 0, null, 220, "storm"],
+  ["Mountains", -104, 2, 23, "Aurora", 0, 0, null, 212, "aurora"],
+  ["Meadows", 0, 0, 7, "MorningFog", 0, 0, null, null, "fog"],
+  ["Coastlands", 19, -4, 11, "Rain", 0, 0, null, 258, "rain"],
+  ["Coastlands", -110, 74, 11, "Gulls", Math.PI, 0, null, 258, "clear"],
+];
 const shots = [
   ["Meadows", -8, 6, 9, "Buttercups", -0.57],
   ["Meadows", -8, 6, 9, "Compact", -0.57],
   ["Meadows", 20, 41, 11, "Sunbow", 3.08],
   ["Woodland", -75, 70, 18.3, "Glimmerwood", -0.13],
+  ...environments,
   ...passages,
   ["Marshlands", -4, -44, 11, "NorthFalls", 0.58],
   ["Coastlands", 26, 28, 10, "SouthFalls", Math.PI],
@@ -54,6 +67,7 @@ try {
     depth = 0,
     room,
     drag,
+    weather = "clear",
   ] of shots) {
     const page = await browser.newPage({
       viewport:
@@ -90,7 +104,12 @@ try {
     const preset =
       name === "Buttercups" ? "full" : name === "Compact" ? "compact" : "";
     await page.goto(
-      "http://127.0.0.1:3000/?inspect&hour=" + hour + "&cover=" + preset,
+      "http://127.0.0.1:3000/?inspect&hour=" +
+        hour +
+        "&cover=" +
+        preset +
+        "&weather=" +
+        weather,
     );
     await page.waitForFunction(() => window.wilderland?.frames >= 3, null, {
       timeout: 90000,
@@ -110,7 +129,11 @@ try {
       await page.mouse.down();
       await page.mouse.move(700, drag);
       await page.mouse.up();
-      await page.waitForFunction(() => window.wilderland.pitch < 0);
+      await page.waitForFunction(
+        (y) =>
+          y > 300 ? window.wilderland.pitch > 0.3 : window.wilderland.pitch < 0,
+        drag,
+      );
     }
     if (name === "SurfaceLight") {
       await page.mouse.move(691, 373);
@@ -175,6 +198,23 @@ try {
       }
     }
     const state = await page.evaluate(() => window.wilderland);
+    const animals = state.animals;
+    if (name === "Lightning")
+      assert(state.weather.flash === 1 && state.drops > 0 && !animals.birds);
+    if (name === "Rain")
+      assert(
+        state.weather.rain > 0.7 && state.drops > 0 && !state.weather.flash,
+      );
+    if (name === "Aurora")
+      assert(state.day === 0 && state.weather.aurora === 1);
+    if (name === "MorningFog")
+      assert(state.weather.mist === 1 && animals.butterflies > 0);
+    if (name === "Geyser") assert(state.jet === 1 && state.visibleWater);
+    if (name === "Gulls") assert(animals.birds > 0);
+    if (name === "Underwater") assert(animals.fish > 0 && !animals.birds);
+    if (name === "Marshlands") assert(animals.dragonflies > 0);
+    if (name === "RockPools" || name === "Sinkhole") assert(state.visibleWater);
+    if (state.cave) assert(Object.values(animals).every((n) => n === 0));
     if (preset) {
       assert.equal(state.coverRadius, preset === "full" ? 16 : 11);
       assert(state.blooms.Meadows > 0);
@@ -302,6 +342,10 @@ try {
       rings: state.rings,
       falls: state.falls,
       riverLevel: state.surface,
+      weather: state.weather,
+      drops: state.drops,
+      jet: state.jet,
+      animals,
       cave: state.cave,
       enclosed: state.enclosed,
       driftwood: state.logs,

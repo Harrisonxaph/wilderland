@@ -1416,3 +1416,125 @@ import { grottoes } from "./grottoes.ts";
     counts,
   );
 }
+
+// Environmental regression checks use real game time unless testing a
+// specific rendering budget. Do not rely on clock overrides for storm timing.
+{
+  const { weatherAt, weatherFX } = await import("./weather.ts");
+  const { wildlife } = await import("./wildlife.ts");
+  const { springs } = await import("./landforms.ts");
+  const { mixFor } = await import("./ambience.ts");
+  const eye = new T.Vector3();
+  const seeds = [0, 1, -505, 31, 42, 354, 732, 9031];
+  for (const seed of seeds) {
+    const world = generate(seed),
+      { pit, vent, coast, rift, axis, pools } = world.land;
+    assert.deepEqual(generate(seed).land.pools, pools);
+    for (const pool of pools) {
+      const h = world.floorAt(pool.x, pool.z);
+      const surface = world.surfaceAt(pool.x, pool.z);
+      assert(
+        Math.abs(surface - pool.level) < 0.001 &&
+          surface - h > 0.46 &&
+          surface - h < 0.8,
+      );
+    }
+    for (let i = -22; i <= 22; i += 2)
+      for (let j = -22; j <= 22; j += 2) {
+        const x = vent.x + i,
+          z = vent.z + j,
+          level = world.land.hotLevel(x, z);
+        if (level > 0 && world.height(x, z) < level)
+          assert(pools.some((p) => Math.hypot(p.x - x, p.z - z) <= p.r + 0.25));
+      }
+    assert(world.floorAt(pit.x, pit.z) < -2.8);
+    assert(world.floorAt(pit.x, pit.z + 11) > world.floorAt(pit.x, pit.z + 8));
+    assert(
+      world.floorAt(coast.x + 3, coast.z + 1) < -0.3 &&
+        world.floorAt(coast.x, coast.z + 5) > 0,
+    );
+    const mid = axis(rift.x);
+    assert(world.floorAt(rift.x, mid) + 5 < world.floorAt(rift.x, mid + 9));
+    const at = (hour, high = 0) => weatherAt(world, hour, -27, 34, high, false);
+    assert(at(6).mist > at(6, 42).mist);
+    for (const k of ["rain", "mist", "cloud", "aurora", "thunder", "flash"])
+      assert(Math.abs(at(24 - 1e-6)[k] - at(24)[k]) < 0.001);
+    let rain = 0,
+      flash = 0,
+      delayed = false;
+    for (let i = 8 * 300; i <= 18 * 300; i++) {
+      const front = at(i / 300);
+      rain = Math.max(front.rain, rain);
+      if (front.flash > 0.25) {
+        flash++;
+        assert.equal(front.thunder, 0);
+        const quiet = weatherAt(world, i / 300, -27, 34, 0, true);
+        assert.equal(quiet.flash, 0);
+        assert.equal(quiet.rain, front.rain);
+        if (at(i / 300 + 0.1).thunder > 0.1) delayed = true;
+      }
+    }
+    assert(rain === 1 && flash > 0 && delayed);
+    assert(at(23).aurora > 0);
+  }
+  const fx = weatherFX(w),
+    storm = weatherAt(w, 12, 0, 0, 0, false, "storm");
+  assert.equal(fx.update(storm, eye, false, false), 2000);
+  assert(fx.group.children.every((c) => c.visible));
+  assert.equal(fx.update(storm, eye, false, true), 1000);
+  assert.equal(fx.update(storm, eye, true, true), 0);
+  assert(fx.group.children.every((c) => !c.visible));
+  const underwater = mixFor("Coastlands", 1, true, 1, 0, 100, 1, 1);
+  assert.equal(underwater.thunder + underwater.rain, 0);
+  const vent = w.land.vent,
+    geyser = springs(w, new T.Texture());
+  eye.set(vent.x, vent.level, vent.z);
+  assert.equal(geyser.update(eye, 1, 4, false, false), 1);
+  assert.equal(geyser.update(eye, 1, 25, false, true), 1);
+  assert.equal(geyser.update(eye, 1, 14, false, false), 0);
+  assert.equal(geyser.update(eye, 1, 4, true, false), 0);
+  assert.equal(geyser.update(eye.set(0, 0, 0), 1, 4, false, false), 0);
+  const fauna = wildlife(w);
+  const animals = (
+    x,
+    z,
+    compact = true,
+    deep = false,
+    cave = false,
+    rain = 0,
+    t = 104,
+  ) => fauna.update(eye.set(x, 0, z), t, 1, rain, deep, cave, compact);
+  assert(animals(0, 0).butterflies > 0 && animals(4, -43).dragonflies > 0);
+  assert(animals(21, -23, true, true).fish > 0);
+  assert.equal(animals(21, -23, true, true).birds, 0);
+  assert.equal(animals(0, 0, false, false, false, 1).birds, 0);
+  assert(Object.values(animals(0, 0, true, false, true)).every((n) => !n));
+  const geo = fauna.group.children[0].geometry;
+  const frame = (t) => {
+    animals(21, -23, false, true, false, 0, t);
+    return geo.attributes.position.array.slice(0, geo.drawRange.count * 3);
+  };
+  const still = frame(5);
+  assert.notDeepEqual(still, frame(5.5));
+  animals(-1039, 2700);
+  assert.deepEqual(still, frame(5));
+  for (let i = -12; i <= 12; i++)
+    for (let j = -12; j <= 12; j++)
+      for (const compact of [false, true]) {
+        const { birds, fish, dragonflies, butterflies } = animals(
+          i * 9,
+          j * 9,
+          compact,
+        );
+        const k = compact ? 1 : 2;
+        assert(
+          birds <= 8 * k &&
+            fish <= 12 * k &&
+            dragonflies + butterflies <= 8 * k,
+        );
+        assert(geo.drawRange.count <= geo.attributes.position.count);
+      }
+  console.log(
+    "Landforms and natural storm cycles on eight seeds, shelter, wildlife motion and 1,250 budget samples passed",
+  );
+}

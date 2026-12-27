@@ -1,3 +1,4 @@
+import { landforms } from "./landforms.ts";
 import { geology } from "./geology.ts";
 import { watershed } from "./rivers.ts";
 export const size = 48;
@@ -137,6 +138,7 @@ export function generate(seed: number) {
     );
   }
   const rivers = watershed(raw, hash, noise);
+  const land = landforms(hash, noise);
   const formations = geology(rivers, hash);
   const grove = {
     x: -72 + Math.round(8 * (hash(241, 89) - 0.5)),
@@ -144,7 +146,7 @@ export function generate(seed: number) {
   };
   // Shelter a small sea-level spring inside a ring of woodland.
   function height(x: number, z: number) {
-    const h = formations.sculpt(x, z, rivers.height(x, z));
+    const h = land.sculpt(x, z, formations.sculpt(x, z, rivers.height(x, z)));
     const dx = x - grove.x,
       dz = z - grove.z - 6;
     if (Math.abs(dx) >= 24 || Math.abs(dz) >= 24) return h;
@@ -158,8 +160,10 @@ export function generate(seed: number) {
       Math.max(r - 8, 0) * 0.24;
     return pool + (h - pool) * edge * edge * (3 - 2 * edge);
   }
+  const level = (x: number, z: number) =>
+    land.hotLevel(x, z) || rivers.level(x, z);
   function surfaceAt(x: number, z: number) {
-    return floorAt(x, z, rivers.level);
+    return floorAt(x, z, level);
   }
   function zone(x: number, z: number, y = height(x, z)): Zone {
     if (
@@ -167,6 +171,8 @@ export function generate(seed: number) {
       Math.hypot(x - grove.x, z - grove.z - 6) < 19
     )
       return "Woodland";
+    if (land.shelf(x, z) && Math.hypot(x - land.coast.x, z - land.coast.z) < 13)
+      return "Coastlands";
     if (y > 16) return "Mountains";
     if (y < 2)
       return y > -0.55 && noise(x / 60 + 9, z / 60) > 0.5
@@ -216,6 +222,7 @@ export function generate(seed: number) {
       if (
         y < 0.08 ||
         formations.clear(x, z) ||
+        land.clear(x, z) ||
         Math.hypot(x - grove.x, z - grove.z - 6) < 15.4 ||
         // Leave an opening on the downslope side of the great pool.
         (Math.abs(x - rivers.greatFalls.pool.x) < 4 &&
@@ -276,6 +283,8 @@ export function generate(seed: number) {
     surfaceAt,
     rivers,
     formations,
+    land,
+    level,
     grove,
     populate,
     habitat,

@@ -1,3 +1,6 @@
+import { weatherAt, weatherFX } from "./weather.ts";
+import { springs } from "./landforms.ts";
+import { wildlife } from "./wildlife.ts";
 import { passages } from "./passage.ts";
 import { grottoes } from "./grottoes.ts";
 import { ambience } from "./ambience.ts";
@@ -64,12 +67,26 @@ sun.shadow.normalBias = 0.045;
 sun.shadow.bias = -0.0003;
 const fog = (scene.fog = new T.FogExp2(0xffedcd, 0.009));
 const clouds = paint("cloud");
+const params = new URLSearchParams(location.search),
+  log = journal(params),
+  world = generate(log.data.seed);
+let dayIndex = Number.isSafeInteger(log.data.dayIndex) ? log.data.dayIndex! : 0;
+const weather = weatherFX(world),
+  fauna = wildlife(world);
+scene.add(weather.group, fauna.group);
+const reduce = matchMedia("(prefers-reduced-motion: reduce)");
+const fixture = params.has("inspect") ? (params.get("weather") ?? "") : "";
+const stormHaze = new T.Color(),
+  stormSky = new T.Color();
 const sky = new T.Mesh(
   new T.SphereGeometry(460, 48, 32),
   new T.ShaderMaterial({
     side: T.BackSide,
     uniforms: {
+      weather: weather.state,
       h: { value: fog.color },
+      strikeDir: weather.strikeDir,
+      aurora: { value: 0 },
       zen: { value: new T.Color() },
       dir: { value: sun.position.clone() },
       night: { value: 0 },
@@ -86,9 +103,6 @@ const air = airborne();
 scene.add(air.points);
 scene.add(sky);
 const grain = paint("wool");
-const params = new URLSearchParams(location.search),
-  log = journal(params),
-  world = generate(log.data.seed);
 recover(log.data.changes);
 const loader = new T.TextureLoader();
 const [groundMap, ripples] = await Promise.all([
@@ -100,6 +114,8 @@ const [groundMap, ripples] = await Promise.all([
     .catch(() => clouds),
 ]);
 ripples.wrapS = ripples.wrapT = T.RepeatWrapping;
+const vents = springs(world, groundMap);
+scene.add(vents.group);
 const depths = lagoon(scene, world, ripples, sky.material.uniforms.dir);
 const wake = wakeTrail();
 const bank = banks(world, grain, ripples, fog.color);
@@ -151,6 +167,7 @@ const water = new T.Mesh(
     uniforms: {
       time: { value: 0 },
       light: { value: 1 },
+      weather: weather.state,
       h: { value: fog.color },
       sunDir: sky.material.uniforms.dir,
       moonDir: sky.material.uniforms.moon,
@@ -825,15 +842,20 @@ renderer.setAnimationLoop((t) => {
         ? surface
         : travel.cameraWater(camera.position.x, camera.position.z)) + 0.23,
     );
-    for (let i = 1; i < 8; i++) {
-      const k = i / 8;
+    // A cliff rim can hide the entire body even if the ray to the head
+    // clears the terrain. Protect the lower torso on the new steep walls.
+    const wall = !cave && world.land.cliff(p.x, p.z) > 0.1;
+    const targetY = p.y + (wall ? 0.38 : 1.6);
+    const steps = wall ? 16 : 8;
+    for (let i = 1; i < steps; i++) {
+      const k = i / steps;
       const h = floorAt(
         p.x + (camera.position.x - p.x) * k,
         p.z + (camera.position.z - p.z) * k,
       );
       camera.position.y = max(
         camera.position.y,
-        p.y + 1.6 + (h + 0.23 - p.y - 1.6) / k,
+        targetY + (h + (wall ? 0.32 : 0.23) - targetY) / k,
       );
     }
     camera.lookAt(p.x, p.y + 1.6, p.z);
@@ -848,7 +870,15 @@ renderer.setAnimationLoop((t) => {
       }
     });
   log.discover(p.x, p.z);
-  Object.assign(log.data, { x: p.x, z: p.z, hour, yaw, depth, cave: cave?.id });
+  Object.assign(log.data, {
+    x: p.x,
+    z: p.z,
+    hour,
+    dayIndex,
+    yaw,
+    depth,
+    cave: cave?.id,
+  });
   let restored = false;
   if (t - saved > 3000) {
     saved = t;
@@ -860,7 +890,29 @@ renderer.setAnimationLoop((t) => {
     log.save();
   }
   sky.position.copy(camera.position);
-  hour = (hour + dt / 15) % 24;
+  hour += dt / 15;
+  if (hour >= 24) {
+    hour %= 24;
+    dayIndex++;
+  }
+  const front = weatherAt(
+    world,
+    dayIndex * 24 + hour,
+    p.x,
+    p.z,
+    p.y,
+    reduce.matches,
+    fixture,
+  );
+  const compact = detailRange < 32;
+  const drops = weather.update(
+    front,
+    camera.position,
+    !!cave || submerged,
+    compact,
+  );
+  sky.material.uniforms.aurora.value = front.aurora;
+  const flash = cave || submerged ? 0 : front.flash;
   const a = ((hour - 6) * PI) / 12,
     day = clamp(0.38 + sin(a) * 2.4, 0, 1);
   const altitude = T.MathUtils.smoothstep(p.y, 12, 39);
@@ -900,6 +952,32 @@ renderer.setAnimationLoop((t) => {
   ambient.color.set(0x9abbec).lerp(daySky, day);
   ambient.groundColor.set(0x6e6386).lerp(bounce, day);
   sky.material.uniforms.zen.value.set(0x071029).lerp(blue, day);
+  sun.intensity *= 1 - 0.8 * front.cloud;
+  ambient.intensity =
+    ambient.intensity * (1 - 0.23 * front.rain) + flash * 0.72;
+  stormHaze
+    .set(0xa6bbc7)
+    .multiplyScalar(0.12 + day * 0.88 - 0.43 * day * front.rain + flash * 0.33);
+  fog.color.lerp(stormHaze, front.cloud);
+  fog.density += front.mist * 0.032 + front.rain * 0.007;
+  stormSky.set(0x485c7b).multiplyScalar(0.09 + 0.91 * day);
+  sky.material.uniforms.zen.value.lerp(stormSky, front.cloud);
+  const jet = vents.update(
+    p,
+    day,
+    fixture === "geyser" ? 4 : front.seconds,
+    !!cave || submerged,
+    compact,
+  );
+  const animals = fauna.update(
+    p,
+    front.seconds,
+    day,
+    front.rain,
+    submerged,
+    !!cave,
+    compact,
+  );
   caves.update(p, day, submerged, cave);
   sanctuary.update(p, day, submerged);
   const fallsDistance = bank.update(p, day, submerged);
@@ -914,6 +992,8 @@ renderer.setAnimationLoop((t) => {
     speed > 0 && !jump,
     atSurface,
     cave?.kind,
+    front.rain,
+    front.thunder,
   );
   depths.update(p, submerged, seconds, day);
   terrain.submerged.value = submerged ? 1 : 0;
@@ -923,6 +1003,7 @@ renderer.setAnimationLoop((t) => {
     horizon.mesh.visible =
     terrestrial.visible =
       !submerged;
+  if (front.rain > 0.18) air.points.visible = false;
   scene.background = submerged ? fog.color : null;
   if (submerged) {
     const absorption = Math.exp(-0.072 * depth);
@@ -947,7 +1028,8 @@ renderer.setAnimationLoop((t) => {
     fog.density = Math.max(fog.density, 0.022 * shelter);
   }
   water.material.uniforms.time.value = t * 0.001;
-  water.material.uniforms.light.value = day;
+  water.material.uniforms.light.value =
+    day * (1 - 0.46 * front.rain) + flash * 0.21;
   if (lastYaw !== yaw) {
     lastYaw = yaw;
     marks.forEach((m, i) => {
@@ -966,7 +1048,6 @@ renderer.setAnimationLoop((t) => {
       .join(":");
   }
   renderer.shadowMap.autoUpdate = false;
-  const compact = detailRange < 32;
   // Stagger the offscreen pass with shadow updates.
   camera.updateMatrixWorld();
   groundView.setFromProjectionMatrix(
@@ -1017,6 +1098,9 @@ renderer.setAnimationLoop((t) => {
       camera,
       [
         water,
+        weather.group,
+        vents.group,
+        fauna.group,
         bank.group,
         hero,
         air.points,
@@ -1071,6 +1155,11 @@ renderer.setAnimationLoop((t) => {
         groundMap.image.width === 256,
       reflection: mirror.stats(),
       reflectNow,
+      weather: front,
+      drops,
+      jet,
+      animals,
+      dayIndex,
       visibleWater,
       waterTriangles: visibleWater ? shore.geometry.drawRange.count / 3 : 0,
       wetTriangles: shore.total,

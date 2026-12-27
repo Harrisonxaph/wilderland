@@ -81,7 +81,7 @@ export function shoreline() {
             }
           if (used > start)
             patches.push({
-              water: bounds.expandByScalar(0.03),
+              water: bounds.expandByScalar(0.45),
               faces: faces.subarray(start, used),
               visible: false,
             });
@@ -139,13 +139,26 @@ export function shoreline() {
 
 export const shoreVertex = `
 attribute vec4 flow;
+uniform float time;uniform vec3 swimmer;
 varying vec3 v;
 varying float depth;
-varying vec3 channel;
+varying vec3 channel, swellData;
+uniform vec4 weather;
 void main(){
  v=vec3(position.x,flow.x,position.z);
  channel=flow.yzw;
  depth=flow.x-position.y;
+ // Two crossing trains. Keep the swimming surface stable by the player and
+ // attenuate at the far mesh seam, in the shallows and around elevated pools.
+ float range=length(v.xz-swimmer.xz);
+ float ocean=(1.-smoothstep(.0,.1,flow.x))*smoothstep(.68,3.,depth)*smoothstep(1.3,5.,range)*(1.-smoothstep(125.,143.,range));
+ vec2 a=vec2(.124,.393),b=vec2(-.52,.245);
+ vec2 phase=vec2(dot(a,v.xz),dot(b,v.xz))-time*vec2(1.83,2.2);
+ vec2 amp=vec2(.16,.085)*ocean*(1.+.66*weather.z);
+ vec2 slope=amp*cos(phase);
+ float rise=dot(amp,sin(phase));
+ v.y+=rise;
+ swellData=vec3(-a*slope.x-b*slope.y,smoothstep(.15,.295,rise));
  gl_Position=projectionMatrix*viewMatrix*vec4(v,1.);
 }`;
 
@@ -178,7 +191,8 @@ export function wakeTrail() {
 export const shoreFragment = `
 varying vec3 v;
 varying float depth;
-varying vec3 channel;
+varying vec3 channel, swellData;
+uniform vec4 weather;
 uniform float time,light,confidence;
 uniform vec3 h,sunDir,moonDir,swimmer;
 uniform sampler2D ripples,lake;
@@ -199,7 +213,18 @@ void main(){
  vec3 chop=texture2D(ripples,wind*uvWater*.267+time*vec2(-.025,.049)).rgb;
  vec2 slope=(swell.rg-.5)*vec2(.19,.27)+(chop.rg-.5)*wind*.124;
  float shallows=1.-smoothstep(.0,1.56,depth);
- float froth=0.;
+ slope=slope*(1.+.52*weather.z)+swellData.xy;
+ float froth=swellData.z*smoothstep(.4,.8,chop.b+.28*swell.g);
+ // Short lived raindrop rings, shaded only in the foreground.
+ if(weather.z>.02&&distanceToEye<22.){
+   vec2 cell=q*1.67;
+   float id=fract(52.982*fract(dot(floor(cell),vec2(.06711,.005837))));
+   float t=fract(time*1.76+id*17.);
+   vec2 d=fract(cell)-.5;
+   float wave=length(d)-.44*t;
+   float spray=(1.-smoothstep(.015,.095,abs(wave)))*(1.-t)*weather.z*(1.-smoothstep(12.,22.,distanceToEye));
+   froth+=spray*.65;slope+=d*spray*.58;
+ }
  vec2 local=q-swimmer.xz;
  float closeBody=1.-smoothstep(.25,1.32,dot(local,local));
  if(dot(local,local)<49.){
@@ -230,7 +255,7 @@ void main(){
  vec3 col=mix(body*daylight*(.89+.24*swell.g),mix(h*.74,reflected,edge),visibility);
  col+=mix(vec3(.38,.49,.79),vec3(2.,1.53,.81),light)*flash;
  // Break advancing shoreline foam into cells instead of a continuous stripe.
- float band=depth+.23*slope.y+.095*(swell.r-.5)+.045*sin(time*1.73+swell.g*2.7);
+ float band=depth+.076*sin(dot(q,vec2(.24,.45))-time*1.95)*(1.-stream)+.23*slope.y+.095*(swell.r-.5)+.045*sin(time*1.73+swell.g*2.7);
  float lace=(1.-smoothstep(.012,.091,abs(band-.072)))*(.17+.85*chop.b+.36*swell.b);
  lace+=.56*(1.-smoothstep(.0,.095,abs(band-.21)))*chop.b*swell.g;
  lace+=froth+smoothstep(.118,.18,slope.y)*chop.b*.63;
@@ -253,11 +278,13 @@ void main(){
    col+=vec3(.006,.21,.23)*glow*(.66+.6*chop.b)*(1.-.6*light);
  }
  col=mix(col,vec3(.81,.94,.87)*daylight,clamp(lace,0.,.94));
- float haze=smoothstep(35.,160.,distanceToEye);
+ col+=vec3(.008,.44,.47)*min(lace,1.)*(1.-smoothstep(.04,.45,light))*(1.-stream);
+ if(channel.z<-.1)col=mix(col,vec3(.016,.65,.56)*(.18+.82*light)*(.72+.42*swell.g),.67);
+ float haze=max(smoothstep(35.,160.,distanceToEye),weather.y*smoothstep(5.,46.,distanceToEye)+weather.z*.65*smoothstep(15.,87.,distanceToEye));
  float path=max(0.,depth)/max(.29,eye.y);
  float clear=exp(-.51*path)*(1.-.92*fres);
  clear=max(clear,closeBody*swimmer.y*.59);
- float alpha=1.-.83*clear*(1.-haze)*(1.-clamp(lace+flash,0.,1.));
+ float alpha=1.-(channel.z<-.1?.38:.83)*clear*(1.-haze)*(1.-clamp(lace+flash,0.,1.));
  gl_FragColor=vec4(mix(col,h,haze),mix(alpha,1.,rapids*.68));
  #include <colorspace_fragment>
 }`;

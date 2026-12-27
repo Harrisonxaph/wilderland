@@ -8,12 +8,16 @@ export function mixFor(
   nearWater: number,
   river: number,
   falls: number,
+  rain = 0,
+  thunder = 0,
 ) {
   const woods = region === "Woodland",
     marsh = region === "Marshlands",
     coast = region === "Coastlands";
   const surface = deep ? 0 : 1;
   return {
+    rain: surface * rain * 0.2,
+    thunder: surface * thunder * 0.58,
     wind: deep ? 0.09 : region === "Mountains" ? 0.36 : 0.17,
     leaves: surface * (woods ? 0.088 : marsh ? 0.035 : 0.017),
     surf: surface * nearWater * (coast ? 0.28 : 0.12) * (1 - river),
@@ -23,6 +27,7 @@ export function mixFor(
     birds:
       surface *
       day *
+      (1 - rain) *
       (woods
         ? 1
         : marsh
@@ -86,6 +91,8 @@ export function soundField(ctx: BaseAudioContext) {
     return gain.gain;
   }
   const channels = {
+    rain: layer(4350, 0.74, 2.7, 790, 0.07),
+    thunder: layer(99, 0.68, 1.31, 38, -0.16),
     wind: layer(310, 0.67, 11.3, 124, -0.18),
     leaves: layer(3080, 1.3, 5.13, 1480, 0.43),
     surf: layer(760, 0.68, 3.8, 540, 0.12),
@@ -246,6 +253,8 @@ export function ambience(world: World) {
     moving: boolean,
     wet: boolean,
     cave?: Formation,
+    rain = 0,
+    thunder = 0,
   ) {
     if (!field || ctx?.state !== "running") return;
     if ((x - prevX) ** 2 + (z - prevZ) ** 2 > 1) {
@@ -263,7 +272,16 @@ export function ambience(world: World) {
         }
       }
     }
-    const mix = mixFor(region, day, submerged, water, river, falls);
+    const mix = mixFor(
+      region,
+      day,
+      submerged,
+      water,
+      river,
+      falls,
+      cave ? 0 : rain,
+      cave ? thunder * 0.23 : thunder,
+    );
     if (cave) {
       mix.leaves = mix.birds = mix.insects = 0;
       mix.wind *= 0.32;

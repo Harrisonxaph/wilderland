@@ -9,6 +9,7 @@ try {
     viewport: { width: 900, height: 540 },
     hasTouch: true,
   });
+  page.setDefaultTimeout(90000);
   const errors = [];
   page.on("pageerror", (e) => errors.push(String(e)));
   page.on("console", (m) => {
@@ -106,6 +107,9 @@ try {
   assert(await page.isVisible("#liveFps"));
   assert(!(await page.isChecked("#sound")));
   assert.equal(restored.audio, "idle");
+  assert.equal(saved.dayIndex, 0);
+  assert.equal(restored.dayIndex, saved.dayIndex);
+  assert(restored.weather.mist > 0);
   assert.equal(restored.x, saved.x);
   assert.equal(restored.z, saved.z);
   assert.equal(restored.chunks, 49);
@@ -137,6 +141,8 @@ try {
   await page.waitForFunction(() => window.wilderland?.frames > 1);
   assert.equal((await state()).day, 0);
   const night = await state();
+  assert.equal(night.dayIndex, 0);
+  assert(night.weather.aurora > 0);
   assert.equal(night.seed, 812);
   assert.equal(night.swimming, true);
   assert.deepEqual(night.changes, ["0,0/8"]);
@@ -217,11 +223,23 @@ try {
     intercepted.add(name);
     return route.abort();
   });
-  await offline.goto("http://127.0.0.1:3000/?inspect");
+  await offline.emulateMedia({ reducedMotion: "reduce" });
+  await offline.goto("http://127.0.0.1:3000/?inspect&weather=storm&hour=12");
   await offline.waitForFunction(() => window.wilderland?.frames >= 2, null, {
     timeout: 90000,
   });
   const fallback = await offline.evaluate(() => window.wilderland);
+  assert.equal(fallback.weather.flash, 0);
+  assert(fallback.drops > 0);
+  await offline.emulateMedia({ reducedMotion: "no-preference" });
+  await offline.waitForFunction(
+    () => window.wilderland.weather.flash === 1,
+    null,
+    { timeout: 90000 },
+  );
+  console.log(
+    "Changing Reduce Motion suppressed lightning without stopping rain",
+  );
   assert.equal(intercepted.size, 2);
   assert.equal(fallback.packedRipples, false);
   assert.equal(fallback.packedGround, false);

@@ -139,6 +139,7 @@ export function distantTerrain(world: World, stone: T.Texture) {
         float haze=1.-exp(-fogDensity*fogDensity*vFogDepth*vFogDepth);
         haze*=1.-.32*smoothstep(12.,40.,ridgeHeight);
         float depthHaze=mix(haze,layer,smoothstep(172.,303.,vFogDepth));
+        depthHaze=mix(depthHaze,1.,smoothstep(.01,.032,fogDensity)*.91);
         gl_FragColor.rgb=mix(gl_FragColor.rgb,fogColor,mix(depthHaze,1.,rangeFade));
       `,
         );
