@@ -1,3 +1,4 @@
+import { provisionsForTrip } from "./expedition.ts";
 import {
   info,
   type PackingList,
@@ -9,6 +10,7 @@ export function recordKit(l: Survival, index: number, name: string) {
   const sets = (l.outfits ??= [null, null, null]);
   const ammo = ranged(l.gear.weapon) && quiver(l);
   sets[index] = {
+    supplies: provisionsForTrip(l),
     name: name.trim().slice(0, 22) || "Set " + (index + 1),
     worn: (Object.values(l.gear) as Item[]).filter(
       (id) => id !== "roll" && id !== "lantern",

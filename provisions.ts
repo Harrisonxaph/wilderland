@@ -14,6 +14,7 @@ import {
   type Improved,
   type TradeState,
 } from "./equipment.ts";
+import { designs } from "./patterns.ts";
 import { beasts, type Species } from "./bestiary.ts";
 import { local, reachable, validHome, type Home } from "./settlement.ts";
 import type { Zone } from "./world.ts";
@@ -604,10 +605,20 @@ export type Stacks = Partial<Record<Item, number>>;
 export type PackingList = {
   name: string;
   worn: Item[];
+  supplies?: Stacks;
   ammo?: Ammo;
   element?: Element;
 };
 export type Survival = TradeState & {
+  pattern?: Item;
+  catches?: {
+    fish: Item;
+    rod: Item;
+    bait: boolean;
+    night: boolean;
+    rain: boolean;
+    region: Zone;
+  }[];
   outfits?: (PackingList | null)[];
   recent?: Item[];
   element?: Element;
@@ -627,7 +638,9 @@ export type Survival = TradeState & {
 };
 const clamp = (n: number) => Math.max(0, Math.min(100, n));
 export function validPlans(l: Survival) {
-  const ok = (id: Item) => recipes.some((r) => r.out === id);
+  const core = (id: Item) => recipes.some((r) => r.out === id);
+  const pattern = (id: Item) => designs.some((r) => r.out === id);
+  const ok = (id: Item) => core(id) || pattern(id);
   return (
     (l.outfits === undefined ||
       (Array.isArray(l.outfits) &&
@@ -638,6 +651,17 @@ export function validPlans(l: Survival) {
             (s &&
               typeof s.name === "string" &&
               s.name.length <= 22 &&
+              (s.supplies === undefined ||
+                (!!s.supplies &&
+                  typeof s.supplies === "object" &&
+                  !Array.isArray(s.supplies) &&
+                  Object.entries(s.supplies as Stacks).every(
+                    ([id, n]) =>
+                      Object.hasOwn(items, id) &&
+                      Number.isInteger(n) &&
+                      n > 0 &&
+                      n <= 40,
+                  ))) &&
               Array.isArray(s.worn) &&
               s.worn.length <= 32 &&
               s.worn.every(
@@ -684,10 +708,30 @@ export function validPlans(l: Survival) {
           (v) => Number.isFinite(v) && Math.abs(v) < 1e7,
         ))) &&
     (l.element === undefined || elements.includes(l.element)) &&
-    (l.pinned === undefined || ok(l.pinned)) &&
+    (l.pinned === undefined || core(l.pinned)) &&
+    (l.pattern === undefined || (!l.pinned && pattern(l.pattern))) &&
+    (l.catches === undefined ||
+      (Array.isArray(l.catches) &&
+        l.catches.length <= 12 &&
+        l.catches.every(
+          (t) =>
+            t &&
+            ["dace", "trout", "char", "eel", "bass", "fish"].includes(t.fish) &&
+            typeof t.rod === "string" &&
+            Object.hasOwn(items, t.rod) &&
+            info(t.rod).slot === "rod" &&
+            [t.bait, t.night, t.rain].every((b) => typeof b === "boolean") &&
+            [
+              "Meadows",
+              "Woodland",
+              "Coastlands",
+              "Mountains",
+              "Marshlands",
+            ].includes(t.region),
+        ))) &&
     (l.favourites === undefined ||
       (Array.isArray(l.favourites) &&
-        l.favourites.length <= recipes.length &&
+        l.favourites.length <= recipes.length + designs.length &&
         l.favourites.every(ok) &&
         new Set(l.favourites).size === l.favourites.length))
   );
@@ -741,6 +785,8 @@ export function restore(raw?: Survival): Survival {
       if (raw.snares) life.snares = structuredClone(raw.snares);
       if (raw.bedroll) life.bedroll = { x: raw.bedroll.x, z: raw.bedroll.z };
       if (raw.element) life.element = raw.element;
+      if (raw.pattern) life.pattern = raw.pattern;
+      if (raw.catches) life.catches = structuredClone(raw.catches);
       if (raw.pinned) life.pinned = raw.pinned;
       if (raw.favourites) life.favourites = [...raw.favourites];
     }

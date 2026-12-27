@@ -268,6 +268,7 @@ export type Work = {
   duration: number;
   window: number;
   loot: Stacks;
+  catchNote?: NonNullable<Survival["catches"]>[number];
   implement?: Item;
 };
 export function begin(
@@ -330,6 +331,17 @@ export function begin(
   return {
     target: t,
     loot,
+    catchNote:
+      t.tag === "water" && line && id
+        ? {
+            fish: Object.keys(line.loot)[0] as Item,
+            region: t.region,
+            rod: id,
+            night: weather.night,
+            bait: line.bait,
+            rain: weather.rain > 0.25,
+          }
+        : undefined,
     implement: id,
     start: { x: p.x, y: p.y, z: p.z },
     elapsed: 0,
@@ -363,6 +375,15 @@ export function advance(
   if (cast) {
     if (job.elapsed > job.duration + job.window) return "The fish got away";
     if (!reel) return;
+    if (job.catchNote) {
+      const note = job.catchNote;
+      l.catches = [
+        note,
+        ...(l.catches ?? []).filter(
+          (t) => t.fish !== note.fish || t.region !== note.region,
+        ),
+      ].slice(0, 12);
+    }
     changes[t.id] = now + 45000;
   } else if (t.label === "Stump")
     changes[t.id] = changes[t.id.slice(6)] ?? now + 1000;

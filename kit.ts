@@ -1,3 +1,5 @@
+import { departure, restock, project } from "./expedition.ts";
+import { tool, requirementFor, yieldFor, describe } from "./activities.ts";
 import { mealBenefit } from "./provisions.ts";
 import { designList, fabricate } from "./craftwork.ts";
 import { compare } from "./comparison.ts";
@@ -173,7 +175,15 @@ export function interfaceKit(
   pin.id = "project";
   pin.hidden = true;
   pin.onclick = () => {
-    if (l.pinned) {
+    if (l.pattern) {
+      starred = false;
+      show(1);
+      patterns = true;
+      paint();
+      pane
+        .querySelector('[data-pattern-pin="' + l.pattern + '"]')
+        ?.previousElementSibling?.scrollIntoView({ block: "center" });
+    } else if (l.pinned) {
       starred = false;
       show(1, recipes.find((r) => r.out === l.pinned)!.craft);
       pane
@@ -205,6 +215,7 @@ export function interfaceKit(
     const item = info(id);
     return `<div class="entry"><div class="illustration ${item.icon}">${icon(item.icon)}</div><div><strong>${item.name}${qty > 1 ? " × " + qty : ""}</strong><small>${hint}</small></div>${button ? `<button data-id="${key}" ${disabled ? "disabled" : ""}>${button}</button>` : ""}</div>`;
   }
+  let currentSite: Target | undefined;
   function paint(keep = false) {
     const scroll = keep ? pane.scrollTop : 0;
     tabs.forEach((b, i) => b.setAttribute("aria-selected", String(i === tab)));
@@ -220,6 +231,26 @@ export function interfaceKit(
           : order(a) - order(b);
       });
       html = `<div class="kitBar"><select aria-label="Filter inventory" id="category">${["All", "Recent", "Gear", "Provisions", "Materials", "Stations", ...jobs].map((f) => `<option ${f === filter ? "selected" : ""}>${f}</option>`).join("")}</select><span class="packVitals" aria-label="Health ${Math.ceil(l.hp)}, stamina ${Math.ceil(l.energy)}, food ${Math.ceil(l.food)}">${icon("heart")}${Math.ceil(l.hp)}${icon("bolt")}${Math.ceil(l.energy)}${icon("bread")}${Math.ceil(l.food)}</span></div>`;
+      html += departure(l, p);
+      if (currentSite && !fishing(currentSite)) {
+        const id = tool(l, currentSite),
+          need = requirementFor(currentSite, l);
+        html +=
+          '<details class="departure"><summary>Inspect · ' +
+          currentSite.label +
+          "</summary>" +
+          (need ||
+            (id
+              ? items[id].name +
+                (serviceLife[id] ? " · " + remaining(l, id) + " uses" : "")
+              : "By hand") +
+              "<br>Base yield · " +
+              describe(yieldFor(currentSite, l))) +
+          (currentSite.label === "Water iris"
+            ? "<br>Poisonous sap · Wear scales or use an antidote."
+            : "") +
+          "</details>";
+      }
       if (l.effects)
         html +=
           '<div class="boons">' +
@@ -258,14 +289,23 @@ export function interfaceKit(
           id,
           l.bag[id]!,
           def.hint +
-            (bonus ? " · " + effects[bonus[0]] + " " + bonus[1] + "s" : "") +
+            (bonus
+              ? " · " +
+                effects[bonus[0]] +
+                " " +
+                bonus[1] +
+                "s" +
+                (l.effects?.[bonus[0]] ? " · refreshes this meal group" : "")
+              : "") +
             compare(l, id) +
             (serviceLife[id]
               ? "<br>" +
                 remaining(l, id) +
                 "/" +
                 serviceLife[id] +
-                " uses · Repair in Smithing"
+                " uses · Repair with " +
+                items[repairCost(id)].name +
+                " at forge or use a repair kit"
               : "") +
             (addon ? "<br>Nearest unmodified station within 4 m" : ""),
           id === "roll"
@@ -332,11 +372,11 @@ export function interfaceKit(
       html = `<div class="kitBar"><select aria-label="Craft type" id="discipline"><option value="All" ${all ? "selected" : ""}>All recipes</option><option value="Patterns" ${patterns ? "selected" : ""}>Expedition</option>${jobs.map((j) => `<option ${!all && !patterns && j === discipline ? "selected" : ""}>${j}</option>`).join("")}</select><span>${work.join(" · ") || "By hand"}</span></div>`;
       const pool = supply(l, p, opt.chests);
       const storageToggle = `<button data-option="chests" aria-pressed="${opt.chests}">Storage${opt.chests ? " · " + (pool.sources.length - 1) : ""}</button>`;
-      html += `<div class="orderTools"><select aria-label="Batches" id="quantity">${[1, 3, 5, 10].map((n) => `<option value="${n}" ${n === opt.quantity ? "selected" : ""}>× ${n}</option>`).join("")}</select>${storageToggle}<button data-option="equip" aria-pressed="${opt.equip}">${opt.equip ? "Make & equip" : "Craft only"}</button>${patterns ? "" : `<button data-option="starred" aria-pressed="${starred}">★ Saved</button><button data-option="components" aria-pressed="${opt.components}">Auto parts</button>`}</div>`;
-      if (patterns || all)
+      html += `<div class="orderTools"><select aria-label="Batches" id="quantity">${[1, 3, 5, 10].map((n) => `<option value="${n}" ${n === opt.quantity ? "selected" : ""}>× ${n}</option>`).join("")}</select>${storageToggle}<button data-option="equip" aria-pressed="${opt.equip}">${opt.equip ? "Make & equip" : "Craft only"}</button><button data-option="starred" aria-pressed="${starred}">★ Saved</button><button data-option="components" aria-pressed="${opt.components}">Auto parts</button></div>`;
+      if (patterns || all || starred)
         html +=
           '<p>Expedition · Equipment makes one. Alternative ingredients are used when the first set is short.</p><div class="plans">' +
-          designList(l, pool.stock, opt.quantity) +
+          designList(l, pool.stock, opt.quantity, true, starred) +
           "</div>";
       if (!patterns) {
         if (starred && !l.favourites?.length)
@@ -520,6 +560,7 @@ export function interfaceKit(
         patterns = select.value === "Patterns";
         all = select.value === "All";
         term = "";
+        starred = false;
         if (!patterns && !all) discipline = select.value as Craft;
         note.textContent = "";
         paint();
@@ -621,9 +662,40 @@ export function interfaceKit(
   pane.onclick = (e) => {
     const button = (e.target as HTMLElement).closest("button");
     const data = button?.dataset;
-    if (data?.make && (patterns || all)) {
+    if (data?.restock) {
+      if (!actions.land()) return;
+      const lines = restock(l, p, +data.restock, true);
+      text(
+        note,
+        lines.length
+          ? "Restocked · " + lines.length + " stacks"
+          : "No reachable supplies",
+      );
+      actions.save();
+      paint(true);
+      return;
+    }
+    if (data?.pattern) {
+      if (l.pattern === data.pattern) delete l.pattern;
+      else {
+        delete l.pinned;
+        l.pattern = data.pattern as Item;
+      }
+      actions.save();
+      paint(true);
+      return;
+    }
+    if (data?.make && (patterns || all || starred)) {
       const msg = actions.land()
-        ? fabricate(l, p, +data.make, opt.chests, opt.quantity, opt.equip)
+        ? fabricate(
+            l,
+            p,
+            +data.make,
+            opt.chests,
+            opt.quantity,
+            opt.equip,
+            opt.components,
+          )
         : "Find dry ground";
       text(note, msg);
       actions.save();
@@ -649,7 +721,10 @@ export function interfaceKit(
         if (fav.includes(id)) fav.splice(fav.indexOf(id), 1);
         else fav.push(id);
       } else if (l.pinned === id) delete l.pinned;
-      else l.pinned = id;
+      else {
+        delete l.pattern;
+        l.pinned = id;
+      }
       actions.save();
       paint(true);
       return;
@@ -809,9 +884,9 @@ export function interfaceKit(
     weather: Conditions,
     exposure?: Exposure,
   ) {
-    pin.hidden = !l.pinned || !l.hp;
-    if (l.pinned && !pin.hidden) {
-      const target = recipes.find((r) => r.out === l.pinned)!;
+    const target = project(l);
+    pin.hidden = !target || !l.hp;
+    if (target && !pin.hidden) {
       const left = Object.entries(target.inputs).filter(
         ([id, n]) => (l.bag[id as Item] ?? 0) < n,
       );
@@ -912,6 +987,7 @@ export function interfaceKit(
                     : ""),
       );
     const site = job?.target ?? t;
+    currentSite = site;
     get("target").hidden = !site && !homeLabel;
     if (homeLabel && !job) {
       text(prompt, homeLabel);
@@ -932,7 +1008,7 @@ export function interfaceKit(
             (fishing(site)
               ? lineLabel(site, l, weather)
               : site.label === "Water iris"
-                ? "Water iris ⚠"
+                ? "Iris · toxic sap"
                 : richVein(site)
                   ? "Rich " + site.label
                   : site.label);
