@@ -620,7 +620,7 @@ export function campaign(
       return env?.swimming ? "Swimming" : env?.cave ? "Caves" : "Travel";
     },
     get noise() {
-      return job?.implement && !fishing(job.target) ? 15 : env?.moving ? 6 : 0;
+      return foes.trail.state.rustle > 2.6 ? 12 : foes.trail.state.noise;
     },
     get aiming() {
       return job ? fishing(job.target) : ranged(life.gear.weapon);

@@ -4,6 +4,8 @@ import { mergeGeometries } from "three/examples/jsm/utils/BufferGeometryUtils.js
 let state = 4481;
 const rand = () => (state = (state * 16807) % 2147483647) / 2147483647;
 const { cos, sin, PI } = Math;
+// Nearest two animals only. This adds no passes or per-blade CPU work.
+export const hoofprints = { value: new T.Vector4(1e7, 1e7, 1e7, 1e7) };
 export const wind = { value: 0 };
 export function paint(style: "bark" | "wool" | "earth" | "cloak" | "cloud") {
   const c = document.createElement("canvas"),
@@ -101,6 +103,7 @@ export function groundMaterial(
   m.onBeforeCompile = (s, renderer) => {
     previous.call(m, s, renderer);
     s.uniforms.gust = wind;
+    s.uniforms.trample = hoofprints;
     s.uniforms.walker = focus;
     s.uniforms.reach = radius;
     if (kind === "grass")
@@ -120,14 +123,18 @@ export function groundMaterial(
      ? `
  float brush=1.-smoothstep(.1,.83,dist);
  bend+=brush*offset/max(dist,.12);
- transformed.y*=1.-.56*brush;`
+ vec2 nearA=origin-trample.xy, nearB=origin-trample.zw;
+ vec2 trail=dot(nearA,nearA)<dot(nearB,nearB)?nearA:nearB;
+ float tread=1.-smoothstep(.035,.72,dot(trail,trail));
+ bend+=tread*trail*1.5;
+ transformed.y*=1.-.56*max(brush,tread);`
      : ""
  }
  vec2 localBend=vec2(dot(axis,bend),dot(vec2(-axis.y,axis.x),bend));
  transformed.xz+=localBend*position.y*position.y*${kind === "grass" ? ".8" : kind === "flower" || kind === "sprig" ? ".047" : ".24"};
  `;
     s.vertexShader =
-      "uniform float gust, reach; uniform vec3 walker;\n" +
+      "uniform vec4 trample; uniform float gust, reach; uniform vec3 walker;\n" +
       s.vertexShader.replace(
         "#include <begin_vertex>",
         `#include <begin_vertex>

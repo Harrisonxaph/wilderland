@@ -202,3 +202,62 @@ import { surface, toggleDoor, obstructs, sheltered } from "./settlement.ts";
     "PASS 5.4 gate, elevation, shelter, early warning, trap, taming, practice, camp return and meals",
   );
 }
+
+import { notes, weaponLine } from "./comparison.ts";
+import { beasts } from "./bestiary.ts";
+{
+  const l = restore();
+  assert.match(weaponLine(l, "sword"), /33 impact/);
+  const store = { log: 1, fiber: 2 };
+  const chest = {
+    ...p,
+    z: 2,
+    id: 1,
+    kind: "chest",
+    mat: "timber",
+    dir: 0,
+    store,
+  };
+  l.home = { pieces: [chest], serial: 1 };
+  assert.match(fabricate(l, p, 0, true), /Need/);
+  assert.equal(store.log, 1);
+  give(l, { fiber: 1 });
+  assert.match(fabricate(l, p, 0, true), /Made/);
+  assert.deepEqual(store, {});
+  assert.equal(transfer(l).bag.snare, 1);
+  for (const id in beasts) assert(notes(id).includes(beasts[id].weak));
+  console.log("PASS 5.5 storage transaction, gear comparison and species tips");
+}
+
+{
+  const l = restore();
+  give(l, { wand: 1 });
+  use(l, "wand");
+  l.element = "frost";
+  const bank = { ...flat, floorAt: (x, z) => (z < -1.1 ? -1.25 : 1) };
+  const e = encounters(bank, l, {}, quiet, quiet);
+  assert.match(e.fieldMagic(p), /Ice/);
+  assert(e.ice.length > 0 && e.ice.length <= 12);
+  assert(e.iceFloor(48, -3, -1.25) > 0);
+  e.step(p, 16, false, true, []);
+  assert.equal(e.iceFloor(48, -3, -1.25), -1.25);
+  l.element = "fire";
+  assert.match(e.fieldMagic(p), /Fire/);
+  assert(l.effects.torchlight);
+  const bed = {
+    ...p,
+    kind: "plot",
+    id: 1,
+    mat: "timber",
+    dir: 0,
+    crop: "berry",
+    planted: Date.now(),
+  };
+  l.home = { pieces: [bed], serial: 1 };
+  l.element = "nature";
+  const stamp = bed.planted;
+  const second = encounters(flat, l, {}, quiet, quiet);
+  assert.match(second.fieldMagic(p), /Watered/);
+  assert(bed.watered && stamp - bed.planted === 30000);
+  console.log("PASS 5.3 temporary ice, torchlight and crop watering");
+}

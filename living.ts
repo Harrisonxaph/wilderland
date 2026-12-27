@@ -186,7 +186,10 @@ export function living(
     const now = Date.now();
     for (const n of nodes) {
       const { x, z, id } = n;
-      if (hypot(x - p.x, z - p.z) > 19 || occupies(life.home, x, z, 0.17))
+      if (
+        hypot(x - p.x, z - p.z) > 19 ||
+        occupies(life.home, x, z, n.tree ? 0.6 : 0.17)
+      )
         continue;
       const y = n.y + (n.tree ? 0.48 : 0.2);
       if (changes[id]) {
@@ -373,19 +376,23 @@ export function living(
     worldLayer.visible = !inside;
     lamp.visible = !!flame && !deep;
     glow.emissive.set(0x29845e).multiplyScalar(1 - day);
+    lights.color.set(inside ? 0xffae59 : 0xffbf62);
     lights.intensity = 0;
     if (flame && !deep) {
-      lights.intensity = (life.effects?.light ? 11 : 6) + 0.28 * sin(t * 13);
+      lights.intensity =
+        (life.effects?.light ? 11 : 6) +
+        0.28 * sin(t * 13) +
+        0.18 * sin(t * 17.4);
       lights.position.set(p.x + 0.32, p.y + 1.23, p.z + 0.22);
     } else if (!inside && day < 0.89) {
       const source = local(life.home, p.x, p.z).find(
         (q) =>
-          (q.kind === "lamp" || q.kind === "hearth") &&
+          ["lamp", "hearth", "beacon", "fire"].includes(q.kind) &&
           hypot(q.x - p.x, q.z - p.z) < 7,
       );
       if (source) {
         lights.position.set(source.x, source.y + 1.34, source.z);
-        lights.intensity = 9 * (1 - day);
+        lights.intensity = (9 + 0.48 * sin(t * 13)) * (1 - day);
       }
     }
     if (onFoot && motion && hypot(p.x - lastX, p.z - lastZ) > 0.67 && !inside) {
@@ -420,6 +427,7 @@ export function living(
       d: number,
       tone: number,
     ) {
+      if (index >= 112) return;
       dummy.scale.set(a, h, d);
       dummy.position.set(x, y, z);
       dummy.rotation.set(0.11 * sin(t + x), t + x, 0);
@@ -429,6 +437,24 @@ export function living(
     }
     if (!reduce) {
       const s = near;
+      if (!inside && !deep && motion && !sailing) {
+        const surface = w.surfaceAt(p.x, p.z);
+        if (p.y < surface + 0.07 && p.y > surface - 1.12)
+          for (let i = 0; i < (compact ? 5 : 10); i++) {
+            const dt = (3.6 * t + i * 0.37) % 1,
+              a = i * 2.39,
+              r = 0.21 + 0.57 * dt;
+            add(
+              p.x + r * sin(a),
+              surface + 0.06 + dt * (1 - dt) * 0.89,
+              p.z + r * cos(a),
+              0.021,
+              0.043,
+              0.021,
+              0xc4edf3,
+            );
+          }
+      }
       for (let j = 0; j < (compact ? 29 : 61); j++) {
         const u = sin(345 * j + 0.2) * 413.14,
           v = cos(7.36 * j) * 651.18;

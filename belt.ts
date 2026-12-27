@@ -60,13 +60,13 @@ export function belt(
   notice: (s: string) => void,
   p: Position,
   land: () => boolean,
-  play: (cue: "pluck") => void,
+  play: (cue: "reedCall") => void,
 ) {
   const config = read(),
     body = document.body;
   body.insertAdjacentHTML(
     "beforeend",
-    `<div id="tactics"><button aria-label="Quick gear" id="quick">✥</button><button id="focus" aria-label="Lock target">◎</button><button id="pace" aria-label="Travel stance">Run</button></div>
+    `<div id="tactics"><button aria-label="Quick gear" id="quick">✥</button><button id="focus" aria-label="Lock target">◎</button><button id="pace" aria-label="Travel stance">Walk</button></div>
  <div id="foeDir" hidden>▲</div><div id="charge" hidden></div><div id="statusStrip"></div>
  <dialog id="ready"><div class="beltHead"><b>Expedition belt</b><button id="field">Field</button><button id="tune">Arrange</button><button id="dismiss">Done</button></div><div id="beltPanel"></div></dialog>`,
   );
@@ -227,7 +227,7 @@ export function belt(
       const msg = b.field
         ? foes.trail.action(p, b.field)
         : fabricate(l, p, +b.make!);
-      if (b.field === "call" && msg === "call active") play("pluck");
+      if (b.field === "call" && msg === "call active") play("reedCall");
       save();
       if (msg.startsWith("Glass ")) {
         menu.close();
@@ -279,7 +279,7 @@ export function belt(
   };
   pace.onclick = () => {
     foes.controls.stance = (foes.controls.stance + 1) % 3;
-    pace.textContent = ["Run", "Sneak", "Walk"][foes.controls.stance];
+    pace.textContent = ["Walk", "Run", "Sneak"][foes.controls.stance];
     pace.setAttribute("aria-pressed", String(foes.controls.stance !== 0));
   };
   const cost = get("charge"),

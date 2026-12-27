@@ -61,6 +61,9 @@ export const cues = [
   "hiss",
   "rattle",
   "parry",
+  "bell",
+  "reedCall",
+  "flurry",
   "arc",
 ] as const;
 export type Cue = (typeof cues)[number];
@@ -227,6 +230,21 @@ export function soundField(ctx: BaseAudioContext) {
         noise(4460, 0.47, 0.42);
         noise(1570, 0.29, 0.27, 0.18);
         break;
+      case "bell":
+        pulse(t, 891, 882, 0.52, 0.18, 0);
+        pulse(t, 2047, 2012, 0.34, 0.09, 0);
+        noise(1910, 0.06, 0.14);
+        break;
+      case "reedCall":
+        pulse(t, 923, 1480, 0.23, 0.125, 0.21);
+        pulse(t + 0.21, 1460, 780, 0.24, 0.1, -0.12);
+        noise(1420, 0.12, 0.11);
+        break;
+      case "flurry":
+        for (let i = 0; i < 4; i++)
+          noise(504 + i * 117, 0.091, 0.16, i * 0.074);
+        pulse(t + 0.037, 2440, 3220, 0.11, 0.074, 0.4);
+        break;
       case "parry":
         pulse(t, 1630 * vary, 1310, 0.24, 0.28, 0.12);
         noise(2710, 0.113, 0.42);
@@ -286,7 +304,11 @@ export function soundField(ctx: BaseAudioContext) {
     if (now < next) return;
     next = now + 0.16;
     for (const name of Object.keys(channels) as (keyof typeof channels)[])
-      channels[name].setTargetAtTime(mix[name], now, 0.42);
+      channels[name].setTargetAtTime(
+        mix[name],
+        now,
+        name === "wind" || name === "leaves" ? 0.87 : 0.42,
+      );
     low.frequency.setTargetAtTime(mix.deep ? 360 : 13500, now, 0.095);
     if (now < call) return;
     const pan = rand() * 1.7 - 0.85;
