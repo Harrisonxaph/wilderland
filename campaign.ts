@@ -104,7 +104,7 @@ export function campaign(
     index = 0;
     if (!env?.land || !env.resources) return;
     const resources = env.resources.nearby(p, 2.95, changes);
-    const water = catchSpot(world, p, env.yaw, changes);
+    const water = catchSpot(world, p, env.yaw, changes, foes.impact);
     const priority: Target[] = [];
     if (water) priority.push(water);
     for (const s of resources) {

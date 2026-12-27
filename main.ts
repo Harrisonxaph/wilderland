@@ -78,7 +78,12 @@ const fog = (scene.fog = new T.FogExp2(0xffedcd, 0.009));
 const clouds = paint("cloud");
 const params = new URLSearchParams(location.search),
   log = journal(params),
-  world = generate(log.data.seed);
+  world = generate(
+    log.data.seed,
+    Object.values(log.data.life?.stations ?? {}).filter(
+      (q) => q && Number.isFinite(q.x) && Number.isFinite(q.z),
+    ),
+  );
 let dayIndex = Number.isSafeInteger(log.data.dayIndex) ? log.data.dayIndex! : 0;
 const weather = weatherFX(world),
   fauna = wildlife(world);
@@ -769,7 +774,7 @@ renderer.setAnimationLoop((t) => {
     cell = id;
     regroup();
     fieldNodes = obstacles.filter(
-      (o) => Math.abs(o.x - p.x) < 35 && Math.abs(o.z - p.z) < 35,
+      (o) => Math.abs(o.x - p.x) < 49 && Math.abs(o.z - p.z) < 49,
     );
     nearby = fieldNodes.filter(
       (o) =>

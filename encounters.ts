@@ -47,7 +47,12 @@ export type Arrow = Position & {
 };
 export const ranged = (id: Item | undefined) =>
   id === "bow" || id === "longbow";
-export function creature(w: World, i: number, j: number): Beast | undefined {
+export function creature(
+  w: World,
+  i: number,
+  j: number,
+  blocked?: (x: number, y: number, z: number, feet: boolean) => boolean,
+): Beast | undefined {
   const wolf = w.hash(i + 401, j - 807) < 0.46;
   for (let k = 0; k < 6; k++) {
     const x = (i + 0.13 + 0.74 * w.hash(i * 8 + k, j + 1278)) * 22;
@@ -59,7 +64,8 @@ export function creature(w: World, i: number, j: number): Beast | undefined {
       y < w.surfaceAt(x, z) + 0.2 ||
       w.formations.clear(x, z) ||
       w.land.clear(x, z) ||
-      w.history.clear(x, z)
+      w.history.clear(x, z) ||
+      blocked?.(x, y, z, true)
     )
       continue;
     if (!w.habitat(x, z) && k < 5) continue;
@@ -108,7 +114,15 @@ export function encounters(
       for (let j = b - 2; j <= b + 2; j++) {
         const id = "game:" + i + "," + j;
         if (changes[id]) continue;
-        const c = herd.get(id) ?? creature(w, i, j);
+        const resident = herd.get(id);
+        const c =
+          resident &&
+          !geometry.blocked(resident.x, resident.y, resident.z, true)
+            ? resident
+            : creature(w, i, j, geometry.blocked);
+        // Regrowth or a newly placed station can force a different home.
+        // Moving the animal must not restore its health.
+        if (c && resident && c !== resident) c.hp = resident.hp;
         if (c && distance(c.home, p) < 43) next.push(c);
       }
     herd.clear();
@@ -335,6 +349,7 @@ export function encounters(
   return {
     step,
     obscured: geometry.obscured,
+    impact: geometry.impact,
     strike,
     herd,
     arrows,

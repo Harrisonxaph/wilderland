@@ -44,7 +44,7 @@ At 932 × 430 in the Cloud WebKit run, the fishing capture reported 61 draw call
 - The existing per-seed local storage key `wild.1.<seed>` and the terrain, landmark and resource ID generators are unchanged. The optional `life` record contains the inventory, equipped slots, station positions and survival state. Old plant changes still expire. Walking across flowers now leaves them available to pick. Harvested plants, trees and minerals recover after 5 minutes, 2 hours and 4 hours. Shoals take 45 seconds and downed animals take 4 minutes. These expiries use wall time. Hunger and cold accrue only while playing.
 - The review found and corrected a reload that could replenish the last loaf, passive recovery at zero health, a race between returning home and saving the previous position, and attacks from inside caves. The death dialog now keeps play paused through the reload. Recovery retains inventory, equipment, stations and exploration.
 - The pack and map pause simulation. A work action can be interrupted by movement or injury. Selection uses the existing local resource window, sampled at 5 Hz. The camera moves over the shoulder to clear the view while fishing or using a bow. Nearby work surfaces fade across the camera ray.
-- Two instanced batches draw up to nine local animals in total. The game reuses equipment geometry and bounds loaded actors and arrows. The adaptive resolution, detail ranges and reflection budget remain active. Mesh tests check 17 models for finite vertices, normals and colours. The build emits a Vite size warning for the single JavaScript bundle at about 794 kB minified, 231 kB gzip.
+- Two instanced batches draw up to nine local animals in total. The game reuses equipment geometry and bounds loaded actors and arrows. The adaptive resolution, detail ranges and reflection budget remain active. Mesh tests check 17 models for finite vertices, normals and colours. The build emits a Vite size warning for the single JavaScript bundle at about 800 kB minified, 234 kB gzip.
 - The activity, item, combat, rendering and interface modules have separate responsibilities. Recipes and slots are data. A future change to progression can consume activity outcomes without changing the map or assigning unlocks to biomes.
 
 ## Follow-up audit
@@ -57,6 +57,35 @@ At 932 × 430 in the Cloud WebKit run, the fishing capture reported 61 draw call
 | Camp | The player chooses among up to sixteen validated spots. Preview and commit use the same candidate function. The site check reserves regrowing trees and ore. Unit tests cover selection and marker grouping. The touch test cycles, cancels and confirms a [station preview](review/Placement.jpg), filters inventory and reloads a placed fire. |
 | Backups | A versioned JSON envelope wraps the original save. Import also accepts a raw compatible journal. The 8 MiB limit, schema, coordinates, item IDs, equipment slots and station checks run before confirmation. Tests cover malformed input, quota errors and recovery. The [restore controls](review/WorldSaves.jpg) show the target seed. The old page stops writing saves before switching worlds. |
 | Mobile rendering | A slow two-second window below 29.5 FPS or above 55 ms P95 lowers detail and scale. Four consecutive windows above 46 FPS and below 29 ms P95 restore one step at a time. Tests simulate drops and recovery and check the pixel cap. Distant passive animals update less frequently. The report groups windows by dominant activity and device orientation. |
+
+## Environment check and devotional relics
+
+The first pass exposed two problems in the previous release. Of 855 sampled animal spawns, 46 intersected solid resources. Three out of 277 fishing lines crossed terrain. Animals now try alternative positions against the same obstacle grid used for movement. Fishing checks the route from hand height to water against the bank, stonework, stations and resources. A clear alternative cast can replace a blocked one. Where no candidate works, the game skips the encounter or fishing prompt.
+
+`node environment-audit.mjs` runs in `npm test` across eight seeds. The table counts accepted candidates after the fixes and after reserving the new sites.
+
+| Sample | Checked | Failures |
+| --- | ---: | ---: |
+| Animal starts against nearby solid resources | 835 | 0 |
+| Fishing routes sampled at 15 interior points | 275 | 0 |
+| Campfire choices checked at 16 points around the shoreline footprint and against nearby resources | 17,593 | 0 |
+
+These are sampled checks. The fishing probe approximates the cast from the hand. The animated line starts at the rod tip. Thin edges or a moving rod can still clip. The station survey uses the shared placement routine, and the touch test exercises individual station types.
+
+I compared the generated worlds against [the previous release](https://github.com/Harrisonxaph/wilderland/commit/e954c25a106d92e1cba89b46f2fb78c7c3b99058). All 22,395 tree and deposit records in 512 chunks matched, including IDs. All 391 older discovery records within 1,200 m of the origin on those seeds matched. Grass and small plants can clear around new bases. An older station within 2.65 m takes priority and suppresses just the conflicting relic on load. The site can appear on a subsequent load after the station is packed.
+
+`node verify.mjs` checked 392 terrain regions, including 42 shrines, 47 bells and 44 fonts. Tests cover footing, movement, generated geometry, stable placement after cache eviction and resource disposal. The environment audit also checks cover for melee and ranged attacks and excludes station placement at the bases.
+
+<details>
+<summary>Three unmarked discoveries — gameplay screenshots</summary>
+
+Captured with `python relic_smoke.py` using Linux WebKit, touch emulation, software WebGL and saved positions on seed 732. See [art notes](ART.md#traces-of-the-past) for techniques and licensing.
+
+| Wayside shrine | Mountain bell | Woodland font |
+| --- | --- | --- |
+| [![Keeper beneath a broken sun](review/Wayside.jpg)](review/Wayside.jpg) | [![Patinated bell among the snowfields](review/Vespers.jpg)](review/Vespers.jpg) | [![A ceremonial font beneath trees](review/Font.jpg)](review/Font.jpg) |
+
+</details>
 
 ## Remaining limits
 

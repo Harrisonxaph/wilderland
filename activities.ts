@@ -37,6 +37,8 @@ export function catchSpot(
   p: Position,
   yaw: number,
   changes: Changes,
+  impact: (x: number, y: number, z: number) => boolean = (x, h, z) =>
+    w.floorAt(x, z) >= h,
 ): Target | undefined {
   for (const a of [0, 0.45, -0.45, 0.9, -0.9])
     for (const d of [2.4, 4, 5.6]) {
@@ -45,8 +47,20 @@ export function catchSpot(
       const y = w.surfaceAt(x, z);
       if (p.y - y > 2.6 || w.floorAt(x, z) > y - 0.8) continue;
       const id = "shoal:" + Math.floor(x / 7) + "," + Math.floor(z / 7);
-      if (!changes[id])
-        return { tag: "water", x, y, z, id, label: "Fishing spot" };
+      if (changes[id]) continue;
+      // The line from the raised hand must clear the bank, rocks and camp.
+      let clear = true;
+      for (let k = 1; k < 16; k++) {
+        const t = k / 16,
+          u = p.x + (x - p.x) * t,
+          v = p.z + (z - p.z) * t,
+          h = (p.y + 1.6) * (1 - t) + y * t;
+        if (impact(u, h, v)) {
+          clear = false;
+          break;
+        }
+      }
+      if (clear) return { tag: "water", x, y, z, id, label: "Fishing spot" };
     }
 }
 export function yieldFor(t: Target, l: Survival): Stacks {

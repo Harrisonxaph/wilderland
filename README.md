@@ -38,7 +38,7 @@ All five biomes are open from the start. Look for changes in the plants as you l
 
 ## Traces of the past
 
-Watch for stonework where the grass meets a slope. Some traces can only be seen by diving. Some steps end in bare ground. A worn mark appears in more than one place. These discoveries are unmarked and have no interaction prompt or reward. They appear in existing worlds, with a little vegetation and loose stone cleared from the approaches.
+Watch for stonework where the grass meets a slope. Some traces can only be seen by diving. Some steps end in bare ground. A worn mark appears in more than one place. Look for its shape in old places of worship. These discoveries are unmarked and have no interaction prompt or reward. They appear in existing worlds, with a little vegetation and loose stone cleared from the approaches.
 
 <details>
 <summary>Reveal eight discoveries and the story in their markings</summary>
@@ -156,7 +156,7 @@ The default world uses seed 732. Append ?seed=812 to the preview to start or res
 
 - resources.ts indexes existing trees, deposits, flowers and ten additional types of ground cover in the active window. Each entry has a stable world-local ID, a position, a biome, a label, a resource category and a regeneration timer type. The `nearby` query takes a 3D position, a radius in metres and the saved changes. Results are ordered by distance. Use it around the player on the surface. The query does not check line of sight or determine whether the traveller can reach an object.
 - patchArt.ts generates the ten new models. The same patches feed the renderer and the query, so a change of draw distance or camera direction cannot change a resource ID.
-- traces.ts selects slopes, field edges and shorelines. drowned.ts samples the bed for flooded ruins. Rendering and movement share the positions of steps, channel blocks and solid stonework. relics.ts builds and retires the stone meshes. The map continues to show the surrounding terrain.
+- traces.ts selects slopes, field edges and shorelines. drowned.ts samples the bed for flooded ruins. sanctuary.ts checks dry ground for ceremonial sites after earlier discoveries have been placed. Rendering and movement share the positions of steps, channel blocks and solid stonework. relics.ts builds and retires the stone meshes. The map continues to show the surrounding terrain.
 - weather.ts derives fronts and the timing of thunder from the world seed and saved game time. atmosphere.ts renders the sky. ambience.ts handles procedural audio. wildlife.ts batches nearby flocks, insects and fish. landforms.ts shares seeded site definitions between terrain, water and decorative meshes.
 - world.ts defines biome profiles, seeded integer hashing, elevation, terrain interpolation, habitat suitability, resource IDs and real-time regeneration intervals. Five profiles control tree colour, density and scale, ground cover, mineral colour and habitat. Each herb type uses a distinct instanced model. Deposits share low-poly geometry. Natural distribution varies with elevation and local noise. Harvesting removes herbs for five minutes, trees for two hours and minerals for four hours. Older flattened flower patches still recover.
 - geology.ts chooses the rock formations and defines cave cross-sections. passage.ts tracks the active floor, side walls, camera and transition through a cave mouth. grottoes.ts builds and streams the rock, crystal and water meshes.
@@ -183,6 +183,8 @@ See [Phase 2 results](PHASE2.md) and the [Phase 1 baseline](VERIFICATION.md).
 ## Phase 1 graphical review
 
 [Art sources, licences and limitations](ART.md) · [Verification](VERIFICATION.md) · [Render samples](review/results.json)
+
+See the [environment check and optional relic gallery](PHASE2.md#environment-check-and-devotional-relics) for the eight-seed survey and WebKit captures.
 
 Run `npm run visuals` against the local production server to capture 52 real WebGL views. Use `npm run visuals -- --diversity` for the [five biome close-ups](review/diversity.json), `npm run visuals -- --traces` for the six [land and shoreline views](review/traces.json) or `npm run visuals -- --drowned` for the two [submerged sites](review/drowned.json). The harness selects known coordinates using local saves in isolated browser contexts. These are rendered gameplay images with no post-processing.
 

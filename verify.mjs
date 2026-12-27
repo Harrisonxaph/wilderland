@@ -1561,6 +1561,7 @@ import { grottoes } from "./grottoes.ts";
 
 // Relics should be rare, stable across streaming and absent from the spawn view.
 {
+  const { sacred, devotional } = await import("./sanctuary.ts");
   const { place, stride } = await import("./traces.ts");
   const { relicGeometry, relics } = await import("./relics.ts");
   const { passages } = await import("./passage.ts");
@@ -1576,6 +1577,7 @@ import { grottoes } from "./grottoes.ts";
       "channel",
       "gate",
       "court",
+      ...sacred,
     ],
   );
   const counts = {
@@ -1587,7 +1589,17 @@ import { grottoes } from "./grottoes.ts";
     quern: 0,
     gate: 0,
     court: 0,
+    shrine: 0,
+    bell: 0,
+    font: 0,
   };
+  for (const s of sites.filter((s) => devotional(s.kind))) {
+    const oldCamp = generate(732, [{ x: s.x + 0.7, z: s.z }]);
+    assert.deepEqual(
+      oldCamp.history.nearby(0, 0, 180),
+      sites.filter((t) => s.id !== t.id),
+    );
+  }
   let treads = 0,
     basins = 0;
   for (const seed of [0, 1, -505, 31, 42, 354, 732, 9031]) {
@@ -1598,7 +1610,14 @@ import { grottoes } from "./grottoes.ts";
       for (let j = -3; j <= 3; j++) {
         basins++;
         const entries = world.history.nearby(i * 320, j * 320, 180);
-        assert(entries.filter((s) => !s.piers).length <= (!i && !j ? 6 : 1));
+        assert(
+          entries.filter((s) => !s.piers && !devotional(s.kind)).length <=
+            (!i && !j ? 6 : 1),
+        );
+        assert(
+          entries.filter((s) => devotional(s.kind)).length <=
+            (!i && !j ? 3 : 1),
+        );
         assert(entries.filter((s) => s.piers).length <= (!i && !j ? 2 : 1));
         for (const s of entries) {
           counts[s.kind]++;

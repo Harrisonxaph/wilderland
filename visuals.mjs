@@ -240,7 +240,7 @@ try {
     if (name === "Hart") assert.deepEqual(state.traces, ["carving"]);
     if (name === "OldSteps") assert.deepEqual(state.traces, ["steps"]);
     if (name === "GrindingStone") assert.deepEqual(state.traces, ["quern"]);
-    if (name === "HighWater") assert.deepEqual(state.traces, ["gauge"]);
+    if (name === "HighWater") assert.deepEqual(state.traces, ["gauge", "font"]);
     if (name === "DryChannel") assert.deepEqual(state.traces, ["channel"]);
     if (name === "DrownedGate") assert.deepEqual(state.traces, ["gate"]);
     else if (name === "FloodCourt") assert.deepEqual(state.traces, ["court"]);

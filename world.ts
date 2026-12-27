@@ -95,7 +95,10 @@ export function recover(changes: Changes, now = Date.now()) {
     }
   return dirty;
 }
-export function generate(seed: number) {
+export function generate(
+  seed: number,
+  camp: readonly { x: number; z: number }[] = [],
+) {
   function hash(i: number, j: number) {
     let h =
       Math.imul(i, 374761393) ^
@@ -223,61 +226,66 @@ export function generate(seed: number) {
       (Math.abs(x - land.rift.x) < 35 && Math.abs(z - land.rift.z) < 22) ||
       formations.nearby(x, z, 36).length > 0 ||
       !!rivers.section(x, z),
+    camp,
+    naturalNode,
   );
+  // Check sites against the same seeded resources used by the chunk builder.
+  // This layer deliberately has no dependency on historical sites.
+  function naturalNode(a: number, b: number) {
+    const x = (a + hash(a, b)) * 4.8,
+      z = (b + hash(a + 177, b)) * 4.8;
+    const y = floorAt(x, z),
+      region = zone(x, z, y),
+      profile = biomes[region];
+    if (
+      y < 0.08 ||
+      formations.clear(x, z) ||
+      land.clear(x, z) ||
+      Math.hypot(x - grove.x, z - grove.z - 6) < 15.4 ||
+      // Leave an opening on the downslope side of the great pool.
+      (Math.abs(x - rivers.greatFalls.pool.x) < 4 &&
+        Math.abs(z - rivers.greatFalls.pool.z + 18) < 6) ||
+      (rivers.section(x, z) && y < surfaceAt(x, z) + 0.24) ||
+      Math.hypot(x, z) < 6 ||
+      (Math.abs(x) < 4 && z > -18 && z < 10)
+    )
+      return;
+    let young = false;
+    let tree =
+      hash(a, b + 142) < profile.density * (0.52 + noise(x / 17, z / 17));
+    if (!tree && hash(a, b - 74) > (region === "Mountains" ? 0.56 : 0.19)) {
+      // Add saplings in vacant woodland cells without replacing deposits.
+      if (
+        region !== "Woodland" ||
+        hash(a + 66, b - 39) > 0.33 + 0.63 * noise(x / 14 + 57, z / 14)
+      )
+        return;
+      young = true;
+      tree = true;
+    }
+    const s =
+      (0.55 + hash(a - 48, b) ** 2 * 1.14) *
+      (tree ? profile.scale : 1) *
+      (young ? 0.57 : 1);
+    return {
+      x,
+      y: y - (tree ? 0.48 : 0.2),
+      z,
+      s,
+      tree,
+      region,
+      color: tree ? profile.leaf : profile.ore,
+      young,
+      slot: 0,
+      form: tree ? treeForm(x, z, region) : null,
+    };
+  }
   function populate(cx: number, cz: number) {
     const out = [];
     for (let i = 0; i < 100; i++) {
-      const a = cx * 10 + (i % 10),
-        b = cz * 10 + Math.floor(i / 10),
-        x = (a + hash(a, b)) * 4.8,
-        z = (b + hash(a + 177, b)) * 4.8;
-      const y = floorAt(x, z),
-        region = zone(x, z, y),
-        profile = biomes[region];
-      if (
-        y < 0.08 ||
-        formations.clear(x, z) ||
-        land.clear(x, z) ||
-        history.clear(x, z) ||
-        Math.hypot(x - grove.x, z - grove.z - 6) < 15.4 ||
-        // Leave an opening on the downslope side of the great pool.
-        (Math.abs(x - rivers.greatFalls.pool.x) < 4 &&
-          Math.abs(z - rivers.greatFalls.pool.z + 18) < 6) ||
-        (rivers.section(x, z) && y < surfaceAt(x, z) + 0.24) ||
-        Math.hypot(x, z) < 6 ||
-        (Math.abs(x) < 4 && z > -18 && z < 10)
-      )
-        continue;
-      let young = false;
-      let tree =
-        hash(a, b + 142) < profile.density * (0.52 + noise(x / 17, z / 17));
-      if (!tree && hash(a, b - 74) > (region === "Mountains" ? 0.56 : 0.19)) {
-        // Add saplings in vacant woodland cells without replacing deposits.
-        if (
-          region !== "Woodland" ||
-          hash(a + 66, b - 39) > 0.33 + 0.63 * noise(x / 14 + 57, z / 14)
-        )
-          continue;
-        young = true;
-        tree = true;
-      }
-      const s =
-        (0.55 + hash(a - 48, b) ** 2 * 1.14) *
-        (tree ? profile.scale : 1) *
-        (young ? 0.57 : 1);
-      out.push({
-        id: cx + "," + cz + ":" + i,
-        x,
-        y: y - (tree ? 0.48 : 0.2),
-        z,
-        s,
-        tree,
-        region,
-        color: tree ? profile.leaf : profile.ore,
-        young,
-        slot: 0,
-        form: tree ? treeForm(x, z, region) : null,
-      });
+      const n = naturalNode(cx * 10 + (i % 10), cz * 10 + Math.floor(i / 10));
+      if (n && !history.clear(n.x, n.z))
+        out.push({ id: cx + "," + cz + ":" + i, ...n });
     }
     return out;
   }

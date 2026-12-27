@@ -1,8 +1,15 @@
+import {
+  sacredSites,
+  devotional,
+  type Devotion,
+  type NaturalNode,
+} from "./sanctuary.ts";
 import { drownedSites, type Pier } from "./drowned.ts";
 import type { Vector3 } from "three";
 
 type Field = (x: number, z: number) => number;
 type Kind =
+  | Devotion
   | "steps"
   | "carving"
   | "statue"
@@ -25,6 +32,16 @@ export type Trace = {
   piers?: Pier[];
   treads: { height: number; left: number; right: number }[];
 };
+// Side and approach radii in the local frame. Most monuments have
+// a single upright base, while the bell spans two piers.
+const bases: Partial<Record<Kind, [number, number]>> = {
+  bell: [1.52, 0.82],
+  font: [1.11, 1.06],
+  shrine: [1.11, 1.06],
+  carving: [1.48, 0.99],
+  gauge: [0.78, 0.61],
+};
+const upright = [0.91, 0.84] as const;
 export const stride = 0.58;
 export function place(site: Trace, u: number, v: number) {
   return {
@@ -40,6 +57,8 @@ export function traces(
   floor: Field,
   water: Field,
   excluded: (x: number, z: number) => boolean,
+  camp: readonly { x: number; z: number }[],
+  node: NaturalNode,
 ) {
   const cache = new Map<string, Trace[]>();
   function sites(i: number, j: number) {
@@ -185,6 +204,7 @@ export function traces(
       find(k < 0.35 ? "channel" : k < 0.7 ? "quern" : "gauge", 0, 0, 0);
     }
     drownedSites(i, j, hash, floor, excluded, result);
+    sacredSites(i, j, hash, floor, water, excluded, result, camp, node);
     if (cache.size >= 24) cache.delete(cache.keys().next().value!);
     cache.set(key, result);
     return result;
@@ -218,6 +238,15 @@ export function traces(
       if (Math.abs(a) > 6 || Math.abs(b) > 6) continue;
       const u = Math.abs(a * s.cos - b * s.sin),
         v = a * s.sin + b * s.cos;
+      if (devotional(s.kind)) {
+        if (
+          grass
+            ? u < (s.kind === "bell" ? 1.19 : 0.86) && Math.abs(v) < 0.67
+            : a * a + b * b < 2.65 ** 2
+        )
+          return true;
+        continue;
+      }
       if (s.piers) {
         if (u < 1.38 && v > -3.4 && v < 4.25) return true;
         if (s.kind === "court" && u < 2.8 && Math.abs(v + 1.62) < 1.17)
@@ -395,8 +424,7 @@ export function traces(
           p.z = q.z;
         }
       }
-      const a = s.kind === "carving" ? 1.48 : s.kind === "gauge" ? 0.78 : 0.91,
-        b = s.kind === "carving" ? 0.99 : s.kind === "gauge" ? 0.61 : 0.84;
+      const [a, b] = bases[s.kind] ?? upright;
       const u = ((p.x - s.x) * s.cos - (p.z - s.z) * s.sin) / a;
       const v = ((p.x - s.x) * s.sin + (p.z - s.z) * s.cos) / b;
       const d = Math.hypot(u, v);

@@ -3,7 +3,7 @@
   "version": "1.0.0",
   "description": "",
   "scripts": {
-    "test": "node phase2.mjs && node verify.mjs && node sounds.mjs && node test.mjs",
+    "test": "node phase2.mjs && node environment-audit.mjs && node verify.mjs && node sounds.mjs && node test.mjs",
     "build": "tsc --noEmit && vite build",
     "dev": "vite",
     "visuals": "node visuals.mjs",
