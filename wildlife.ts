@@ -263,7 +263,8 @@ export function wildlife(w: World) {
         if (d > (compact ? 12 : 19) || count.fish >= (compact ? 12 : 24))
           continue;
         for (let j = 0; j < 4; j++) {
-          const a = time * 0.53 + phase + j * 0.56,
+          const a =
+              time * 0.53 + phase + j * 0.32 + sin(time * 0.62 + phase) * 0.7,
             r = 1.1 + 0.23 * sin(j * 4);
           pose(
             x + r * cos(a) + (deep && d < 4 ? (x - p.x) * 0.14 * (4 - d) : 0),

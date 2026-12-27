@@ -225,10 +225,25 @@ export function banks(
     }
     return cascade;
   }
+  const spans: {
+    x: number;
+    z: number;
+    y: number;
+    half: number;
+    slope: number;
+  }[] = [];
+  function crossing(x: number, z: number, bed: number) {
+    for (const b of spans) {
+      if (Math.abs(z - b.z) < 0.46 && Math.abs(x - b.x) < b.half + 0.2)
+        return Math.max(bed, b.y + 0.36 + (x - b.x) * b.slope);
+    }
+    return bed;
+  }
   function rebuild(mx: number, mz: number) {
     lastX = mx;
     lastZ = mz;
     rock.count = logs.count = 0;
+    spans.length = 0;
     const place = (
       mesh: T.InstancedMesh,
       x: number,
@@ -245,10 +260,75 @@ export function banks(
       matrix.scale.set(w, h, d);
       matrix.rotation.set(0, angle, tilt, "YXZ");
       matrix.updateMatrix();
+      if (mesh === rock)
+        mesh.setColorAt(
+          mesh.count,
+          new T.Color(
+            world.zone(x, z, y) === "Woodland" ||
+              world.zone(x, z, y) === "Marshlands"
+              ? 0x9fbd74
+              : 0xe4e2da,
+          ),
+        );
       mesh.setMatrixAt(mesh.count++, matrix.matrix);
     };
     const wanted = new Set<Drop>();
     for (const river of world.rivers.nearby(mx, mz, 128)) {
+      for (const row of river.rows) {
+        if (
+          row.lip ||
+          row.white > 0.1 ||
+          row.width > 5.8 ||
+          Math.hypot(row.x - mx, row.z - mz) > 85 ||
+          world.hash(row.z + 111, Math.floor(row.x)) > 0.038
+        )
+          continue;
+        let half = row.width;
+        while (
+          half < 8 &&
+          (world.floorAt(row.x - half, row.z) < row.level + 0.08 ||
+            world.floorAt(row.x + half, row.z) < row.level + 0.08)
+        )
+          half += 0.4;
+        const a = world.floorAt(row.x - half, row.z),
+          b = world.floorAt(row.x + half, row.z);
+        if (
+          half >= 8 ||
+          Math.abs(a - b) > 1.1 ||
+          Math.max(a, b) > row.level + 1.2
+        )
+          continue;
+        spans.push({
+          x: row.x,
+          z: row.z,
+          y: (a + b) * 0.5,
+          half,
+          slope: (b - a) / (2 * half),
+        });
+        place(
+          logs,
+          row.x,
+          (a + b) * 0.5,
+          row.z,
+          half / 1.29,
+          1.4,
+          1.95,
+          0,
+          Math.atan2(b - a, 2 * half),
+        );
+        for (let i = 0; i < 3; i++)
+          place(
+            logs,
+            row.x - half + 0.25,
+            a + 0.06,
+            row.z + (i - 1) * 0.31,
+            0.62,
+            0.68,
+            0.66,
+            i - 1,
+            0.08,
+          );
+      }
       for (const drop of river.drops) {
         const { pool, top } = drop;
         if (Math.hypot(pool.x - mx, pool.z - mz) > 118) continue;
@@ -405,6 +485,7 @@ export function banks(
       }
     for (const mesh of [rock, logs]) {
       mesh.instanceMatrix.needsUpdate = true;
+      if (mesh.instanceColor) mesh.instanceColor.needsUpdate = true;
       mesh.computeBoundingSphere();
     }
   }
@@ -422,5 +503,5 @@ export function banks(
     }
     return nearest;
   }
-  return { group, update, rock, logs, falls };
+  return { group, update, rock, logs, falls, crossing, spans };
 }

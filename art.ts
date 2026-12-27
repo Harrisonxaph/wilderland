@@ -117,7 +117,8 @@ export function groundMaterial(
         : `
  vec2 axis=normalize(instanceMatrix[0].xz);
  float wave=sin(dot(origin,vec2(.73,.41))+gust*2.)+.4*sin(origin.y*2.+gust*3.);
- vec2 bend=vec2(.74,.32)*wave;
+ float gustFront=.82+.32*sin(dot(origin,vec2(.14,.09))-gust*1.6);
+ vec2 bend=vec2(.74,.32)*wave*gustFront;
  ${
    kind === "grass"
      ? `

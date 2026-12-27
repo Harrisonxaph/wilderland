@@ -1083,7 +1083,10 @@ export function fieldArt(
     for (const t of foes.trail.signs) {
       if (distance(p, t) > 19 || t.type === "call") continue;
       const { x, y, z, angle: a, type: k } = t;
-      if (k === "spoor" || k === "scrape" || k === "grazing") {
+      if (k === "blood") {
+        mark(x, y + 0.044, z, 0.105, 0.017, 0.08, a, 0x8a291a);
+        mark(x + 0.1, y + 0.045, z + 0.12, 0.049, 0.018, 0.063, a, 0x812516);
+      } else if (k === "spoor" || k === "scrape" || k === "grazing") {
         for (const side of [-1, 1])
           mark(
             x + side * 0.075 * cos(a),

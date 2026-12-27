@@ -762,7 +762,12 @@ const floorAt = (x: number, z: number): number =>
       : game.iceFloor(
           x,
           z,
-          homeSurface(log.data.life?.home, x, z, travel.floorAt(x, z)),
+          homeSurface(
+            log.data.life?.home,
+            x,
+            z,
+            bank.crossing(x, z, travel.floorAt(x, z)),
+          ),
         );
 let resourcesDirty = false,
   shoulder = 0;
@@ -1564,7 +1569,11 @@ renderer.setAnimationLoop((t) => {
   if (submerged) {
     const absorption = Math.exp(-0.072 * depth);
     fog.color.set(0x196779).multiplyScalar((0.19 + 0.81 * day) * absorption);
-    fog.density = (gear.head === "mask" ? 0.046 : 0.076) + 0.002 * depth;
+    fog.density =
+      (gear.head === "mask" ? 0.046 : 0.076) +
+      0.002 * depth +
+      (region === "Marshlands" ? 0.024 : 0) +
+      front.rain * 0.012;
     ambient.color.set(0x8fe6eb);
     ambient.groundColor.set(0x629998);
     ambient.intensity = 1.25 + day * 0.9;

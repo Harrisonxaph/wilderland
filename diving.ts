@@ -112,6 +112,8 @@ export function lagoon(
       vec3 colour=mix(vec3(.012,.153,.164)*(.6+.75*a.g+.65*b.g),vec3(.39,.85,.98)*(.75+.46*b.g),window);
       colour+=vec3(.68,.89,.92)*pow(glow,18.)*(.46+a.g)*window;
       colour+=vec3(.08,.26,.25)*a.b*max(0.,angle);
+      float rays=pow(max(0.,.54+.22*sin(v.x*1.4+v.z*.8+a.r*2.)+.24*cos(v.z*2.8+b.g*3.)),4.);
+      colour+=rays*vec3(.23,.36,.27)*smoothstep(.07,.84,glow)*window;
       float range=smoothstep(3.,21.,distance(v,cameraPosition));
       gl_FragColor=vec4(mix(colour*(.074+light*.926),haze,range),1.);
       #include <colorspace_fragment>
@@ -121,6 +123,9 @@ export function lagoon(
   const group = new T.Group();
   scene.add(group);
   group.add(ceiling);
+  const wake = { value: new T.Vector3() },
+    silt = { value: 0 },
+    last = new T.Vector3();
   const coords = [];
   for (let i = 1; i <= 280; i++)
     coords.push((i * 0.618) % 1, (i * 0.75487) % 1, (i * 0.417) % 1);
@@ -129,19 +134,25 @@ export function lagoon(
   const motes = new T.Points(
     points,
     new T.ShaderMaterial({
-      uniforms: { time, light },
+      uniforms: { time, light, wake, silt },
       transparent: true,
       depthWrite: false,
       vertexShader: `
-    uniform float time;
+    uniform float time,silt; uniform vec3 wake;
     varying float alpha;
     void main(){
       vec3 drift=vec3(.09*sin(time+position.z*19.),time*(.21+.53*position.z),time*.073);
       vec3 d=mod(position*12.+drift-cameraPosition+6.,12.)-6.;
+      bool dust=position.x<.21;
+      if(dust){
+       vec3 driftBed=vec3(sin(position.z*120.),position.y*.46,cos(position.z*120.))*(.38+position.z*1.8);
+       d=wake-cameraPosition+driftBed+vec3(.04*sin(time+position.z*90.),(1.-silt)*.8,0.);
+      }
       vec4 eye=viewMatrix*vec4(cameraPosition+d,1.);
       gl_Position=projectionMatrix*eye;
       gl_PointSize=clamp(7./max(.65,-eye.z),1.,7.);
       alpha=(1.-smoothstep(3.,6.,length(d)))*smoothstep(.3,1.3,-eye.z);
+      if(dust){alpha*=silt*.75;gl_PointSize*=2.;}
     }`,
       fragmentShader: `
     uniform float light;
@@ -156,6 +167,16 @@ export function lagoon(
   group.add(motes);
   const bed = shoals(scene, world, time);
   function update(p: T.Vector3, under: boolean, seconds: number, day: number) {
+    if (under) {
+      const dt = Math.max(0, seconds - time.value),
+        floor = world.floorAt(p.x, p.z);
+      silt.value = Math.max(0, silt.value - dt * 0.53);
+      if (p.y < floor + 1.25 && last.distanceToSquared(p) > 0.0225) {
+        wake.value.set(p.x, floor + 0.16, p.z);
+        silt.value = 1;
+        last.copy(p);
+      }
+    } else silt.value = 0;
     group.visible = under;
     ceiling.position.set(p.x, 0, p.z);
     time.value = seconds;

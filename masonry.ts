@@ -1083,7 +1083,46 @@ export function* assemble(site: District, plan?: Layout, detail = true) {
               gold,
             );
       }
-      box(x, stepY(z) + 6.52, z, 4.04, 0.45, 4.04, dark);
+      const breach = room === "annex" && i * v.hand === 4 && j === 3;
+      const ha = stepY(z) + 6.52;
+      if (breach) {
+        // A broken shaft opens into the daylight. Hang roots away from the walking surface.
+        for (const side of [-1, 1]) {
+          box(x + side * 1.61, ha, z, 0.84, 0.45, 4.04, dark);
+          box(x, ha, z + side * 1.61, 2.42, 0.45, 0.84, dark);
+          beam(
+            [x + side, ha, z],
+            [x + 0.78 * side, ha - 1.8, z + 0.3],
+            0.091,
+            bark,
+          );
+          beam(
+            [x + 0.78 * side, ha - 1.8, z + 0.3],
+            [x + side * 0.6, ha - 2.6, z + 0.72],
+            0.033,
+            bark,
+          );
+        }
+        for (let k = 1; k <= 3; k++) {
+          for (const side of [-1, 1])
+            box(x + side * 1.32, ha + k, z, 0.26, 1, 2.7, stone);
+          for (const side of [-1, 1])
+            box(x, ha + k, z + side * 1.32, 2.45, 1, 0.26, stone);
+        }
+        box(x, ha + 3.5, z, 2.6, 0.14, 2.6, 0xa3e7ff, 2.2);
+      } else box(x, ha, z, 4.04, 0.45, 4.04, dark);
+      // Three tide cuts point to the concealed turn.
+      if (room === "secret" || breach)
+        for (let k = 0; k < 3; k++)
+          box(
+            x,
+            stepY(z) + 0.02,
+            z + 0.26 * k,
+            1.24 - k * 0.19,
+            0.026,
+            0.058,
+            gold,
+          );
     }
     for (const w of v.walls) {
       yield;

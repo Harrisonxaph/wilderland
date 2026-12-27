@@ -29,6 +29,7 @@ type Sign = Position & {
     | "antler"
     | "nest"
     | "den"
+    | "blood"
     | "scrape"
     | "grazing";
   ttl: number;
@@ -213,7 +214,12 @@ export function hunt(
         signs.filter((t) => t.type === "spoor" || t.type === "scrape").length <
           34
       )
-        add(c, c.wolf ? "scrape" : "spoor", 24, c);
+        add(
+          c,
+          c.hp < type.hp * 0.6 ? "blood" : c.wolf ? "scrape" : "spoor",
+          c.hp < type.hp * 0.6 ? 42 : 24,
+          c,
+        );
       if (
         !c.wolf &&
         c.flee <= 0 &&
@@ -314,6 +320,27 @@ export function hunt(
       if (night !== c.wolf && phase < 16) {
         c.idle = "sleep";
         continue;
+      }
+      if (!c.wolf && phase >= 16 && phase < 23) {
+        // Sample a short route to drink during a herd tick, never per frame.
+        let low = c.y - w.surfaceAt(c.x, c.z);
+        for (let i = 0; i < 5 && low > 0.53; i++) {
+          const x = c.x + 4 * Math.sin(i * 1.257),
+            z = c.z + 4 * Math.cos(i * 1.257);
+          if (Math.hypot(x - c.home.x, z - c.home.z) > 13) continue;
+          const y = w.floorAt(x, z),
+            height = y - w.surfaceAt(x, z);
+          if (height > 0.12 && height < low) {
+            low = height;
+            c.goal = { x, y, z };
+            c.idle = "to water";
+          }
+        }
+        if (c.goal) continue;
+        if (low <= 0.53) {
+          c.idle = "drink";
+          continue;
+        }
       }
       if (phase < 9 && !c.wolf) {
         c.idle = c.y - w.surfaceAt(c.x, c.z) < 0.65 ? "drink" : "graze";

@@ -8,6 +8,33 @@ import { archive, survey } from "./survey.ts";
 import { backupPanel, readWorld } from "./backups.ts";
 import { items, type Station, type Survival } from "./provisions.ts";
 import { biomes, type Changes, type World } from "./world.ts";
+export const threads = [
+  {
+    ids: ["hidden", "gauge", "steps", "gate", "channel", "font"],
+    story:
+      "Three cuts at rising heights. The last sits above the lintel. How long did the water take to climb that far?",
+  },
+  {
+    ids: ["village", "fort", "bell", "quern", "court", "shrine"],
+    story:
+      "An empty grain court. A bell left in its cradle. The roads all lead uphill.",
+  },
+  {
+    ids: ["skyhorn", "elderhart", "hind", "statue", "crown", "carving"],
+    story:
+      "The same forked brow turns up in bone, in stone and on the old prayer marks.",
+  },
+  {
+    ids: ["abyssal", "strandjaw", "fossil", "longhorn", "longtusk"],
+    story:
+      "Salt still fills the hollows in the bone, even this far from the shore.",
+  },
+  {
+    ids: ["meridian", "orrery", "depths", "aurora"],
+    story:
+      "A line of sight between a broken dial and the northern lights. The missing teeth face the sea.",
+  },
+];
 type Point = { x: number; z: number };
 export type Save = Point & {
   life?: Survival;
@@ -173,6 +200,10 @@ export function atlas(
     spot: Point = { x, z },
     down: Point | undefined,
     origin = { x, z };
+  const overlay = document.createElement("select");
+  overlay.setAttribute("aria-label", "Known discoveries");
+  get("center").after(overlay);
+  overlay.onchange = () => draw();
   function draw() {
     const w = (canvas.width = canvas.clientWidth * 2),
       h = (canvas.height = canvas.clientHeight * 2);
@@ -235,6 +266,25 @@ export function atlas(
         q.names.length === 1 ? q.names[0] : "Camp · " + q.names.length;
       ctx.fillText("◇ " + label, u(q.x) - 6, v(q.z) - 10);
     }
+    if (overlay.value) {
+      ctx.fillStyle = "#a9f2dd";
+      const occupied = new Set<string>();
+      for (const entry of [...(data.notes ?? [])].reverse()) {
+        const [category, title] = catalogue[entry.id];
+        if (
+          overlay.value !== category &&
+          !(overlay.value === "memo" && entry.memo)
+        )
+          continue;
+        const px = u(entry.x),
+          pz = v(entry.z),
+          key = Math.floor(px / 100) + "," + Math.floor(pz / 22);
+        if (Math.abs(px) > w / 4 || Math.abs(pz) > h / 4 || occupied.has(key))
+          continue;
+        occupied.add(key);
+        ctx.fillText("✧ " + title, px, pz);
+      }
+    }
     ctx.strokeStyle = "white";
     ctx.lineWidth = 2;
     ctx.strokeRect(u(spot.x) - 9, v(spot.z) - 9, 18, 18);
@@ -293,6 +343,15 @@ export function atlas(
   }
   get("atlas").onclick = () => {
     reset();
+    const current = overlay.value;
+    overlay.replaceChildren(
+      new Option("Map layers", ""),
+      new Option("My notes", "memo"),
+      ...[...new Set((data.notes ?? []).map((n) => catalogue[n.id][0]))].map(
+        (n) => new Option(n, n),
+      ),
+    );
+    overlay.value = current;
     book.showModal();
     list();
     center();
@@ -335,7 +394,32 @@ export function atlas(
         : category;
       get("sketch").setAttribute("d", path);
       get("noteTitle").textContent = title;
-      get("prose").textContent = text;
+      const prose = get("prose");
+      prose.textContent = text;
+      if (entry) {
+        for (const thread of threads) {
+          if (!thread.ids.includes(entry.id)) continue;
+          const links = notes.filter(
+            (o) => o !== entry && thread.ids.includes(o.id),
+          );
+          if (!links.length) continue;
+          const panel = document.createElement("div");
+          panel.className = "echoes";
+          panel.textContent = thread.story;
+          for (const link of links) {
+            const b = document.createElement("button");
+            b.textContent = catalogue[link.id][1];
+            b.onclick = () => {
+              filter.value = "";
+              for (const row of subjects.children)
+                (row as HTMLElement).hidden = false;
+              read(link);
+            };
+            panel.append(b);
+          }
+          prose.append(panel);
+        }
+      }
       show.hidden = !entry;
       memo.hidden = !entry;
       memo.value = entry?.memo ?? "";

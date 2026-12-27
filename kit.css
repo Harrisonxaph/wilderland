@@ -1413,3 +1413,4 @@ body.siting > :not(canvas):not(#kit) {
 #kit .plans button{display:block;text-align:left;line-height:1.5;height:auto;padding:9px}
 #kit .plans small{display:block;color:#bfdfd7}
 #kit .plans [hidden],#kit .entry[hidden],#kit .recipeFoot[hidden]{display:none}
+.echoes{border-top:1px solid #927851;padding:10px 0;margin-top:12px;font-style:italic}.echoes button{display:block;margin:5px 0;min-height:44px;width:100%;position:static}

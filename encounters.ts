@@ -398,6 +398,7 @@ export function encounters(
     const plated = ["crab", "ram"].includes(data.form);
     play(plated ? "parry" : kind === "axe" ? "chop" : "hit");
     burst(c, plated);
+    if (direct) trail.state.rustle = 3;
     if (direct && (counter || kind === "axe" || heavy)) impactPulse = 0.085;
     c.hp -= damage;
     c.flash = 0.21;
@@ -873,6 +874,20 @@ export function encounters(
       );
       if (!c.angry && data.form === "lynx" && l.effects?.light && d < 7)
         c.retreat = 1.1;
+      if (
+        territory &&
+        !safe &&
+        !c.angry &&
+        d < radius + 3 &&
+        d > radius &&
+        !alert &&
+        !c.elite
+      ) {
+        alert = defending
+          ? "Young nearby · Give them room"
+          : "Territory · Keep your distance";
+        c.angle = Math.atan2(p.x - c.x, p.z - c.z);
+      }
       const alerted = c.provoked > 0 || c.alarm > 0;
       const detects =
         c.elite && !c.angry && !scout
@@ -966,9 +981,11 @@ export function encounters(
         continue;
       }
       const audible = trail.state.noise;
+      const alarmed = !c.wolf && trail.state.rustle > 1.7 && d < 10;
       const visible =
-        d < sense * (concealed ? 2.45 : night ? 3.5 : 5) &&
-        !geometry.obscured(c, p);
+        alarmed ||
+        (d < sense * (concealed ? 2.45 : night ? 3.5 : 5) &&
+          !geometry.obscured(c, p));
       const panicked =
         fleeing || (!c.wolf && (d < audible || visible || c.flee > 0) && !safe);
       if (!c.wolf && !safe && !panicked && noise > 0 && d < audible + 3) {

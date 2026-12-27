@@ -268,6 +268,8 @@ void main(){
  if(stream>.01){
    vec3 riffle=texture2D(ripples,run*vec2(.57,.18)+swell.rg*.09).rgb;
    float streak=smoothstep(.35,.76,riffle.g+.28*chop.b);
+   float strings=smoothstep(.61,.83,riffle.r*.65+riffle.b*.35+.09*sin(run.x*24.+run.y*1.7));
+   lace+=stream*(.24*strings+.25*chop.b*(1.-smoothstep(.04,.45,depth)));
    float plunge=1.-smoothstep(.0,.64,slopeUp);
    lace+=stream*(.14*riffle.b+.07*streak)+rapids*(.15+.41*streak+.28*swell.b)*(1.-.77*plunge);
    col=mix(col,daylight*vec3(.045,.36,.33),stream*(.23+.46*streak));

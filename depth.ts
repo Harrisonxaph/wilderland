@@ -345,6 +345,30 @@ export function layout(site: District) {
   room("passage", 4, 1, 1, 1);
   room("passage", 5, 1, 1, 1);
   room("secret", 6, 1, 2, 2);
+  // Extend old floors only. A character saved on any legacy tile still has a floor.
+  switch (site.style) {
+    case "Coastlands":
+    case "Marshlands":
+      room("gallery", 4, 5, 1, 4);
+      room("gallery", hall + 1, 8, 3 - hall, 1);
+      if (site.style === "Marshlands") room("annex", 5, 7, 2, 2);
+      break;
+    case "Mountains":
+      room("gallery", -far - 2, 3, 1, 4);
+      room("annex", -far - 1, 6, 1, 1);
+      break;
+    case "Woodland":
+      room("gallery", 6, 3, 1, 3);
+      room("gallery", 4, 5, 2, 1);
+      break;
+    case "Meridian":
+      room("gallery", 6, 3, 1, 6);
+      room("gallery", 3, 8, 3, 1);
+      break;
+    case "Meadows":
+      room("annex", -far - 2, 1, 3, 1);
+      break;
+  }
   const cell = (x: number, z: number) =>
     Math.abs(x) > 40 || z > 0 || z < -40
       ? undefined

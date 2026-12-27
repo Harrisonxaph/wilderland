@@ -134,7 +134,7 @@ export function archive(seed: number, map: ReturnType<typeof survey>) {
       tx.oncomplete = () => resolve(result);
       tx.onabort = () => reject(tx.error);
     });
-    return JSON.stringify({ ...JSON.parse(meta.state), pages });
+    return JSON.stringify({ ...JSON.parse(meta.state), seen: [], pages });
   }
   return { write, read };
 }
