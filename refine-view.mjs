@@ -1,19 +1,23 @@
-import { chromium,webkit } from "playwright-core";
+import { chromium, webkit } from "playwright-core";
 import assert from "node:assert/strict";
 import { generate, regen } from "./world.ts";
 import { build, cost } from "./settlement.ts";
 import { restore, give, use } from "./provisions.ts";
-const browser = process.env.WILDERLAND_WEBKIT==="1"?await webkit.launch({headless:true}):await chromium.launch({
-  executablePath: process.env.CHROME || "/usr/bin/chromium",
-  args: ["--enable-unsafe-swiftshader"],
-});
+const browser =
+  process.env.WILDERLAND_WEBKIT === "1"
+    ? await webkit.launch({ headless: true })
+    : await chromium.launch({
+        executablePath: process.env.CHROME || "/usr/bin/chromium",
+        args: ["--enable-unsafe-swiftshader"],
+      });
 const errors = [];
 try {
   const page = await browser.newPage({
     viewport: { width: 932, height: 480 },
     hasTouch: true,
   });
-  page.setDefaultTimeout(90000);console.log("Browser",browser.version());
+  page.setDefaultTimeout(90000);
+  console.log("Browser", browser.version());
   page.on("pageerror", (e) => errors.push(e.message));
   page.on("console", (m) => {
     if (m.type() === "error") errors.push(m.text());
@@ -160,50 +164,77 @@ try {
   await page.tap('[data-pick="3"]');
   await page.waitForFunction(() => wilderland.life.gear.weapon === "wand");
   for (const [width, height] of [
-    [390, 844],[844,390],[812,375],[667,375],[1024,768],[768,1024],
+    [390, 844],
+    [844, 390],
+    [812, 375],
+    [667, 375],
+    [1024, 768],
+    [768, 1024],
     [932, 480],
   ]) {
     await page.setViewportSize({ width, height });
-    for(const [left,large] of [[true,false],[true,true],[false,true],[false,false]]){
-    await page.evaluate(({left,large})=>{
-      document.body.classList.toggle("ctl-left",left);
-      document.body.classList.toggle("ctl-large",large);
-      document.body.classList.toggle("ctl-raised",large);
-    },{left,large});
-    const buttons = await page.evaluate(() =>
-      [
-        "quick",
-        "guard",
-        "evade",
-        "jump",
-        "strike",
-        "focus",
-        "pace",
-        "stick",
-      ].map((id) => [
-        id,
-        document.getElementById(id).getBoundingClientRect().toJSON(),
-      ]),
-    );
-    for (const [i, a] of buttons)
-      for (const [j, b] of buttons)
-        if (i !== j) {
-          assert(
-            a.width >= 44 && a.height>=44 && a.x >= 0 && a.right <= width && a.bottom <= height,
-            [width,height,left,large,i,a.width,a.height].join(" "),
-          );
-          assert(
-            a.right <= b.x ||
-              b.right <= a.x ||
-              a.bottom <= b.y ||
-              b.bottom <= a.y,
-            [width,height,left,large,i,"overlaps",j,JSON.stringify(a),JSON.stringify(b)].join(" "),
-          );
-        }
+    for (const [left, large] of [
+      [true, false],
+      [true, true],
+      [false, true],
+      [false, false],
+    ]) {
+      await page.evaluate(
+        ({ left, large }) => {
+          document.body.classList.toggle("ctl-left", left);
+          document.body.classList.toggle("ctl-large", large);
+          document.body.classList.toggle("ctl-raised", large);
+        },
+        { left, large },
+      );
+      const buttons = await page.evaluate(() =>
+        [
+          "quick",
+          "guard",
+          "evade",
+          "jump",
+          "strike",
+          "focus",
+          "pace",
+          "stick",
+        ].map((id) => [
+          id,
+          document.getElementById(id).getBoundingClientRect().toJSON(),
+        ]),
+      );
+      for (const [i, a] of buttons)
+        for (const [j, b] of buttons)
+          if (i !== j) {
+            assert(
+              a.width >= 44 &&
+                a.height >= 44 &&
+                a.x >= 0 &&
+                a.right <= width &&
+                a.bottom <= height,
+              [width, height, left, large, i, a.width, a.height].join(" "),
+            );
+            assert(
+              a.right <= b.x ||
+                b.right <= a.x ||
+                a.bottom <= b.y ||
+                b.bottom <= a.y,
+              [
+                width,
+                height,
+                left,
+                large,
+                i,
+                "overlaps",
+                j,
+                JSON.stringify(a),
+                JSON.stringify(b),
+              ].join(" "),
+            );
+          }
     }
   }
   console.log("PASS 5.5 28 touch layouts, both hands, landscape and portrait");
-  await page.evaluate(()=>document.body.classList.add("ctl-left"));
+  await page.evaluate(() => document.body.classList.add("ctl-left"));
   await page.tap("#quick");
   await page.tap("#field");
   await page.tap('[data-element="nature"]');

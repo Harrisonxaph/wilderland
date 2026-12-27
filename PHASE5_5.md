@@ -73,7 +73,7 @@ The renderer bends nearby grass around up to two animals, adds shallow-water spl
 
 ## Verification
 
-Integration builds ran through GitHub Actions on Linux with Node 24, TypeScript, Vite and Chromium using software WebGL. The screenshots in this guide come from the running game on a seeded test save with equipment and supplies provided. The camp uses the game's placement function. These checks exercise game logic and browser interaction. They cannot establish thermals, input latency, WebGL driver behaviour or sustained 30 FPS on iPhone or iPad Safari.
+Integration builds ran through GitHub Actions on Linux with Node 24, TypeScript and Vite. The main suite used Chromium with software WebGL. A separate Playwright run used Linux WebKit 27.2. The screenshots in this guide come from the running game on a seeded test save with equipment and supplies provided. The camp uses the game's placement function. These checks exercise game logic and browser interaction. They cannot establish thermals, input latency, WebGL driver behaviour or sustained 30 FPS on iPhone or iPad Safari.
 
 | Stage | Targeted verification | GitHub Actions |
 | --- | --- | --- |
@@ -85,7 +85,13 @@ Integration builds ran through GitHub Actions on Linux with Node 24, TypeScript,
 
 An early full browser run timed out during Guard against the Briarback. The instrumented rerun checked the actual touch target and the held guard state. The full runs on [5.2](https://github.com/Harrisonxaph/wilderland/actions/runs/52170382646), [5.3](https://github.com/Harrisonxaph/wilderland/actions/runs/52170909332) and [5.4](https://github.com/Harrisonxaph/wilderland/actions/runs/52171295821) passed. The final main workflow also runs the production scene, environment, construction, crafting and combat regressions.
 
-For a cloud rerun, install locked dependencies with `npm ci`, run `npm run build`, serve `dist` on port 3000 and run `npm test`, `npm run refine-views` and `npm run visuals`. Set `CHROME` to the installed Chromium executable. Run the review scripts in a disposable checkout because they refresh screenshots.
+[Live Vercel checks](https://github.com/Harrisonxaph/wilderland/actions/runs/52172724213) exercised the wheel, staff selection, crafting and combat on the published 5.5 build. An expanded layout check found an overlap with enlarged controls. After adjusting the controls, both [Chromium](https://github.com/Harrisonxaph/wilderland/actions/runs/52173255564) and [Linux WebKit](https://github.com/Harrisonxaph/wilderland/actions/runs/52173290779) passed the following checks.
+
+- Each of the eight movement, targeting and combat controls met a minimum 44 × 44 CSS pixels, stayed inside the viewport and avoided the other seven in 28 configurations per engine. The test used 390 × 844, 844 × 390, 812 × 375, 667 × 375, 1024 × 768, 768 × 1024 and 932 × 480 with both handedness settings at standard size and with enlarged, raised controls.
+- Touch actions selected a staff from the belt, changed its element, searched patterns and made a snare. These are simulated inputs, with no physical device attached.
+- The seeded creature survey covered 17 species in five regions and observed a maximum of nine active creatures. Vite reports a main bundle around 1.05 MB before gzip, 340 KB compressed. Asset and shader costs still need profiling on iOS.
+
+For a cloud rerun, install locked dependencies with `npm ci`, run `npm run build`, serve `dist` on port 3000 and run `npm test`, `npm run refine-views` and `npm run visuals`. Set `CHROME` to the installed Chromium executable. With Playwright WebKit and its Linux dependencies installed, run `WILDERLAND_WEBKIT=1 npm run refine-views` for the alternate engine. Run the review scripts in a disposable checkout because they refresh screenshots.
 
 ### Suggested device check
 

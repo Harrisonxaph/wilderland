@@ -3,12 +3,12 @@
   "version": "1.0.0",
   "description": "",
   "scripts": {
-    "test": "node node_modules/playwright-core/cli.js install --with-deps webkit",
+    "test": "node refine-test.mjs && WILDERLAND_URL=https://wilderland-three.vercel.app/ node refine-view.mjs",
     "build": "tsc --noEmit && vite build",
     "dev": "vite",
     "refine-views": "node refine-view.mjs",
     "combat-views": "node combat-views.mjs",
-    "visuals": "LIBGL_ALWAYS_SOFTWARE=1 WEBKIT_DISABLE_DMABUF_RENDERER=1 WILDERLAND_WEBKIT=1 node refine-view.mjs",
+    "visuals": "WILDERLAND_URL=https://wilderland-three.vercel.app/ node combat-views.mjs",
     "ground": "node ground.mjs",
     "ripples": "node ripples.mjs"
   },
