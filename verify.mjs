@@ -1083,7 +1083,11 @@ import { wildflower } from "./art.ts";
           if (y < 0 || y > 29 || world.noise(x * 0.45, z * 0.45) < 0.27)
             continue;
           rand();
-          if (rand() < 0.045 && y >= world.surfaceAt(x, z))
+          if (
+            rand() < 0.045 &&
+            y >= world.surfaceAt(x, z) &&
+            !world.formations.opening(x, z)
+          )
             legacy.push([a + "," + b + "/" + i, x, y, z]);
         }
         const plants = quarters
@@ -1316,4 +1320,99 @@ import { glade } from "./landmarks.ts";
   grove.update(p, 0, true);
   assert(!grove.group.visible);
   console.log({ courses, rows, saplings: saplings.length });
+}
+
+import { passages } from "./passage.ts";
+import { bend, span, vault } from "./geology.ts";
+import { grottoes } from "./grottoes.ts";
+{
+  const counts = {};
+  let routes = 0;
+  for (const seed of [0, 732, -412, 812, 999, 2147483647]) {
+    const world = generate(seed);
+    const nearby = world.formations.nearby(0, 0, 1230);
+    assert.deepEqual(world.formations.nearby(0, 0, 1230), nearby);
+    const home = world.formations.nearby(0, 0, 156);
+    assert.equal(new Set(home.map((s) => s.kind)).size, 5);
+    for (const site of nearby) {
+      const { kind, x, z, dir, length, id } = site;
+      counts[kind] = (counts[kind] ?? 0) + 1;
+      const p = new T.Vector3(x, 0, z - dir * 3);
+      let layer = passages(world, p.x, p.z);
+      function step(x, z) {
+        const a = p.x,
+          b = p.z;
+        p.set(x, 0, z);
+        layer.move(p, a, b);
+        p.y = layer.floorAt(p.x, p.z);
+        assert(Number.isFinite(p.y));
+      }
+      if (!length) {
+        for (let i = -12; i <= 12; i++) step(x, z + i * 0.25);
+        assert.equal(p.x, x);
+        step(x + 8.15, z);
+        assert(Math.abs(p.x - (x + 8.15)) > 3);
+        continue;
+      }
+      if (kind === "Sea cave") {
+        step(x, z - dir * 0.2);
+        for (const yaw of [0, Math.PI])
+          assert.equal(submersion(1.1, 0, 0.033, p.x, p.z, yaw, layer), 1.1);
+      }
+      for (let i = -11; i <= (length - 3) * 4; i++) {
+        const t = i * 0.25;
+        step(x + bend(site, t), z + dir * t);
+        if (t < 0) continue;
+        assert.equal(layer.current?.id, id);
+        assert.equal(p.z, z + dir * t);
+        assert(site.base + vault(site, t) - p.y > 4.1);
+        if (kind === "Sea cave") assert(p.y < -2.5);
+        if (t >= 3) assert(world.floorAt(p.x, p.z) > p.y + 5);
+        if (t === 6) {
+          const surface = passages(world, p.x, p.z);
+          assert(!surface.current);
+          assert.equal(surface.floorAt(p.x, p.z), world.floorAt(p.x, p.z));
+          layer = passages(
+            world,
+            p.x,
+            p.z,
+            JSON.parse(JSON.stringify({ cave: id })).cave,
+          );
+          assert.equal(layer.current?.id, id);
+          assert.equal(layer.floorAt(p.x, p.z), p.y);
+        }
+      }
+      for (let i = 0; i < 45; i++) step(p.x + 0.3, p.z + 0.16 * dir);
+      const t = (p.z - z) * dir;
+      assert(
+        t < length - 2 && Math.abs(p.x - x - bend(site, t)) < span(site, t) - 1,
+      );
+      for (let i = (length - 3) * 4; i >= -5; i--) {
+        step(x + bend(site, i * 0.25), z + dir * i * 0.25);
+        assert.equal(layer.current?.id, i >= 0 ? id : undefined);
+      }
+      routes++;
+    }
+  }
+  const system = grottoes(w, new T.Texture(), new T.Texture());
+  const p = new T.Vector3();
+  system.update(p, 1, false);
+  assert(system.count() >= 4);
+  let removed = 0;
+  for (const g of system.group.children) {
+    const mesh = g.children[0];
+    for (const a of Object.values(mesh.geometry.attributes))
+      assert(a.array.every(Number.isFinite));
+    mesh.geometry.addEventListener("dispose", () => removed++);
+  }
+  const loaded = system.count();
+  system.update(p.set(5100, 0, -4100), 1, false);
+  assert.equal(removed, loaded);
+  system.update(p.set(0, 0, 0), 1, false);
+  assert.equal(system.count(), loaded);
+  console.log(
+    "Passage routes, interior saves, arch supports, distant eviction",
+    routes,
+    counts,
+  );
 }

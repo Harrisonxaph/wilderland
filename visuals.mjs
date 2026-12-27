@@ -1,11 +1,23 @@
 import { chromium } from "playwright-core";
 import assert from "node:assert/strict";
 import { mkdir, writeFile } from "node:fs/promises";
+const passages = [
+  // Region, viewpoint, hour, frame name, yaw, dive depth, saved passage, upward drag.
+  ["Mountains", 98, -20, 11, "CrystalCavern", Math.PI, 0, 1, 273],
+  ["Woodland", 20, 70, 11, "BehindSunbow", 0, 0, 3],
+  ["Coastlands", 102, -89, 11, "SeaCave", Math.PI, 0, 2, 273],
+  ["Coastlands", 102, -83, 11, "SeaDive", 0, 1.45, 2],
+  ["Mountains", -98, -40, 11, "MountainMouth", Math.PI, 0, null, 273],
+  ["Mountains", -98, -24, 11, "MountainCave", Math.PI, 0, 0, 273],
+  ["Coastlands", 102, -112, 11, "SeaMouth", Math.PI, 0, null, 273],
+  ["Coastlands", -110, 91, 11, "SeaArch", 0, 0, null, 252],
+];
 const shots = [
   ["Meadows", -8, 6, 9, "Buttercups", -0.57],
   ["Meadows", -8, 6, 9, "Compact", -0.57],
   ["Meadows", 20, 41, 11, "Sunbow", 3.08],
   ["Woodland", -75, 70, 18.3, "Glimmerwood", -0.13],
+  ...passages,
   ["Marshlands", -4, -44, 11, "NorthFalls", 0.58],
   ["Coastlands", 26, 28, 10, "SouthFalls", Math.PI],
   ["Coastlands", 19, -4, 15, "RiverMouth"],
@@ -32,7 +44,17 @@ const browser = await chromium.launch({
 });
 try {
   const results = [];
-  for (const [region, x, z, hour, name = region, yaw = 0, depth = 0] of shots) {
+  for (const [
+    region,
+    x,
+    z,
+    hour,
+    name = region,
+    yaw = 0,
+    depth = 0,
+    room,
+    drag,
+  ] of shots) {
     const page = await browser.newPage({
       viewport:
         name === "Traveller"
@@ -47,7 +69,7 @@ try {
       if (m.type() === "error") errors.push(m.text());
     });
     await page.addInitScript(
-      ({ x, z, hour, yaw, depth }) =>
+      ({ x, z, hour, yaw, depth, room }) =>
         localStorage.setItem(
           "wild.1.732",
           JSON.stringify({
@@ -57,12 +79,13 @@ try {
             hour,
             yaw,
             depth,
+            cave: room == null ? undefined : "0,0/" + room,
             pins: [],
             seen: [],
             changes: {},
           }),
         ),
-      { x, z, hour, yaw, depth },
+      { x, z, hour, yaw, depth, room },
     );
     const preset =
       name === "Buttercups" ? "full" : name === "Compact" ? "compact" : "";
@@ -81,6 +104,13 @@ try {
       );
       await page.mouse.up();
       await page.waitForFunction(() => window.wilderland.pitch < -0.05);
+    }
+    if (drag) {
+      await page.mouse.move(700, 300);
+      await page.mouse.down();
+      await page.mouse.move(700, drag);
+      await page.mouse.up();
+      await page.waitForFunction(() => window.wilderland.pitch < 0);
     }
     if (name === "SurfaceLight") {
       await page.mouse.move(691, 373);
@@ -171,7 +201,24 @@ try {
     assert.equal(state.packedGround, true);
     assert.equal(state.packedRipples, true);
     assert(state.seabedVisible <= state.seabedLoaded);
-    assert.equal(state.terrestrial, !state.submerged);
+    assert.equal(state.terrestrial, !state.submerged && !state.enclosed);
+    if (room != null) {
+      assert.equal(
+        state.cave,
+        ["Mountain cave", "Crystal cavern", "Sea cave", "Waterfall cave"][room],
+      );
+      assert(state.formations > 0);
+      assert.equal(state.swimming, room === 2);
+      if (
+        name === "SeaCave" ||
+        name === "CrystalCavern" ||
+        name === "MountainCave"
+      ) {
+        assert(
+          state.enclosed && !state.visibleWater && state.outerSubmitted === 0,
+        );
+      }
+    } else assert.equal(state.cave, null);
     if (name === "Swim") {
       assert(state.swimming && !state.submerged && state.visibleWater);
       assert(state.seabedVisible > 0 && state.rings >= 2 && state.rings <= 5);
@@ -184,16 +231,19 @@ try {
     if (region === "Meadows")
       assert(state.grass > 0 && state.grass < state.loadedGrass);
     if (name === "Moonlight") assert.equal(state.day, 0);
-    if (region === "Woodland") assert(state.ferns > 0);
-    if (region === "Mountains") assert(state.gravel > 0);
+    if (!state.cave && region === "Woodland") assert(state.ferns > 0);
+    if (!state.cave && region === "Mountains") assert(state.gravel > 0);
     if (depth) {
       assert(state.submerged && state.swimming && state.depth === depth);
       assert(state.cameraY < 0 && state.cameraY > state.bedAtEye);
       assert(
-        !state.visibleWater && state.reflection.renders === 0 && state.kelp > 0,
+        !state.visibleWater &&
+          state.reflection.renders === 0 &&
+          (name === "SeaDive" || state.kelp > 0),
       );
       assert(await page.isVisible("#rise"));
-    } else if (region === "Coastlands") assert(state.visibleWater);
+    } else if (!state.enclosed && region === "Coastlands")
+      assert(state.visibleWater);
     assert(state.waterTriangles <= state.wetTriangles);
     assert.equal(state.waterTriangles > 0, state.visibleWater);
     if (region === "Coastlands")
@@ -203,7 +253,8 @@ try {
     if (region === "Meadows") assert(state.oak > 0);
     if (region === "Marshlands") assert(state.willow > 0);
     assert(
-      state.triangles > (name === "SurfaceLight" ? 2000 : 20000) &&
+      state.triangles >
+        (name === "SurfaceLight" ? 2000 : state.cave ? 7500 : 20000) &&
         state.triangles < 500000,
     );
     const bytes = await page.screenshot({
@@ -251,6 +302,8 @@ try {
       rings: state.rings,
       falls: state.falls,
       riverLevel: state.surface,
+      cave: state.cave,
+      enclosed: state.enclosed,
       driftwood: state.logs,
       bankRocks: state.bankRocks,
       ...stats,

@@ -373,6 +373,7 @@ export function banks(
         if (k > 0.48) continue;
         const x = (i + world.hash(i, j + 223)) * 4,
           z = (j + world.hash(i + 337, j)) * 4;
+        if (world.formations.clear(x, z)) continue;
         const y = world.floorAt(x, z);
         const zone = world.zone(x, z, y);
         const river = world.rivers.section(x, z);

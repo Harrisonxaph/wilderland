@@ -9,7 +9,7 @@ export function submersion(
   x: number,
   z: number,
   heading: number,
-  world: World,
+  world: Pick<World, "floorAt">,
 ) {
   const bed = world.floorAt(x, z);
   if (bed >= -0.92) return 0;
@@ -32,7 +32,7 @@ export function followDiver(
   depth: number,
   yaw: number,
   pitch: number,
-  world: World,
+  world: Pick<World, "floorAt">,
 ) {
   const aim = -depth + 0.31,
     tilt = T.MathUtils.clamp(pitch + 0.18, -0.87, 0.8);

@@ -1,3 +1,4 @@
+import { geology } from "./geology.ts";
 import { watershed } from "./rivers.ts";
 export const size = 48;
 export const biomes = {
@@ -136,13 +137,14 @@ export function generate(seed: number) {
     );
   }
   const rivers = watershed(raw, hash, noise);
+  const formations = geology(rivers, hash);
   const grove = {
     x: -72 + Math.round(8 * (hash(241, 89) - 0.5)),
     z: 53 + Math.round(8 * (hash(53, 217) - 0.5)),
   };
   // Shelter a small sea-level spring inside a ring of woodland.
   function height(x: number, z: number) {
-    const h = rivers.height(x, z);
+    const h = formations.sculpt(x, z, rivers.height(x, z));
     const dx = x - grove.x,
       dz = z - grove.z - 6;
     if (Math.abs(dx) >= 24 || Math.abs(dz) >= 24) return h;
@@ -213,6 +215,7 @@ export function generate(seed: number) {
         profile = biomes[region];
       if (
         y < 0.08 ||
+        formations.clear(x, z) ||
         Math.hypot(x - grove.x, z - grove.z - 6) < 15.4 ||
         // Leave an opening on the downslope side of the great pool.
         (Math.abs(x - rivers.greatFalls.pool.x) < 4 &&
@@ -272,6 +275,7 @@ export function generate(seed: number) {
     floorAt,
     surfaceAt,
     rivers,
+    formations,
     grove,
     populate,
     habitat,

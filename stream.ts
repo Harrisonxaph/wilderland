@@ -8,7 +8,7 @@ import {
   type NodeData,
 } from "./world.ts";
 export function stream(
-  scene: T.Scene,
+  scene: T.Object3D,
   world: World,
   map: T.Texture,
   ripples: T.Texture = map,
@@ -248,6 +248,24 @@ export function stream(
             color.b *= 1.22 - 0.38 * meadow;
           }
           c.push(color.r, color.g, color.b);
+        }
+        // Keep the 24 x 24 index layout for shoreline patch culling. Collapse
+        // just the four cliff quads at each entrance, shared by land and water.
+        for (const site of world.formations.nearby(
+          (a + 0.5) * size,
+          (b + 0.5) * size,
+          44,
+        )) {
+          if (!site.length) continue;
+          const row = (site.z + (site.dir < 0 ? -2 : 0) - b * size) / 2;
+          if (row < 0 || row >= 24) continue;
+          for (let offset = -4; offset < 4; offset += 2) {
+            const col = (site.x + offset - a * size) / 2;
+            if (col < 0 || col >= 24) continue;
+            const start = (row * 24 + col) * 6;
+            const vertex = (row + (site.dir > 0 ? 1 : 0)) * 25 + col;
+            g.index!.array.fill(vertex, start, start + 6);
+          }
         }
         g.setAttribute("flow", new T.BufferAttribute(flow, 4));
         g.setAttribute("cover", new T.Uint8BufferAttribute(cover, 4, true));

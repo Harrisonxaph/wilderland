@@ -21,6 +21,27 @@ The rivers are shallow enough to wade. The deeper sea-level water still supports
 | --- | --- |
 | ![Wading between banks](review/NorthFalls.jpg) | ![A river joining the lake](review/RiverMouth.jpg) |
 
+## Caves and natural stone arches
+
+Look for breaks in the rock along mountain slopes and the waterline. Walk through an opening or swim in at the surface or underwater. The biome button changes to the chamber name inside. Turn around and retrace your route to leave. The map shows the surface, and the game remembers whether you saved inside a cave or above it.
+
+Every seed includes a mountain cave, a crystal cavern, a sea cave, a chamber behind a waterfall and two stone arches in the starting region. More caves and arches can occur farther out. Entrances are unmarked. There is no equipment requirement or loading screen. The terrain, local resources and some old waypoint surroundings have changed near these formations.
+
+<details>
+<summary>Show cave and stone arch gameplay screenshots</summary>
+
+| Mountain entrance | Inside the mountain |
+| --- | --- |
+| ![Mountain cave entrance](review/MountainMouth.jpg) | ![Limestone spires](review/MountainCave.jpg) |
+| Crystal cavern | Behind the waterfall |
+| ![Violet and cyan crystals](review/CrystalCavern.jpg) | ![Looking out through spray](review/BehindSunbow.jpg) |
+| Swim into the sea cave | Dive beneath the surface |
+| ![Tidal passage](review/SeaCave.jpg) | ![Submerged chamber](review/SeaDive.jpg) |
+| From open water | Coastal stone arch |
+| ![A sea cave mouth](review/SeaMouth.jpg) | ![A passable stone span](review/SeaArch.jpg) |
+
+</details>
+
 ## Swimming and diving
 
 Swim out into deeper water, then hold **Dive** (Q) or **Rise** (E or Space). Release to hover, or tap for a short stroke. Use the movement stick and drag to turn as on land. Drag upward while submerged to look toward the light at the surface. The camera returns to its above-water pitch range on ascent. The map button shows depth in metres. If it says **Too shallow**, move farther out. Rising near the waterline returns you to surface swimming. Shallower ground also lifts the swimmer. There is no breath timer. Depth saves with the character. Older saves start at the surface.
@@ -48,6 +69,7 @@ The default world uses seed 732. Append ?seed=812 to the preview to start or res
 ## Architecture
 
 - world.ts defines biome profiles, seeded integer hashing, elevation, terrain interpolation, habitat suitability, resource IDs and real-time regeneration intervals. Five profiles control tree colour, density and scale, ground cover, mineral colour and habitat. Each herb type uses a distinct instanced model. Deposits share low-poly geometry. Natural distribution varies with elevation and local noise. Walking on flowering plants flattens them for five minutes. Tree and mineral timers are available for future interactions. There is no harvesting, crafting, construction, character progression or combat.
+- geology.ts chooses the rock formations and defines cave cross-sections. passage.ts tracks the active floor, side walls, camera and transition through a cave mouth. grottoes.ts builds and streams the rock, crystal and water meshes.
 - rivers.ts generates meandering stepped channels from the seed. The map, riverbed, surface, vegetation and footsteps sample the same terrain. banks.ts batches driftwood and stone shelves and manages nearby falls. landmarks.ts shares the geometry for a family of flowering trees.
 - ambience.ts builds the soundscape with Web Audio. sounds.mjs renders automated stereo samples in Chromium. There are no external audio downloads.
 - ground.mjs generates the packed terrain texture. flora.ts caches seeded placements in eight-metre cells and overlays trampling without rerolling IDs. cover.ts culls ground vegetation and loose stones in four-metre groups. art.ts builds five flower forms and applies wind, contact and distance falloff.
@@ -64,7 +86,7 @@ The default world uses seed 732. Append ?seed=812 to the preview to start or res
 
 Use Node 24, npm ci and npm run build. Vite emits dist for Vercel. Serve dist at port 3000 and run npm test with Chromium installed. CHROME overrides the Chromium binary path. The included GitHub Actions workflow runs the same tests, renders the graphics suite and uploads review screenshots. Import the directory as the repository root. No art editor or external asset downloads are required. The repository includes two generated textures. Run `npm run ground` and `npm run ripples` in Cloud to rebuild them. Tests compare both PNGs against the generators. The remaining textures and models are generated at runtime. Three.js uses the MIT licence.
 
-For an additional Linux WebKit check in Cloud, install the Python Playwright package and its WebKit browser with system dependencies, then run `python webkit_smoke.py` against the same production server. The script tests diving and orientation changes and saves three review captures. The recorded WebKit run used Playwright 1.62.0. GitHub Actions runs the Node and Chromium checks separately.
+For an additional Linux WebKit check in Cloud, install the Python Playwright package and its WebKit browser with system dependencies, then run `python webkit_smoke.py` against the same production server. The script tests diving and orientation changes and saves three review captures. Run `python cave_smoke.py` against the same server to test entering, reloading and exiting each cave type. The recorded WebKit run used Playwright 1.62.0. GitHub Actions runs the Node and Chromium checks separately.
 
 See VERIFICATION.md for results and open device checks.
 
@@ -72,7 +94,7 @@ See VERIFICATION.md for results and open device checks.
 
 [Art sources, licences and limitations](ART.md) · [Verification](VERIFICATION.md) · [Render samples](review/results.json)
 
-Run npm run visuals against the local production server to capture twenty-two real WebGL views. The harness selects known coordinates using local saves in isolated browser contexts. These are rendered gameplay images with no post-processing.
+Run npm run visuals against the local production server to capture thirty real WebGL views. The harness selects known coordinates using local saves in isolated browser contexts. These are rendered gameplay images with no post-processing.
 
 | Full vegetation range | Compact vegetation range |
 | --- | --- |

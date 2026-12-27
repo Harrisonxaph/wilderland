@@ -4,6 +4,7 @@ type Save = Point & {
   seed: number;
   yaw: number;
   depth?: number;
+  cave?: string;
   hour: number;
   seen: string[];
   pins: (Point & { name: string })[];

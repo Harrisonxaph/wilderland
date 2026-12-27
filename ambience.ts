@@ -1,3 +1,4 @@
+import type { Formation } from "./geology.ts";
 import type { World, Zone } from "./world.ts";
 
 export function mixFor(
@@ -244,6 +245,7 @@ export function ambience(world: World) {
     stride: number,
     moving: boolean,
     wet: boolean,
+    cave?: Formation,
   ) {
     if (!field || ctx?.state !== "running") return;
     if ((x - prevX) ** 2 + (z - prevZ) ** 2 > 1) {
@@ -261,12 +263,19 @@ export function ambience(world: World) {
         }
       }
     }
+    const mix = mixFor(region, day, submerged, water, river, falls);
+    if (cave) {
+      mix.leaves = mix.birds = mix.insects = 0;
+      mix.wind *= 0.32;
+      mix.surf = cave === "Sea cave" && !submerged ? 0.11 : 0;
+      mix.brook = cave === "Waterfall cave" ? 0.085 : 0;
+    }
     field.update(
-      mixFor(region, day, submerged, water, river, falls),
+      mix,
       stride,
       moving,
       wet || submerged,
-      region === "Mountains",
+      !!cave || region === "Mountains",
     );
   }
   return { pause, update, state: () => ctx?.state ?? "idle" };

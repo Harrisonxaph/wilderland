@@ -1,3 +1,5 @@
+import { passages } from "./passage.ts";
+import { grottoes } from "./grottoes.ts";
 import { ambience } from "./ambience.ts";
 import { glade } from "./landmarks.ts";
 import { banks } from "./banks.ts";
@@ -107,8 +109,14 @@ const plunge = world.rivers.greatFalls.pool;
 groundMap.wrapS = groundMap.wrapT = T.RepeatWrapping;
 groundMap.repeat.setScalar(8);
 groundMap.anisotropy = 2;
-const { floorAt } = world,
-  terrain = stream(scene, world, groundMap, ripples, depths.bed);
+const travel = passages(world, log.data.x, log.data.z, log.data.cave);
+const caves = grottoes(world, groundMap, ripples);
+scene.add(caves.group);
+const outsideGround = new T.Group();
+scene.add(outsideGround);
+const mouth = new T.Box3();
+const { floorAt } = travel,
+  terrain = stream(outsideGround, world, groundMap, ripples, depths.bed);
 const terrestrial = new T.Group();
 scene.add(terrestrial);
 function batch(
@@ -653,10 +661,14 @@ renderer.setAnimationLoop((t) => {
       p.z += ((p.z - b) * (r - d)) / d;
     }
   }
-  for (const root of sanctuary.roots) avoid(root.x, root.z, root.r);
-  for (const { x: a, z: b, s, tree } of nearby) {
-    avoid(a, b, 0.22 + s * (tree ? 0.18 : 0.79));
+  if (!travel.current) {
+    for (const root of sanctuary.roots) avoid(root.x, root.z, root.r);
+    for (const { x: a, z: b, s, tree } of nearby) {
+      avoid(a, b, 0.22 + s * (tree ? 0.18 : 0.79));
+    }
   }
+  travel.move(p, priorX, priorZ);
+  const cave = travel.current;
   if (speed) {
     const turn = Math.atan2(-dx, -dz) - hero.rotation.y;
     hero.rotation.y +=
@@ -666,7 +678,11 @@ renderer.setAnimationLoop((t) => {
   jump = max(0, jump + vy * dt);
   if (!jump) vy = 0;
   const groundY = floorAt(p.x, p.z),
-    surface = world.surfaceAt(p.x, p.z);
+    surface = cave
+      ? cave.kind === "Waterfall cave"
+        ? cave.base
+        : 0
+      : world.surfaceAt(p.x, p.z);
   swimming = groundY < -0.92 && !jump;
   p.y = max(-0.92, groundY) + jump;
   if (!swimming) {
@@ -683,7 +699,7 @@ renderer.setAnimationLoop((t) => {
   nudge = max(0, nudge - dt);
   const previousDepth = depth;
   depth = swimming
-    ? submersion(depth, diveInput, dt, p.x, p.z, hero.rotation.y, world)
+    ? submersion(depth, diveInput, dt, p.x, p.z, hero.rotation.y, travel)
     : 0;
   const submerged = depth >= 0.56;
   const far = submerged ? 39 : 550;
@@ -702,7 +718,7 @@ renderer.setAnimationLoop((t) => {
   rise.hidden = !swimming;
   const region = world.zone(p.x, p.z, groundY);
   const name =
-    region +
+    (cave?.kind ?? region) +
     (swimming
       ? depth > 0.05
         ? " · " + depth.toFixed(1) + " m"
@@ -790,7 +806,7 @@ renderer.setAnimationLoop((t) => {
     }
   }
   if (submerged) {
-    followDiver(camera, p, depth, yaw, pitch, world);
+    followDiver(camera, p, depth, yaw, pitch, travel);
   } else {
     pitch = max(-0.38, pitch);
     const dist = camera.aspect < 1 ? 5.3 : 4.65;
@@ -805,7 +821,9 @@ renderer.setAnimationLoop((t) => {
       0.18,
       camera.position.y,
       floorAt(camera.position.x, camera.position.z) + 0.55,
-      world.surfaceAt(camera.position.x, camera.position.z) + 0.23,
+      (cave
+        ? surface
+        : travel.cameraWater(camera.position.x, camera.position.z)) + 0.23,
     );
     for (let i = 1; i < 8; i++) {
       const k = i / 8;
@@ -820,8 +838,9 @@ renderer.setAnimationLoop((t) => {
     }
     camera.lookAt(p.x, p.y + 1.6, p.z);
   }
+  travel.clip(camera, p, submerged ? -depth + 0.31 : p.y + 1.6);
   if (!submerged) refreshMeadow();
-  if (speed && !jump && !swimming)
+  if (!cave && speed && !jump && !swimming)
     flowers.forEach(({ bloom: [x, , z], id }) => {
       if ((x - p.x) ** 2 + (z - p.z) ** 2 < 0.16) {
         disturb(log.data.changes, id, "plant");
@@ -829,7 +848,7 @@ renderer.setAnimationLoop((t) => {
       }
     });
   log.discover(p.x, p.z);
-  Object.assign(log.data, { x: p.x, z: p.z, hour, yaw, depth });
+  Object.assign(log.data, { x: p.x, z: p.z, hour, yaw, depth, cave: cave?.id });
   let restored = false;
   if (t - saved > 3000) {
     saved = t;
@@ -881,6 +900,7 @@ renderer.setAnimationLoop((t) => {
   ambient.color.set(0x9abbec).lerp(daySky, day);
   ambient.groundColor.set(0x6e6386).lerp(bounce, day);
   sky.material.uniforms.zen.value.set(0x071029).lerp(blue, day);
+  caves.update(p, day, submerged, cave);
   sanctuary.update(p, day, submerged);
   const fallsDistance = bank.update(p, day, submerged);
   sound.update(
@@ -893,6 +913,7 @@ renderer.setAnimationLoop((t) => {
     stride,
     speed > 0 && !jump,
     atSurface,
+    cave?.kind,
   );
   depths.update(p, submerged, seconds, day);
   terrain.submerged.value = submerged ? 1 : 0;
@@ -912,6 +933,18 @@ renderer.setAnimationLoop((t) => {
     ambient.intensity = 1.25 + day * 0.9;
     sun.color.set(0xaffff1);
     sun.intensity = 2.2 * day * absorption;
+  }
+  if (cave) {
+    const distance = (p.z - cave.z) * cave.dir;
+    const shelter = T.MathUtils.smoothstep(distance, 0, 9);
+    sun.intensity *= 1 - 0.91 * shelter;
+    ambient.intensity *= 1 - 0.48 * shelter;
+    air.points.visible = false;
+    fog.color.lerp(
+      new T.Color(cave.kind === "Crystal cavern" ? 0x422260 : 0x12354b),
+      shelter,
+    );
+    fog.density = Math.max(fog.density, 0.022 * shelter);
   }
   water.material.uniforms.time.value = t * 0.001;
   water.material.uniforms.light.value = day;
@@ -935,22 +968,45 @@ renderer.setAnimationLoop((t) => {
   renderer.shadowMap.autoUpdate = false;
   const compact = detailRange < 32;
   // Stagger the offscreen pass with shadow updates.
-  if (submerged) camera.updateMatrixWorld();
-  const visibleWater = !submerged && shore.select(camera);
+  camera.updateMatrixWorld();
   groundView.setFromProjectionMatrix(
     groundVP.multiplyMatrices(
       camera.projectionMatrix,
       camera.matrixWorldInverse,
     ),
   );
-  if (!submerged) {
+  // Only cull the outside once the camera has passed the threshold and
+  // the entire entrance is outside the frustum, including in portrait.
+  let enclosed = false;
+  if (cave && (camera.position.z - cave.z) * cave.dir > 1) {
+    mouth.min.set(cave.x - 5, cave.base - 2, cave.z - 0.3);
+    mouth.max.set(cave.x + 5, cave.base + 10, cave.z + 0.3);
+    enclosed = !groundView.intersectsBox(mouth);
+  }
+  outsideGround.visible = !enclosed;
+  if (enclosed) {
+    bank.group.visible =
+      sanctuary.group.visible =
+      terrestrial.visible =
+      horizon.mesh.visible =
+      sky.visible =
+        false;
+    scene.background = fog.color;
+  }
+  const visibleWater = !enclosed && !submerged && shore.select(camera);
+  if (!submerged && !enclosed) {
     sight.aim(camera, p);
     outer.select(groundView, visibleWater ? reflectedView(camera) : undefined);
     if (coverProbe !== "full" && coverProbe !== "compact")
       reach.value = coverRadius(reach.value, compact, dt);
     for (const group of groundBatches) group.select(groundView, p, reach.value);
   }
-  depths.bed.update(p, submerged || visibleWater, submerged, groundView);
+  depths.bed.update(
+    p,
+    !enclosed && (submerged || visibleWater),
+    submerged,
+    groundView,
+  );
 
   const reflectNow = mirror.due(camera, frameNo, compact, visibleWater);
   water.visible = visibleWater;
@@ -1022,6 +1078,9 @@ renderer.setAnimationLoop((t) => {
       willow: willow.count,
       conifers: crowns.count,
       surface,
+      cave: cave?.kind ?? null,
+      enclosed,
+      formations: caves.count(),
       audio: sound.state(),
       fallsDistance,
       glade: sanctuary.group.visible,
@@ -1030,8 +1089,9 @@ renderer.setAnimationLoop((t) => {
       bankRocks: bank.rock.count,
       shadeVersion: terrain.canopy.map.version,
       outerLoaded: outer.total,
-      outerSubmitted: submerged ? 0 : farTrunks.count + distantRocks.count,
-      grass: submerged ? 0 : blades.count,
+      outerSubmitted:
+        enclosed || submerged ? 0 : farTrunks.count + distantRocks.count,
+      grass: enclosed || submerged ? 0 : blades.count,
       loadedGrass: turf.total,
       coverRadius: reach.value,
       flowers: species.reduce(
