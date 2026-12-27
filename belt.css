@@ -53,3 +53,6 @@ body.ctl-raised{--foot: max(9vh,env(safe-area-inset-bottom),31px)}
 #ready .plans small{display:block;color:#d7e4da}
 #fieldNote{padding:10px;color:#e7c58b;position:sticky;top:44px;background:#142e2e;z-index:1}
 #ready .choices{justify-content:flex-start}
+
+.ctl-large:not(.ctl-left) #guard{right:calc(var(--right) + 65px)}
+.ctl-large:not(.ctl-left) #evade{right:calc(var(--right) + 130px)}

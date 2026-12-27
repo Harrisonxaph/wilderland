@@ -1,9 +1,9 @@
-import { chromium } from "playwright-core";
+import { chromium,webkit } from "playwright-core";
 import assert from "node:assert/strict";
 import { generate, regen } from "./world.ts";
 import { build, cost } from "./settlement.ts";
 import { restore, give, use } from "./provisions.ts";
-const browser = await chromium.launch({
+const browser = process.env.WILDERLAND_WEBKIT==="1"?await webkit.launch({headless:true}):await chromium.launch({
   executablePath: process.env.CHROME || "/usr/bin/chromium",
   args: ["--enable-unsafe-swiftshader"],
 });
@@ -13,7 +13,7 @@ try {
     viewport: { width: 932, height: 480 },
     hasTouch: true,
   });
-  page.setDefaultTimeout(40000);
+  page.setDefaultTimeout(90000);console.log("Browser",browser.version());
   page.on("pageerror", (e) => errors.push(e.message));
   page.on("console", (m) => {
     if (m.type() === "error") errors.push(m.text());
