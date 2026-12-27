@@ -55,9 +55,13 @@ Run the following with Node 24, Chromium and Playwright's Python WebKit browser 
 | `node depth-touch.mjs` | Chromium portrait stick input, field notes, pin preservation, reload, orientation change and exit |
 | `node depth-profile.mjs` | 2,400 simulated updates of placement, collision, camera and scene management. Excludes GPU work, surrounding terrain rendering, audio and animation |
 
+The compatibility sweep placed a prior-format character at 56,454 quarter-metre grid positions across six surface styles. Of these, 13,218 needed correction. All landed outside the wall envelopes in a single update and moved less than two metres. Repeating the original failing sweep across the nearby default districts left zero intersecting points among 27,212 corrections.
+
 ## Mobile budget and limitations
 
 A district uses a single vertex-coloured mesh per visible LOD. Distant buildings shed details. The surface streams within about 123 m with a 55/70 m hysteresis band. Approaching a portal prepares one interior incrementally. The interior scene bypasses outdoor rendering, water reflection, sky, weather particles and distant terrain updates. Its lighting uses textured stone, analytical pools of light, a contact shadow and fog. Outdoor geometry stays resident for the return. The underlying scene, player rig and equipment are reused.
+
+In three Node 24 runs of the CPU microbenchmark on the shared Linux host, the 95th percentile of the 194 approach updates ranged from 1.39 to 5.82 ms. The 2,206 underground updates ranged from 0.065 to 0.110 ms at the 95th percentile. The single slowest samples reached 195 ms on approach and 61 ms inside. The benchmark starts cold near a settlement and includes scheduling delays. These outliers exceed a 33 ms frame budget and warrant device profiling.
 
 The three underground WebKit captures each reported **4 draw calls and 31,566 triangles** including the avatar. The six street captures reported **42–53 draw calls and 87,889–113,500 triangles** in their sampled main passes. These are point samples of renderer counters. They do not measure total GPU cost, sustained frame rate or thermal behaviour. Cold starts, shader compilation, LOD changes, doorway transitions and returning to a cold surface can still hitch. Vite warns about the size of the single JavaScript bundle. **30 FPS on a physical iPhone or iPad remains unverified for this build.** Use Pause → Show FPS and Save performance report to measure on device.
 

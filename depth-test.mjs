@@ -18,6 +18,8 @@ import { passages } from "./passage.ts";
 const seeds = [732, 0, 1, -505, 31, 42, 354, 9031];
 let count = 0,
   steps = 0,
+  legacySamples = 0,
+  corrected = 0,
   peak = 0,
   peakFar = 0,
   peakNear = 0;
@@ -67,6 +69,18 @@ for (const seed of seeds) {
     assert.equal(reached.size, v.cells.size);
     if (!styles.has(s.style)) {
       styles.add(s.style);
+      // A prior-format save may occupy any point of a new building. One
+      // correction must land outside all walls, including narrow corners.
+      for (let i = -48; i <= 48; i++)
+        for (let j = -48; j <= 48; j++) {
+          legacySamples++;
+          const p = absolute(s, i / 4, j / 4);
+          w.ruins.collide(p);
+          const q = local(s, p);
+          if (q.x !== i / 4 || q.z !== j / 4) corrected++;
+          assert(!separate(q, s.walls));
+          assert(Math.hypot(q.x - i / 4, q.z - j / 4) < 2);
+        }
       for (const [plan, detail] of [
         [v, true],
         [undefined, false],
@@ -182,6 +196,8 @@ for (const seed of seeds) {
 console.log("World depth", {
   count,
   steps,
+  legacySamples,
+  corrected,
   patterns: patterns.size,
   peak,
   peakNear,

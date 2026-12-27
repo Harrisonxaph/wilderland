@@ -240,8 +240,10 @@ const probes = [
   [-6, -6],
 ];
 export function separate(q: Point, walls: Wall[]) {
+  const startX = q.x,
+    startZ = q.z;
   let moved = false;
-  for (let pass = 0; pass < 4; pass++) {
+  for (let pass = 0; pass < 2; pass++) {
     let blocked = false;
     for (const w of walls) {
       const dx = q.x - w.x,
@@ -253,9 +255,43 @@ export function separate(q: Point, walls: Wall[]) {
       else q.z += dz < 0 ? -b : b;
       moved = blocked = true;
     }
-    if (!blocked) break;
+    if (!blocked) return moved;
   }
-  return moved;
+  // Old saves can start in the overlap of two expanded footprints. Iterating
+  // face projections can oscillate there. The closest point outside the union
+  // must project onto a face or the intersection of two face boundaries.
+  const xs = [startX],
+    zs = [startZ];
+  for (const w of walls) {
+    const hw = w.w * 0.5 + 0.34,
+      hd = w.d * 0.5 + 0.34;
+    xs.push(w.x - hw, w.x + hw);
+    zs.push(w.z - hd, w.z + hd);
+  }
+  xs.sort((a, b) => Math.abs(a - startX) - Math.abs(b - startX));
+  zs.sort((a, b) => Math.abs(a - startZ) - Math.abs(b - startZ));
+  let best = Infinity;
+  for (const x of xs) {
+    const dx2 = (x - startX) ** 2;
+    if (dx2 >= best) break;
+    for (const z of zs) {
+      const distance = dx2 + (z - startZ) ** 2;
+      if (distance >= best) break;
+      if (
+        walls.some(
+          (w) =>
+            Math.abs(x - w.x) < w.w * 0.5 + 0.34 - 1e-7 &&
+            Math.abs(z - w.z) < w.d * 0.5 + 0.34 - 1e-7,
+        )
+      )
+        continue;
+      q.x = x;
+      q.z = z;
+      best = distance;
+      break;
+    }
+  }
+  return true;
 }
 
 export type Cell = {
