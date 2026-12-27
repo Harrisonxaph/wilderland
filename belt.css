@@ -1,6 +1,6 @@
 #tactics[hidden]{display:none}
 #tactics{position:fixed;bottom:var(--foot);left:calc(var(--x) + 16vw + 45px);display:flex;gap:6px}
-#tactics button{position:static;background:#122a2ddb;border:1px solid #e3cf9cba;color:var(--gold);width:46px;height:46px;font:24px Georgia}
+#tactics button{position:static;flex:none;min-width:44px;min-height:44px;background:#122a2ddb;border:1px solid #e3cf9cba;color:var(--gold);width:46px;height:46px;font:24px Georgia}
 #tactics #pace{font-size:13px}
 #tactics button[aria-pressed=true],#ready [aria-pressed=true]{background:#f7dfa2;color:#172029}
 #foeDir,#charge,#statusStrip{position:fixed;pointer-events:none;font:14px Georgia;color:#fff3c5;text-shadow:0 2px 4px #000;left:50%;top:43%;transform:translateX(-50%)}
@@ -38,7 +38,7 @@ body.ctl-raised{--foot: max(9vh,env(safe-area-inset-bottom),31px)}
  .ctl-left #target{left:calc(var(--right) + 72px)}
 }
 @media(max-height:410px){
- #tactics,.ctl-left #tactics{bottom:calc(var(--foot) + 93px);width:100px}
+ #tactics,.ctl-left #tactics{bottom:calc(var(--foot) + 93px)}
  #tactics button{font-size:18px}
  #statusStrip{display:none}
  .wheel{height:230px}
@@ -53,3 +53,6 @@ body.ctl-raised{--foot: max(9vh,env(safe-area-inset-bottom),31px)}
 #ready .plans small{display:block;color:#d7e4da}
 #fieldNote{padding:10px;color:#e7c58b;position:sticky;top:44px;background:#142e2e;z-index:1}
 #ready .choices{justify-content:flex-start}
+
+.ctl-large:not(.ctl-left) #guard{right:calc(var(--right) + 65px)}
+.ctl-large:not(.ctl-left) #evade{right:calc(var(--right) + 130px)}
