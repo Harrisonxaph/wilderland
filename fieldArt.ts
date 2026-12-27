@@ -18,7 +18,7 @@ const iron = 0x78949a,
   band = 0x443329,
   brass = 0xe6b55b,
   charcoal = 0x27262b;
-function model() {
+export function model() {
   const pos: number[] = [],
     colors: number[] = [],
     v = new T.Color();

@@ -1,3 +1,4 @@
+import { occupies } from "./settlement.ts";
 import {
   distance,
   give,
@@ -185,6 +186,7 @@ export function sites(
     const spot = { x, y, z };
     if (
       Math.abs(p.y - y) > 1 ||
+      occupies(l.home, x, z, 1) ||
       w.land.clear(x, z) ||
       w.history.clear(x, z) ||
       w.ruins.clear(x, z, false, 24) ||

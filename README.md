@@ -1,6 +1,16 @@
-# Wilderland · Phase 2
+# Wilderland · Phase 3
 
 Open [the production game](https://wilderland-three.vercel.app/) in a WebGL 2 browser. Move with the left stick or WASD, drag the view to orbit and press ↑ or Space to jump. Enter deep water to swim automatically and walk ashore to leave it. Tap **Pause** to see frame rates or switch on **Show FPS while playing**. Landscape gives the widest view.
+
+## Base building and settlement
+
+![Two cottages above the bay](review/Settlement.jpg)
+
+Open **Pack → Build** or press **G** on dry land. Tap or drag on the ground, choose timber or stone, then tap **Turn** and **Place**. The materials line shows how much you have and how much you need. **Salvage** returns the materials. Use **Next** to select overlapping pieces.
+
+For a first cabin, gather **20 timber and 3 fibre**. Place one foundation, a door facing you, then turn a wall onto each of the other three edges. Add a roof. A finished floor, windows and stairs are optional. Close the door from inside to see **Sheltered**. Cycle nearby actions with the chevron or **Tab**. Choose a bed to set your return point, store supplies in a chest, or plant berries, herbs and fibre in outdoor plots.
+
+[Construction guide, performance and verification](PHASE3.md) · [Touch preview](review/PlanWalls.jpg) · [Garden](review/Garden.jpg) · [Interior](review/Shelter.jpg)
 
 ## World Depth · Phase 1.6
 
@@ -15,18 +25,18 @@ A forked antler between the firs or ribs in the sand may belong to an **ancient 
 The pack opens from the bag button or **B**. It pauses the world. Filter the inventory by Gear, Provisions, Materials or Stations. Start with a flint knife, hatchet, pick, fishing rod and two loaves. On the default seed, the meadow west of the trailhead holds quartz. Walk south to find field oaks. All five biomes and all recipes are available immediately.
 
 1. Stand close to a tree, deposit or plant. Tap the named action (**F**) and stay nearby until the bar fills. Tap the chevron (**Tab**) to cycle when several kinds of resource are close. Tools switch automatically. A tree yields four timber and two fibre. A deposit gives stone as well as a local mineral.
-2. Open **Craft** and choose **Fieldcraft**. Spend two timber and two stone on a campfire. In **Inventory**, choose **Place** on open, fairly level ground. Cycle through the full-size previews with the arrows and choose **Place here**. Cancel keeps the station in the pack. The working radius is four metres. Each station can be packed up again nearby and appears on the map while placed. Nearby stations share a camp marker. Tap the symbol for the names.
+2. Open **Craft** and choose **Fieldcraft**. Spend two timber and two stone on a campfire. In **Inventory**, choose **Place** on open, fairly level ground. Cycle through the full-size previews with the arrows and choose **Place here**. Cancel keeps the station in the pack. The working radius is four metres. Each portable station can be packed up again nearby and appears on the map while placed. Nearby stations share a camp marker. Tap the symbol for the names.
 3. Face deep water from the bank, choose **Cast** and wait for **Reel now!** Tap once during the bite. Open **Craft → Cooking** by your fire. Cook the catch, then eat it from Inventory.
 4. Save four timber and two fibre for a workbench. Use it for the herbal still, stone forge, bows, hide mantle and better tackle. **Fletching** lets you make eight arrows with stone or twelve with shells and one timber. Iron tools work faster and bring back more material.
 5. Tap or hold the weapon to attack (**R** for one attack). The knife and sword turn toward a nearby animal. For a bow, turn the camera to bring a target into view. A diamond marks the target. A grey marker and **Blocked** warn when the path is obstructed. Move sideways for a clear attack. A blocked targeted attack costs no arrows or stamina. An arrow takes time to arrive and can hit terrain or a tree. Equip the knife again if you run out of arrows. Watch for the wolf's warning and move out of reach. Meat and hides go straight into the pack.
 
-The heart, lightning bolt and loaf show health, stamina and food. Rest between attacks and tool swings. Eat regularly to keep healing. Rain, cold nights, swimming and high mountains can combine to cause exposure. Find shelter, put on a mantle or warm up near a campfire. Fire also wards off wolves. A fallen traveller can wake back at the trailhead with their belongings, placed stations, world changes and discoveries intact.
+The heart, lightning bolt and loaf show health, stamina and food. Rest between attacks and tool swings. Eat regularly to keep healing. Rain, cold nights, swimming and high mountains can combine to cause exposure. Find shelter, put on a mantle or warm up near a campfire. Fire also wards off wolves. A fallen traveller can wake at a selected bed or the trailhead with their belongings, placed stations, world changes and discoveries intact.
 
 [Phase 2 audit and testing](PHASE2.md) · [Woodcutting](review/Harvest.jpg) · [Fishing](review/Fishing.jpg) · [Smithing](review/Smithing.jpg) · [Pack](review/Satchel.jpg) · [Camp](review/Fireside.jpg) · [Wolf encounter](review/Wolf.jpg)
 
 ## Keep a copy of your world
 
-Use **Pause → World saves → Export current world**. Save the JSON file in Files. It includes the seed, position, clock, explored map, waypoints, resource changes, survival state, pack, equipment and placed stations. Export one file per world. Your browser keeps saving automatically as before.
+Use **Pause → World saves → Export current world**. Save the JSON file in Files. It includes the seed, position, clock, explored map, waypoints, resource changes, survival state, pack, equipment, placed stations, buildings, chest contents, selected bed and crops. Export one file per world. Your browser keeps saving automatically as before.
 
 Use **Import from file** on the destination device. Check the displayed seed, waypoints, explored cells and pack summary. You can cancel before replacement. Confirming loads that seed. Other seeds are untouched. **Review last recovery copy** lets you recover the previous save for the most recently replaced seed. This one local copy shares the browser’s storage limits and can be lost when site data is cleared. Keep your separate file.
 
@@ -192,7 +202,7 @@ Use Node 24, npm ci and npm run build. Vite emits dist for Vercel. Serve dist at
 
 Run `python discovery_smoke.py` for the ten discovery views, journal, filtering, map recall and reloads. Run `python backups_smoke.py` to check the save download, rejected files, confirmation, recovery copy and switching seeds. Run `python phase2_smoke.py` for the touch journey, gathering, crafting, fighting and recovery checks. For an additional Linux WebKit check in Cloud, install the Python Playwright package and its WebKit browser with system dependencies, then run `python webkit_smoke.py` against the same production server. The script tests diving and orientation changes and saves three review captures. Run `python cave_smoke.py` against the same server to test entering, reloading and exiting each cave type. Run `python biome_smoke.py` to travel from spawn through all five biomes in one session and `python drowned_smoke.py` to cross the gateway, reload and surface. Run `python steps_smoke.py` to climb the stairs, reload partway up and descend. The recorded WebKit run used Playwright 1.62.0. GitHub Actions runs the Node and Chromium checks separately.
 
-See [Phase 2 results](PHASE2.md) and the [Phase 1 baseline](VERIFICATION.md).
+See [Phase 3 results](PHASE3.md), [Phase 2 results](PHASE2.md) and the [Phase 1 baseline](VERIFICATION.md).
 
 ## Phase 1 graphical review
 

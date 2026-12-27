@@ -1,3 +1,4 @@
+import { local as settlementPieces } from "./settlement.ts";
 import { obstacles } from "./obstacles.ts";
 import type { Cue } from "./ambience.ts";
 import {
@@ -234,8 +235,13 @@ export function encounters(
       c.drift = 0;
       c.bite -= delta;
       c.flee -= delta;
-      const fire = l.stations.fire;
-      const repel = !!fire && distance(c, fire) < 5.4;
+      const portable = l.stations.fire;
+      const repel =
+        portable && distance(c, portable) < 5.4
+          ? portable
+          : settlementPieces(l.home, c.x, c.z).find(
+              (q) => q.kind === "fire" && distance(c, q) < 5.4,
+            );
       c.angry =
         c.wolf &&
         !safe &&
@@ -271,7 +277,7 @@ export function encounters(
         continue;
       }
       const panicked = !c.wolf && (d < 5 || c.flee > 0) && !safe;
-      const goal = c.angry || panicked ? p : repel ? fire! : c.home;
+      const goal = c.angry || panicked ? p : (repel ?? c.home);
       const home = goal === c.home;
       const yaw =
         home && distance(c, c.home) < 4

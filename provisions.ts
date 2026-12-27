@@ -1,3 +1,4 @@
+import { local, validHome, type Home } from "./settlement.ts";
 import type { Zone } from "./world.ts";
 
 export type Slot = "weapon" | "axe" | "pick" | "coat" | "rod";
@@ -118,6 +119,7 @@ export type Survival = {
   chill: number;
   stations: Partial<Record<Station, Position>>;
   harvests: number;
+  home?: Home;
 };
 const clamp = (n: number) => Math.max(0, Math.min(100, n));
 export function restore(raw?: Survival): Survival {
@@ -132,6 +134,7 @@ export function restore(raw?: Survival): Survival {
     harvests: 0,
   };
   if (!raw?.bag) return life;
+  if (raw.home && validHome(raw.home)) life.home = structuredClone(raw.home);
   delete life.bag.bread; // Starter rations are granted only once.
   for (const id of Object.keys(items) as Item[]) {
     const n = raw.bag[id],
@@ -211,7 +214,10 @@ export const recipes: Recipe[] = [
 ];
 export function near(l: Survival, p: Position, kind: Station) {
   const spot = l.stations[kind];
-  return !!spot && distance(p, spot) <= 4;
+  return (
+    (!!spot && distance(p, spot) <= 4) ||
+    local(l.home, p.x, p.z).some((q) => q.kind === kind && distance(p, q) <= 4)
+  );
 }
 export function requirement(
   l: Survival,

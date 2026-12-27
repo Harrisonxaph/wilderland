@@ -65,6 +65,7 @@ export function interfaceKit(
     station: (kind: Station, packed: boolean, index?: number) => boolean;
     preview: (kind?: Station, index?: number) => number;
     respawn: () => void;
+    build: () => void;
   },
 ) {
   const get = (id: string) => document.getElementById(id)!;
@@ -85,7 +86,7 @@ export function interfaceKit(
  <div id="target" hidden><button id="interact"><span></span><i></i></button><button id="cycle" aria-label="Next target">${icon("next")}</button></div>
  <dialog id="kit" aria-labelledby="kitTitle">
  <div class="topline"><h2 id="kitTitle">Traveller’s pack</h2><button aria-label="Close pack" id="shut">${icon("close")}</button></div>
- <nav id="tabs"><button>Inventory</button><button>Craft</button><button>Guide</button></nav>
+ <nav id="tabs"><button>Inventory</button><button>Craft</button><button id="openBuild">Build</button><button>Guide</button></nav>
  <div id="siting" hidden><div id="siteTitle"></div>
  <div id="siteControls"><button id="cancelSite">Cancel</button><button id="prevSite" aria-label="Previous spot">‹</button><button id="nextSite" aria-label="Next spot">›</button><button id="confirmSite">Place here</button></div></div>
  <div id="kitBody"></div><div id="kitNote" role="status"></div></dialog>
@@ -177,12 +178,12 @@ export function interfaceKit(
             "Placed · " + Math.round(distance(p, pos)) + " m away · See map",
             "Pack up",
             "pack-" + id,
-            !land || !near(l, p, id),
+            !land || distance(p, pos) > 4,
           );
         }
       if (html === bar) html += "<p>No items in this category yet.</p>";
     } else if (tab === 1) {
-      const work = stations
+      const work = (["fire", "bench", "still", "forge"] as Station[])
         .filter((k) => land && near(l, p, k))
         .map((id) => items[id].name);
       html = `<div class="kitBar"><select aria-label="Craft type" id="discipline">${jobs.map((j) => `<option ${j === discipline ? "selected" : ""}>${j}</option>`).join("")}</select><span>${work.join(" · ") || "By hand"}</span></div>`;
@@ -208,7 +209,7 @@ export function interfaceKit(
         );
       });
     } else
-      html = `<article><h3>First camp</h3>Walk up to a tree or a deposit. Tap the named action or press F and stay close. Use the chevrons or Tab to change targets. Tools switch automatically. One tree and one deposit give enough for a campfire.<h3>Work with your hands</h3>Choose Craft, then Fieldcraft. Choose Place in Inventory. Use the arrows to preview clear spots and confirm with Place here. Work within 4 m. Pack it up nearby. Placed stations appear on the map. A bench opens up the forge and herbal still.<h3>Find materials</h3>Meadow rocks hold quartz. Find copper in woodland, iron in mountains and bogs, and salt on the coast. Trees and cattails yield fibre. Pick berries for food and flowers for remedies.<h3>Fish from shore</h3>Face deep water. Choose Cast and wait for the float to dip. Tap Reel when a fish bites. Give a depleted spot time to recover.<h3>Hunt and defend</h3>Tap or hold the weapon, or press R. Face the target with your bow. Arrows fly toward the highlighted animal. Approach for a knife strike. Back away at the dodge warning. A campfire repels wolves. Animals yield meat and hides.<h3>Stay warm</h3>Cold builds on peaks and in bad weather. A coat or nearby campfire helps. Eat to recover and keep your stamina up. If you fall, you keep your gear. Open your pack with B or the bag icon.</article>`;
+      html = `<article><h3>Settlement</h3>Choose Build or press G on dry land. Tap the terrain to aim. Place a foundation, rotate the walls onto its edges and roof two opposite sides. Close all four sides to keep out the cold. Use the chevrons to switch between nearby doors, beds, chests and garden plots. Permanent stations use the same materials as portable ones.<br><h3>First camp</h3>Walk up to a tree or a deposit. Tap the named action or press F and stay close. Use the chevrons or Tab to change targets. Tools switch automatically. One tree and one deposit give enough for a campfire.<h3>Work with your hands</h3>Choose Craft, then Fieldcraft. Choose Place in Inventory. Use the arrows to preview clear spots and confirm with Place here. Work within 4 m. Pack it up nearby. Placed stations appear on the map. A bench opens up the forge and herbal still.<h3>Find materials</h3>Meadow rocks hold quartz. Find copper in woodland, iron in mountains and bogs, and salt on the coast. Trees and cattails yield fibre. Pick berries for food and flowers for remedies.<h3>Fish from shore</h3>Face deep water. Choose Cast and wait for the float to dip. Tap Reel when a fish bites. Give a depleted spot time to recover.<h3>Hunt and defend</h3>Tap or hold the weapon, or press R. Face the target with your bow. Arrows fly toward the highlighted animal. Approach for a knife strike. Back away at the dodge warning. A campfire repels wolves. Animals yield meat and hides.<h3>Stay warm</h3>Cold builds on peaks and in bad weather. A coat or nearby campfire helps. Eat to recover and keep your stamina up. If you fall, you keep your gear. Open your pack with B or the bag icon.</article>`;
     pane.innerHTML = html;
     pane.scrollTop = scroll;
     const category = get("category") as HTMLSelectElement | null;
@@ -240,6 +241,11 @@ export function interfaceKit(
     (b, i) =>
       (b.onclick = () => {
         filter = "All";
+        if (i === 2) {
+          kit.close();
+          actions.build();
+          return;
+        }
         tab = i;
         note.textContent = "";
         paint();
@@ -363,9 +369,16 @@ export function interfaceKit(
     hurt: number,
     warm: boolean,
     safe: boolean,
+    homeLabel: string,
+    protectedHome: boolean,
   ) {
     if (!l.hp && !fallen.open) {
       actions.pause();
+      if (l.home?.spawn) {
+        fallen.querySelector("p")!.textContent =
+          "Your bed is waiting. You keep your pack and equipment.";
+        get("return").textContent = "Wake at my bed";
+      }
       fallen.showModal();
     }
     if (until > 0) {
@@ -381,13 +394,15 @@ export function interfaceKit(
     }
     text(
       get("climate"),
-      warm
-        ? "Fireside"
-        : l.chill > 16
-          ? "Cold · " + Math.ceil(l.chill) + "%"
-          : l.food < 20
-            ? "Hungry"
-            : "",
+      protectedHome
+        ? "Sheltered"
+        : warm
+          ? "Fireside"
+          : l.chill > 16
+            ? "Cold · " + Math.ceil(l.chill) + "%"
+            : l.food < 20
+              ? "Hungry"
+              : "",
     );
     get("injury").style.opacity = String(Math.max(0, hurt - 0.31));
     const weapon = l.gear.weapon!,
@@ -417,8 +432,14 @@ export function interfaceKit(
           maximum(victim.wolf),
       );
     const site = job?.target ?? t;
-    get("target").hidden = !site;
-    if (site) {
+    get("target").hidden = !site && !homeLabel;
+    if (homeLabel && !job) {
+      text(prompt, homeLabel);
+      lastTarget = homeLabel;
+      cycle.hidden = count < 2;
+      progress.style.width = "0%";
+      action.classList.remove("bite");
+    } else if (site) {
       const bite = job && fishing(site) && job.elapsed >= job.duration;
       const label = bite
         ? "Reel now!"

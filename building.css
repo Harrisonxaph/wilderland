@@ -1,0 +1,212 @@
+body.planning > :not(canvas):not(#builder) {
+  visibility: hidden;
+}
+#builder[open] {
+  position: fixed;
+  inset: 0;
+  width: 100vw;
+  max-width: none;
+  height: 100dvh;
+  max-height: none;
+  border: none;
+  margin: 0;
+  padding: 0;
+  background: transparent;
+  overflow: hidden;
+  color: var(--cream);
+  font: 16px Georgia;
+  cursor: crosshair;
+}
+#builder::backdrop {
+  background: transparent;
+}
+#builder button,
+#builder select,
+#house button {
+  font: 15px Georgia;
+  color: var(--cream);
+  background: #10232be8;
+  border: 1px solid var(--frame);
+  border-radius: 8px;
+  height: 44px;
+  min-height: 44px;
+  padding: 0 12px;
+  width: auto;
+  cursor: pointer;
+}
+#builder select {
+  min-width: 0;
+  max-width: 45vw;
+  color: var(--gold);
+  font-size: 16px;
+  flex: auto;
+}
+#builder button:disabled,
+#house button:disabled {
+  opacity: 0.55;
+  cursor: default;
+}
+#builder .buildTop,
+#builder .buildTools,
+#house .houseBar,
+#house .stock,
+#house .transferBar {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  justify-content: center;
+}
+.buildTop,
+#buildBottom {
+  position: absolute;
+  left: 50%;
+  transform: translateX(-50%);
+  width: min(440px, 96vw);
+  padding: 7px;
+  background: linear-gradient(115deg, #203b3cf5, #0b1c23fa);
+  border: 1px solid var(--frame);
+  border-radius: 14px;
+  box-shadow: 0 5px 25px #0f190f52;
+  cursor: default;
+}
+.buildTop {
+  top: max(9px, env(safe-area-inset-top));
+}
+#buildBottom {
+  bottom: max(9px, env(safe-area-inset-bottom));
+}
+#builder .buildTools button,
+#house .transferBar button {
+  flex: 1;
+}
+#builder #buildNow,
+#house #sleepHere,
+#house [aria-pressed="true"] {
+  background: var(--gold);
+  color: var(--ink);
+}
+#builder #removeMode {
+  color: #ffd4b5;
+}
+#quote {
+  text-align: center;
+  line-height: 1.35;
+  padding: 0 0 7px;
+}
+#quote b {
+  font-weight: normal;
+  color: var(--gold);
+}
+#advice {
+  display: block;
+  font: 13px system-ui;
+  color: #b8edd9;
+}
+#advice.bad {
+  color: #ffb897;
+}
+#house {
+  border-radius: 14px;
+  background: linear-gradient(145deg, #213d3e, #0b1f26);
+  padding: 16px;
+  width: min(430px, 94vw);
+  max-height: 90dvh;
+  color: var(--cream);
+  overflow: auto;
+}
+#house * {
+  touch-action: pan-y;
+}
+#house h2 {
+  margin: 0 auto 0 0;
+  font: 24px Georgia;
+  color: var(--gold);
+}
+#house #houseExit {
+  width: 44px;
+  font-size: 23px;
+}
+#house .houseBar {
+  margin-bottom: 10px;
+}
+#house .stock {
+  padding: 8px 0;
+  border-bottom: 1px solid #eac68538;
+  line-height: 1.4;
+}
+#house .stock span {
+  flex: 1;
+  text-align: left;
+}
+#house small {
+  display: block;
+  color: #a8c8bd;
+}
+#houseNote {
+  color: var(--gold);
+  margin: 8px 0 0;
+}
+#houseNote:empty {
+  display: none;
+}
+#house #sleepHere {
+  width: 100%;
+}
+#kit #openBuild {
+  border-color: var(--gold);
+  color: var(--gold);
+}
+@media (max-height: 520px) and (orientation: landscape) {
+  .buildTop {
+    left: max(8px, env(safe-area-inset-left));
+    transform: none;
+    width: min(355px, 56vw);
+    padding: 4px;
+  }
+  #buildBottom {
+    left: auto;
+    right: max(8px, env(safe-area-inset-right));
+    transform: none;
+    width: min(354px, 53vw);
+    padding: 4px;
+  }
+  #builder button {
+    padding: 0 7px;
+    font-size: 14px;
+  }
+  #quote {
+    padding: 1px 0 5px;
+    font-size: 14px;
+  }
+  #advice {
+    font-size: 12px;
+  }
+}
+@media (max-width: 370px) {
+  #builder button,
+  #kit #tabs button {
+    font-size: 14px;
+    padding: 0 6px;
+  }
+}
+#builder #piece {
+  appearance: none;
+  -webkit-appearance: none;
+  background-color: #122a2c;
+  background-image:
+    linear-gradient(45deg, transparent 50%, #f6d79d 50%),
+    linear-gradient(135deg, #f6d79d 50%, transparent 50%);
+  background-position:
+    calc(100% - 17px) center,
+    calc(100% - 11px) center;
+  background-repeat: no-repeat;
+  background-size: 6px 6px;
+  padding: 0 24px 0 10px;
+}
+#builder #piece option {
+  background: #142c31;
+  color: #fcecc3;
+}
+#builder #piece:focus-visible {
+  outline: 1px solid var(--gold);
+}

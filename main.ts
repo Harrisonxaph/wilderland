@@ -1,3 +1,10 @@
+import {
+  heldNodes,
+  moveHome,
+  occupies,
+  spawnPoint,
+  surface as homeSurface,
+} from "./settlement.ts";
 import { descent } from "./descent.ts";
 import { depthView } from "./depthView.ts";
 import { names, vaultName } from "./depth.ts";
@@ -121,7 +128,7 @@ const air = airborne();
 scene.add(air.points);
 scene.add(sky);
 const grain = paint("wool");
-recover(log.data.changes);
+recover(log.data.changes, Date.now(), heldNodes(log.data.life?.home));
 const loader = new T.TextureLoader();
 const [groundMap, ripples] = await Promise.all([
   loader
@@ -487,6 +494,15 @@ function refreshMeadow() {
   meadowX = mx;
   meadowZ = mz;
   const field = meadow(mx, mz, log.data.changes);
+  const home = log.data.life?.home;
+  if (home?.pieces.length) {
+    const keep = (v: number[]) => !occupies(home, v[0], v[2], 0.1);
+    field.grass = field.grass.filter(keep);
+    field.ferns = field.ferns.filter(keep);
+    field.gravel = field.gravel.filter(keep);
+    field.plants = field.plants.filter((q) => keep(q.blade));
+    field.patches = field.patches.filter((q) => keep(q.point));
+  }
   resources = resourceWindow(obstacles, field, 8 * mx, 8 * mz);
   for (const { kind, group } of patchGroups)
     group.rebuild(
@@ -561,7 +577,7 @@ el("#pause").onclick = () => {
 el("#resume").onclick = () => menu.close();
 onkeydown = (e) => {
   if (game.paused || menu.open || book.open) return;
-  if (["KeyB", "KeyF", "Tab", "KeyR"].includes(e.code)) {
+  if (["KeyB", "KeyG", "KeyF", "Tab", "KeyR"].includes(e.code)) {
     e.preventDefault();
     if (!e.repeat) game.key(e.code);
     return;
@@ -684,7 +700,11 @@ const under = descent(
 );
 const places = depthView(world, scene, groundMap);
 const floorAt = (x: number, z: number) =>
-  under.current ? under.floor(x, z) : travel.floorAt(x, z);
+  under.current
+    ? under.floor(x, z)
+    : travel.current
+      ? travel.floorAt(x, z)
+      : homeSurface(log.data.life?.home, x, z, travel.floorAt(x, z));
 let resourcesDirty = false,
   shoulder = 0;
 const game = campaign(
@@ -702,18 +722,20 @@ const game = campaign(
   },
   clearInput,
   () => {
+    const spawn = spawnPoint(log.data.life?.home);
     Object.assign(log.data, {
-      x: 0,
-      z: 0,
+      x: spawn?.x ?? 0,
+      z: spawn?.z ?? 0,
       depth: 0,
       cave: undefined,
       vault: undefined,
-      yaw: 0,
+      yaw: spawn?.yaw ?? 0,
     });
     log.save();
     location.reload();
   },
   sound.play,
+  groundMap,
 );
 log.data.life = game.life;
 let saved = 0,
@@ -737,6 +759,27 @@ renderer.setAnimationLoop((t) => {
   sound.pause(game.paused || menu.open || book.open);
   if (document.hidden) return;
   if (game.paused || menu.open || book.open) {
+    if (game.building) {
+      if (pendingResize) {
+        resize();
+        pendingResize = false;
+        game.redraw();
+      }
+      game.drawPlan(renderer, camera, (cam) => {
+        water.visible = shore.select(cam);
+        groundView.setFromProjectionMatrix(
+          groundVP.multiplyMatrices(
+            cam.projectionMatrix,
+            cam.matrixWorldInverse,
+          ),
+        );
+        outer.select(groundView);
+        for (const group of groundBatches)
+          group.select(groundView, p, reach.value);
+      });
+      viewingSite = true;
+      return;
+    }
     const site = game.placement();
     if (site && (site.changed || pendingResize)) {
       if (pendingResize) {
@@ -825,6 +868,8 @@ renderer.setAnimationLoop((t) => {
       avoid(a, b, 0.22 + s * (tree ? 0.18 : 0.79));
     }
   }
+  if (!under.current && !travel.current)
+    moveHome(game.life.home, p, priorX, priorZ);
   if (!under.current) travel.move(p, priorX, priorZ, depth);
   const cave = travel.current;
   if (!cave && !depth) under.move(p, priorX, priorZ);
@@ -1048,7 +1093,7 @@ renderer.setAnimationLoop((t) => {
   let restored = false;
   if (t - saved > 3000) {
     saved = t;
-    if (recover(log.data.changes)) {
+    if (recover(log.data.changes, Date.now(), heldNodes(game.life.home))) {
       restored = true;
       meadowX = Infinity;
       cell = "";
@@ -1173,7 +1218,7 @@ renderer.setAnimationLoop((t) => {
   const drops = weather.update(
     front,
     camera.position,
-    !!cave || submerged,
+    !!cave || submerged || game.sheltered,
     compact,
   );
   sky.material.uniforms.aurora.value = front.aurora;

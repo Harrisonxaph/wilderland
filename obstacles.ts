@@ -1,3 +1,4 @@
+import { obstructs } from "./settlement.ts";
 import { Vector3 } from "three";
 import type { NodeData, World, Changes } from "./world.ts";
 import type { Survival, Position, Station } from "./provisions.ts";
@@ -49,6 +50,7 @@ export function obstacles(w: World, l: Survival, changes: Changes) {
     feet = false,
     ignore?: string,
   ) {
+    if (obstructs(l.home, x, y, z, feet)) return true;
     const local = cells.get(cell(Math.floor(x / 4), Math.floor(z / 4)));
     if (local)
       for (const o of local) {

@@ -1,3 +1,4 @@
+import { validHome } from "./settlement.ts";
 import { validNotes } from "./observations.ts";
 import { info, items, restore, type Item } from "./provisions.ts";
 import type { Save } from "./journal.ts";
@@ -117,6 +118,7 @@ export function readWorld(source: string): Save {
       );
       check(plain(p) && coordinate(p.x) && coordinate(p.z) && coordinate(p.y));
     }
+    if (l.home !== undefined) check(validHome(l.home));
     s.life = restore(l);
   }
   return {
@@ -217,6 +219,9 @@ export function backupPanel(
       w.life
         ? count(Object.keys(w.life.bag).length, "item type")
         : "Legacy save",
+      ...(w.life?.home
+        ? [count(w.life.home.pieces.length, "building piece")]
+        : []),
     ].join(" · ");
     get("restoreWarning").textContent = exists
       ? "This replaces the local save for seed " +

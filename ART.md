@@ -163,3 +163,9 @@ The two giant species have their own original mesh generator in `titanArt.ts` an
 Rings of vertices form the skull plates, sockets, teeth, horns and tusks. A continuous core links overlapping vertebrae from the neck to the tail. The nine rib pairs follow an arch over the player's path. Terrain samples determine the feet of the arches, lower jaw, long bones and exposed tail. The site seed selects which side has lost its tusk or horn tip and which ribs have snapped.
 
 One static vertex-coloured mesh per skeleton uses the existing stone and bone shader, camera occlusion fade, moss, grain, fog and shadows. The renderer streams it within 190 m of the grid focus, shows it out to 178 m and restricts shadow casting to 68 m. The distant silhouette uses the same geometry to keep the missing ribs consistent. Eviction releases the buffer geometry.
+
+## Phase 3 construction
+
+The MIT-licensed original procedural models in `buildingArt.ts` share the existing field art tools and workstation designs. Timber uses individual boards in warm tones, posts, braces and iron fittings. Stone uses staggered courses of varied widths. Overlapping golden thatch and blue slate courses share a crossed ridge and a gold gable ornament. The travel cloak's red appears again in the bed blanket. No imported meshes, new image downloads or external asset licences are required.
+
+The settlement shader samples the existing ground texture in world space at two scales. Vertex colours, Lambert lighting, fog and near shadows tie buildings to the landscape. An indoor cutaway reveals the room under the camera. Distant tiles omit small trim, switch to larger roof surfaces and simplify stems and fruit. See [Phase 3](PHASE3.md) for measurements and review shots.

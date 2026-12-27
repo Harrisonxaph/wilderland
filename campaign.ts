@@ -1,3 +1,5 @@
+import { builder } from "./builder.ts";
+import type { Piece } from "./settlement.ts";
 import type { Cue } from "./ambience.ts";
 import type * as T from "three";
 import {
@@ -51,6 +53,7 @@ export function campaign(
   reset: () => void,
   returnHome: () => void,
   play: (cue: Cue) => void,
+  ground: T.Texture,
 ) {
   const life = restore(saved);
   const p = hero.position;
@@ -63,14 +66,18 @@ export function campaign(
     attackAngle = 0,
     sightTime = 0,
     blocked = false;
-  let sightId = "";
+  let sightId = "",
+    props: Piece[] = [],
+    propIndex = 0;
+  function pause() {
+    reset();
+    held = false;
+    job = undefined;
+  }
   const ui = interfaceKit(life, p, {
     land: () => !!env?.land,
-    pause: () => {
-      reset();
-      held = false;
-      job = undefined;
-    },
+    pause,
+    build: () => home.open(),
     save,
     preview: (id, index = 0) => {
       if (!id || !env?.land) {
@@ -97,9 +104,44 @@ export function campaign(
   });
   const foes = encounters(world, life, changes, ui.notice, save, play);
   const art = fieldArt(scene, rig.limbs[1].elbow, rig.spine, life);
+  const home = builder(
+    world,
+    life,
+    p,
+    changes,
+    scene,
+    ground,
+    () => env,
+    pause,
+    () => {
+      refresh();
+      nextScan = 0;
+      save();
+    },
+    ui.notice,
+    (id) =>
+      ui.show(
+        1,
+        id === "fire"
+          ? "Cooking"
+          : id === "forge"
+            ? "Smithing"
+            : id === "still"
+              ? "Alchemy"
+              : "Fieldcraft",
+      ),
+  );
   function scan() {
     nextScan = 0.2;
     const old = targets[index];
+    const prior = props[propIndex],
+      hadProps = props.length > 0;
+    props = env?.land ? home.targets() : [];
+    propIndex = prior
+      ? Math.max(0, props.indexOf(prior))
+      : hadProps
+        ? props.length
+        : 0;
     targets = [];
     index = 0;
     if (!env?.land || !env.resources) return;
@@ -118,6 +160,7 @@ export function campaign(
       else targets.push(s);
     }
     targets.unshift(...priority);
+    if (!targets.length && propIndex === props.length) propIndex = 0;
     if (old)
       index = Math.max(
         0,
@@ -160,6 +203,11 @@ export function campaign(
       return;
     }
     if (foes.cooldown > 0) return;
+    if (props[propIndex]) {
+      home.use(props[propIndex]);
+      nextScan = 0;
+      return;
+    }
     const t = targets[index];
     if (!t || changes[t.id]) return;
     if (!fishing(t) && foes.obscured(p, t, false, t.id)) {
@@ -171,7 +219,16 @@ export function campaign(
     if (!job) ui.notice("Catch your breath");
   }
   function cycle() {
-    if (!job && targets.length) index = (index + 1) % targets.length;
+    if (job) return;
+    if (propIndex < props.length) {
+      propIndex++;
+      index = 0;
+    } else if (index + 1 < targets.length) index++;
+    else {
+      propIndex = 0;
+      index = 0;
+    }
+    if (!targets.length && propIndex >= props.length) propIndex = 0;
   }
   function attack() {
     if (!env || env.swimming || env.cave || !life.hp || foes.cooldown > 0)
@@ -193,6 +250,7 @@ export function campaign(
     if (!e.detail && foes.cooldown === 0) attack();
   };
   function key(code: string) {
+    if (code === "KeyG") home.open();
     if (code === "KeyB") ui.show();
     if (code === "KeyF") interact();
     if (code === "Tab") cycle();
@@ -200,6 +258,7 @@ export function campaign(
   }
   function animate(dt: number, e: Context, time: number) {
     env = e;
+    home.update(dt, e.cave || e.submerged);
     foes.step(p, dt, e.night, e.swimming || e.cave, e.nodes);
     if (e.swimming || e.cave) held = false;
     if (held && foes.cooldown === 0) attack();
@@ -215,7 +274,7 @@ export function campaign(
       rain: e.rain,
       night: e.night,
       swimming: e.swimming,
-      sheltered: e.cave,
+      sheltered: e.cave || home.protected,
       fire,
       busy: !!job || foes.cooldown > 0 || foes.hurt > 0,
       moving: e.moving,
@@ -296,13 +355,15 @@ export function campaign(
     ui.update(
       dt,
       e.land ? targets[index] : undefined,
-      targets.length,
+      targets.length + props.length,
       job,
       victim,
       blocked,
       foes.hurt,
       fire,
       e.swimming || e.cave,
+      e.land && props[propIndex] ? home.describe(props[propIndex]) : "",
+      home.protected,
     );
   }
   return {
@@ -325,12 +386,22 @@ export function campaign(
     get aiming() {
       return job ? fishing(job.target) : ranged(life.gear.weapon);
     },
+    get sheltered() {
+      return home.protected;
+    },
+    get building() {
+      return home.active;
+    },
+    drawPlan: home.drawPlan,
+    redraw: home.redraw,
     get paused() {
-      return ui.kit.open || ui.fallen.open;
+      return ui.kit.open || ui.fallen.open || home.paused;
     },
     herd: foes.herd,
     inspect: () => ({
       life,
+      sheltered: home.protected,
+      fixtures: props.map((q) => q.kind),
       targets: targets.map((t) => t.label),
       job: job?.target.label,
       creatures: [...foes.herd.values()],

@@ -89,10 +89,14 @@ export function disturb(
 ) {
   changes[id] = now + regen[kind] * 1000;
 }
-export function recover(changes: Changes, now = Date.now()) {
+export function recover(
+  changes: Changes,
+  now = Date.now(),
+  held?: Set<string>,
+) {
   let dirty = false;
   for (const id in changes)
-    if (changes[id] <= now) {
+    if (changes[id] <= now && !held?.has(id)) {
       delete changes[id];
       dirty = true;
     }

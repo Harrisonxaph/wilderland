@@ -265,6 +265,15 @@ for (const [coat, damage] of [
   step(0.5);
   assert.equal(life.hp, 100 - damage);
 }
+{
+  const { step, life, beast } = encounter(true, 1.3);
+  life.home = {
+    serial: 1,
+    pieces: [{ ...p, kind: "fire", dir: 0, id: 1, mat: "timber" }],
+  };
+  step(0.6);
+  assert(!beast.angry && beast.z < -2 && life.hp === 100);
+}
 for (const trial of ["camp", "evade", "swim"]) {
   const { step, life, beast } = encounter(true, 1.3);
   step(0.1);

@@ -1,3 +1,4 @@
+import { station, validHome } from "./settlement.ts";
 import type { VaultSave } from "./depth.ts";
 import { catalogue, validNotes, type Entry } from "./observations.ts";
 import { backupPanel } from "./backups.ts";
@@ -54,6 +55,10 @@ export function journal(params: URLSearchParams) {
         !s.changes
       )
         throw Error();
+      if (s.life?.home !== undefined && !validHome(s.life.home)) {
+        delete s.life.home;
+        warn();
+      }
       data = s;
     }
   } catch {
@@ -163,6 +168,20 @@ export function atlas(
       ctx.fillText("◆ " + p.name, u(p.x) - 6, v(p.z) + 4);
     ctx.fillStyle = "#ffe19f";
     const groups = camps(data.life?.stations ?? {}, zoom);
+    for (const q of data.life?.home?.pieces ?? []) {
+      if (q.kind !== "bed" && !station(q.kind)) continue;
+      if (q.id === data.life?.home?.spawn) {
+        ctx.fillText("✦ Home", u(q.x) - 6, v(q.z) + 15);
+        continue;
+      }
+      const cluster = groups.find(
+        (g) =>
+          Math.abs(g.x - q.x) * zoom < 108 && Math.abs(g.z - q.z) * zoom < 22,
+      );
+      const label = q.kind === "bed" ? "Bed" : items[q.kind].name;
+      if (cluster) cluster.names.push(label);
+      else groups.push({ x: q.x, z: q.z, names: [label] });
+    }
     for (const q of groups) {
       const label =
         q.names.length === 1 ? q.names[0] : "Camp · " + q.names.length;
