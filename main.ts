@@ -1126,6 +1126,8 @@ renderer.setAnimationLoop((t) => {
   shoulder +=
     ((game.aiming && !swimming && !cave && !vault ? 1 : 0) - shoulder) *
     (1 - Math.exp(-10 * dt));
+  const desiredFov=game.glass&&!swimming&&!cave?27:58;
+  if(Math.abs(camera.fov-desiredFov)>.01){camera.fov+=(desiredFov-camera.fov)*(1-Math.exp(-10*dt));camera.updateProjectionMatrix()}
   if (shoulder < 0.001) shoulder = 0;
   if (submerged) {
     followDiver(camera, p, depth, yaw, pitch, travel);

@@ -173,6 +173,8 @@ table(
     tag === "water" ? "Fish" : tag,
   ]),
 );
+import {designs} from "./craftwork.ts";
+table("Expedition belt patterns",["Result","Location","Materials","Use"],designs.map(({out,cost,at,n})=>[(n||1)+" × "+name(out),at?name(at):"Hand",stock(cost),items[out].hint]));
 const md = rows.join("\n");
 if (process.argv.includes("--check"))
   assert.equal(

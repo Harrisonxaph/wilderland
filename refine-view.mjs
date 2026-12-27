@@ -11,7 +11,7 @@ try{
  await page.goto((process.env.WILDERLAND_URL||"http://127.0.0.1:3000/")+"?inspect&weather=clear&hour=10");
  await page.waitForFunction(()=>window.wilderland?.frames>=3);
  const snap=async name=>{let bytes=await page.screenshot({type:"jpeg",quality:90,path:"review/"+name+".jpg"});assert(bytes.length>20000)};
- await page.tap("#focus");await page.tap("#pace");await page.tap("#quick");await snap("Wheel");
+ await page.tap("#focus");await page.tap("#pace");await page.tap("#quick");await snap("Wheel");await page.tap("#field");await page.tap('[data-field="read"]');await snap("Field");
  await page.tap("#tune");await page.tap('[data-set="left"]');
  await page.tap('[data-store="0"]');await page.tap("#tune");await page.tap('[data-pick="3"]');
  await page.waitForFunction(()=>wilderland.life.gear.weapon==="wand");

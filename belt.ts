@@ -1,5 +1,7 @@
 /// <reference types="vite/client" />
 import "./belt.css";
+import {designList,fabricate} from "./craftwork.ts";
+import type {Position} from "./provisions.ts";
 import {info,items,use,type Item,type Survival} from "./provisions.ts";
 import {ranged,type Encounters} from "./encounters.ts";
 import {arm} from "./bestiary.ts";
@@ -15,11 +17,11 @@ function read(){
  }catch{}
  return prefs;
 }
-export function belt(l:Survival,foes:Encounters,pause:()=>void,save:()=>void,notice:(s:string)=>void){
+export function belt(l:Survival,foes:Encounters,pause:()=>void,save:()=>void,notice:(s:string)=>void,p:Position,land:()=>boolean,play:(cue:"pluck")=>void){
  const config=read(),body=document.body;
  body.insertAdjacentHTML("beforeend",`<div id="tactics"><button aria-label="Quick gear" id="quick">✥</button><button id="focus" aria-label="Lock target">◎</button><button id="pace" aria-label="Travel stance">Run</button></div>
  <div id="foeDir" hidden>▲</div><div id="charge" hidden></div><div id="statusStrip"></div>
- <dialog id="ready"><div class="beltHead"><b>Expedition belt</b><button id="tune">Arrange</button><button id="dismiss">Done</button></div><div id="beltPanel"></div></dialog>`);
+ <dialog id="ready"><div class="beltHead"><b>Expedition belt</b><button id="field">Field</button><button id="tune">Arrange</button><button id="dismiss">Done</button></div><div id="beltPanel"></div></dialog>`);
  const get=(id:string)=>document.getElementById(id)!;
  const menu=get("ready") as HTMLDialogElement,panel=get("beltPanel"),focus=get("focus"),pace=get("pace"),quick=get("quick");
  const keys=()=>Object.keys(l.bag).filter(k=>Object.hasOwn(items,k)) as Item[];
@@ -46,8 +48,23 @@ export function belt(l:Survival,foes:Encounters,pause:()=>void,save:()=>void,not
  `<div class="wheel">${slots.map((label,i)=>{const id=pick(i),a=2*Math.PI*i/7;return `<button data-pick="${i}" style="left:${50+37*Math.sin(a)}%;top:${50-38*Math.cos(a)}%" ${!id||!l.bag[id]?"disabled":""}><small>${label}</small>${id?items[id].name:"—"}</button>`}).join("")}<b>✥</b></div>`;
  panel.querySelectorAll("select").forEach(v=>v.onchange=()=>{config.quick[+v.dataset.slot!]=v.value as Item||null;sync()});
  }
+ function field(msg=""){
+ const s=foes.trail.state;
+ get("tune").textContent="Arrange";
+ panel.innerHTML=`<div class="kitIndex"><div id="fieldNote" role="status">${msg||"Wind to "+["S","SE","E","NE","N","NW","W","SW"][(Math.round(s.wind*4/Math.PI)+8)%8]+" · Noise "+s.noise.toFixed(1)+" m"+(s.cover?" · In cover":"")}</div>
+ <div class="choices">${[["read","Inspect / skin"],["call","Call"],["bait","Bait"],["snare","Snare"],["scope",s.zoom?"Lower glass":"Far glass"]].map(([id,name])=>`<button data-field="${id}">${name}</button>`).join("")}</div>
+ <p>Walk into the wind in Sneak. Approach remains and tracks to inspect them. Set a lure and withdraw.</p>
+ <details open><summary>Field patterns</summary><div class="plans">${designList(l)}</div></details></div>`;
+ }
+ get("field").onclick=()=>field();
  panel.onclick=e=>{
  const b=(e.target as HTMLElement).closest("button")?.dataset;if(!b)return;
+ if(b.field||b.make){
+ if(!land())return field("Find dry ground");
+ const msg=b.field?foes.trail.action(p,b.field):fabricate(l,p,+b.make!);
+ if(b.field==="call"&&msg==="call active")play("pluck");
+ save();if(msg.startsWith("Glass ")){menu.close();notice(msg)}else field(msg);
+ return}
  if(b.pick)return choose(+b.pick);
  if(b.set){let k=b.set as "auto";config[k]=!config[k]}
  if(b.store)config.sets[+b.store]=Object.values(l.gear).filter(id=>id&&id!=="lantern"&&id!=="roll") as Item[];
@@ -72,7 +89,7 @@ export function belt(l:Survival,foes:Encounters,pause:()=>void,save:()=>void,not
  const w=l.gear.weapon,c=ranged(w)?bowStats(w,quiver(l)).energy:arm(w).energy;
  cost.hidden=hidden||!draw;
  if(draw)cost.textContent=draw>=.46?"Release · "+(c+6):"Draw · "+Math.ceil(100*draw/.46)+"%";
- if((elapsed-=dt)<=0){elapsed=.2;strip.hidden=hidden;strip.textContent="⚡ "+c+"  ·  "+(foes.locked?"Focus · ":"")+Object.entries(l.effects??{}).slice(0,2).map(([k,v])=>k+" "+Math.ceil(v)+"s").join(" · ")}
+ if((elapsed-=dt)<=0){elapsed=.2;strip.hidden=hidden;strip.textContent="⚡ "+c+"  ·  "+(foes.controls.stance===2?"Noise "+foes.trail.state.noise.toFixed(1)+" m · ":"")+(foes.locked?"Focus · ":"")+Object.entries(l.effects??{}).slice(0,2).map(([k,v])=>k+" "+Math.ceil(v)+"s").join(" · ")}
  }
  return {menu,update,open,choose,cycle:()=>pace.click(),lock:()=>focus.click()};
 }

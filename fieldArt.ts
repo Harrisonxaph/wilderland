@@ -988,7 +988,14 @@ export function fieldArt(
   const trailPos=new T.BufferAttribute(new Float32Array(36),3);
   const trail=new T.Line(new T.BufferGeometry().setAttribute("position",trailPos),new T.LineBasicMaterial({color:0xffebbd,opacity:.71,transparent:true}));
   trail.frustumCulled=false;group.add(trail,flecks);
-  const edgePoint=new T.Vector3();let samples=0;
+  const signs=new T.InstancedMesh(new T.IcosahedronGeometry(1,0),new T.MeshStandardMaterial({roughness:1}),240);
+ signs.frustumCulled=false;group.add(signs);
+ function mark(x:number,y:number,z:number,sx:number,sy:number,sz:number,a:number,col:number){
+ if(signs.count>=240)return;
+ dot.position.set(x,y,z);dot.scale.set(sx,sy,sz);dot.rotation.set(0,a,.05);
+ dot.updateMatrix();signs.setMatrixAt(signs.count,dot.matrix);signs.setColorAt(signs.count++,color.setHex(col))
+ }
+ const edgePoint=new T.Vector3();let samples=0;
   function update(
     p: Position,
     foes: Encounters,
@@ -1001,6 +1008,22 @@ export function fieldArt(
     blocked = false,
   ) {
     group.visible = !hidden;
+    signs.count=0;
+    for(const t of foes.trail.signs){
+     if(distance(p,t)>19||t.type==="call")continue;
+     const {x,y,z,angle:a,type:k}=t;
+     if(k==="spoor"||k==="scrape"||k==="grazing"){
+      for(const side of [-1,1])mark(x+side*.075*cos(a),y+.037,z-side*.075*sin(a),.046,.025,k==="scrape"?.24:.11,a+.22*side,k==="grazing"?0xc19e45:0x473426)
+     }else if(k==="nest"||k==="snare"||k==="den"){
+      const r=k==="den"?.65:.28;
+      for(let i=0;i<8;i++){const b=i*Math.PI*.25;mark(x+sin(b)*r,y+.05,z+cos(b)*r,r*.56,k==="den"?.45:k==="nest"?.11:.04,r*.21,b,k==="snare"?0xeedc98:0x846943)}
+      if(k!=="snare")mark(x,y+.07,z,r,.07,r,0,k==="den"?0x211917:0xf2e9c2)
+     }else{
+      if(k!=="antler")mark(x,y+.12,z,.25,.2,k==="carcass"?.49:.18,a,0x883f32);
+      if(k!=="bait")for(let j=0;j<4;j++)mark(x+.09*j,y+.14,z,.044,.07,.29,a+j*.3,0xe6dbad)
+     }
+    }
+    signs.instanceMatrix.needsUpdate=true;if(signs.instanceColor)signs.instanceColor.needsUpdate=true;
     const coat = l.gear.coat;
     if (coat && !armour.has(coat)) {
       const mesh = new T.Mesh(
@@ -1084,7 +1107,7 @@ export function fieldArt(
       mesh.count = 0;
       for (const c of foes.herd.values()) {
         if (c.species !== id || distance(p, c) > 33) continue;
-        const size = beasts[id].size * (c.elite ? 1.18 : 1),
+        const size = beasts[id].size * (c.elite ? 1.18 : c.young?.69:1),
           move = attacks[beasts[id].pattern];
         const daze = c.stagger > 0 ? Math.sin(time * 23) * 0.12 : 0;
         dot.scale.setScalar(size);
@@ -1097,10 +1120,13 @@ export function fieldArt(
               ? 0.75
               : 0.3;
         const recoil = Math.max(0, c.flash) * 0.56;
+        const resting=!c.angry&&!c.moving&&c.idle==="sleep";
+        if(resting)dot.scale.y*=.57;
+        const grazing=!c.angry&&!c.moving&&["graze","drink","feeding"].includes(c.idle||"");
         const forward = charge * snap - 0.13 * crouch - recoil;
         dot.rotation.set(
           (beasts[id].pattern === "spit" ? -0.29 : 0.21) * crouch -
-            0.14 * snap -
+            0.14 * snap + (grazing?.17+.06*sin(time*4):0) -
             recoil,
           c.angle +
             (beasts[id].pattern === "sweep" ? snap * 2.7 - crouch * 0.68 : 0),

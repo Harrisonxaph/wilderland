@@ -16,7 +16,7 @@ import {
 import { local, validHome, type Home } from "./settlement.ts";
 import type { Zone } from "./world.ts";
 
-export type Slot =
+export type Slot = "cloak"|"optic"|"call"|"blade"
   | "shield"
   | "weapon"
   | "axe"
@@ -82,6 +82,21 @@ function kit(name: string, station: Station, hint: string): Definition {
   return { name, station, icon: station, hint };
 }
 export const items = {
+snare:item("Loop snare","coil","Briefly restrain an animal passing through"),
+whistle:item("Reed call","rod","Bring grazing animals closer","call"),
+skinner:item("Skinning blade","knife","Recover extra hide and parts from carcasses","blade"),
+optic:item("Far glass","rock","Zoom to inspect the landscape","optic"),
+mantle:item("Leaf mantle","coat","Muffle steps and scent in cover","cloak"),
+bone:item("Bone","hide","Arrowheads and fertiliser"),
+fur:item("Fur","hide","Warm clothes"),
+horn:item("Horn","hide","Horn fittings"),
+tusk:item("Tusk","hide","Carving"),
+tooth:item("Tooth","hide","Hunting charms"),
+feather:item("Feather","hide","Fletching"),
+scutes:item("Scutes","hide","Armoured panels"),
+venom:item("Venom","hide","Coatings"),
+claw:item("Claw","hide","Weapon fittings"),
+sinew:item("Sinew","hide","Twist into cord"),
   clay: item(
     "River clay",
     "rock",

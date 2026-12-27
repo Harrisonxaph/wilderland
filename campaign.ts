@@ -129,7 +129,7 @@ export function campaign(
     },
   });
   const foes = encounters(world, life, changes, ui.notice, save, play);
-  const tactics=belt(life,foes,pause,save,ui.notice);
+  const tactics=belt(life,foes,pause,save,ui.notice,p,()=>!!env?.land,play);
   let draw=0,queuedDraw=0;
   const art = fieldArt(
     scene,
@@ -375,6 +375,7 @@ export function campaign(
   function animate(dt: number, e: Context, time: number) {
     env = e;
     home.update(dt, e.cave || e.submerged);
+    foes.trail.state.rain=e.rain;foes.trail.state.season=e.season;
     foes.step(
       p,
       dt,
@@ -546,7 +547,7 @@ export function campaign(
     key,
     group: art.group,
     unblock,loose,
-    get stance(){return foes.controls.stance},
+    get glass(){return foes.trail.state.zoom},get stance(){return foes.controls.stance},
     get focus(){return foes.focus},
     get shake(){return Math.max(0,foes.hurt-.89)},
     get dodging() {
