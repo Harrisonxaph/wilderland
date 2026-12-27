@@ -47,7 +47,22 @@ export function hunt(
   for (const t of l.snares ?? [])
     if (t.until > Date.now())
       signs.push({ ...t, type: "snare", angle: 0, ttl: Infinity });
+  for (const t of l.carcasses ?? [])
+    if (t.until > Date.now())
+      signs.push({ ...t, type: "carcass", ttl: (t.until - Date.now()) / 1000 });
   function remember() {
+    const bodies = signs
+      .filter((t) => t.type === "carcass")
+      .map(({ x, y, z, until, species, angle }) => ({
+        x,
+        y,
+        z,
+        until: until!,
+        species: species!,
+        angle,
+      }));
+    if (bodies.length) l.carcasses = bodies;
+    else delete l.carcasses;
     const snares = signs
       .filter((t) => t.type === "snare")
       .map(({ x, y, z, until }) => ({ x, y, z, until: until! }));
@@ -87,13 +102,24 @@ export function hunt(
       ttl,
       type,
       key,
-      until: type === "snare" ? Date.now() + 180000 : undefined,
+      until:
+        type === "snare"
+          ? Date.now() + 180000
+          : type === "carcass"
+            ? Date.now() + 90000
+            : undefined,
       angle: c?.angle || 0,
       species: c?.species,
     });
   }
   function remains(c: Beast) {
+    if ((l.carcasses?.length ?? 0) >= 12)
+      signs.splice(
+        signs.findIndex((t) => t.type === "carcass"),
+        1,
+      );
     add(c, "carcass", 90, c);
+    remember();
   }
   function action(p: Position, cmd: string) {
     if (cmd === "scope") {
@@ -103,7 +129,9 @@ export function hunt(
     }
     if (cmd === "read") {
       const t = signs
-        .filter((s) => distance(s, p) <= 3.8)
+        .filter(
+          (s) => (!s.until || s.until > Date.now()) && distance(s, p) <= 3.8,
+        )
         .sort(
           (a, b) =>
             Number(b.type === "carcass") - Number(a.type === "carcass") ||
@@ -121,6 +149,7 @@ export function hunt(
           ...(fine ? { hide: 1 } : {}),
         });
         signs.splice(signs.indexOf(t), 1);
+        remember();
         return (
           who +
           " · Bone, sinew, " +
@@ -182,7 +211,7 @@ export function hunt(
     if (!l.gear.optic || stance === 1) state.zoom = false;
     for (let i = signs.length - 1; i >= 0; i--)
       if (
-        signs[i].type === "snare"
+        signs[i].until !== undefined
           ? signs[i].until! <= Date.now()
           : (signs[i].ttl -= dt) <= 0 || distance(signs[i], p) > 65
       ) {

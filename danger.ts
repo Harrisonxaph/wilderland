@@ -93,8 +93,10 @@ export function hazards(w: World, l: Survival) {
     active = q;
     if (!q) return;
     const risk = risks[q.zone];
-    if (risk.safe(l) || l.effects?.guard || l.effects?.incense)
+    if (risk.safe(l) || l.effects?.guard || l.effects?.incense) {
+      elapsed = 0;
       return "Protected · " + risk.name;
+    }
     if (dodging) {
       elapsed = 0;
       return;

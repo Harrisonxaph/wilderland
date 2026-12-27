@@ -1,15 +1,23 @@
 // A cell is four metres. Each survey page holds 16 × 16 cells in 32 bytes.
+export const maxCells = 2000000,
+  maxPages = 60000;
 type Page = { bits: Uint8Array; encoded?: string };
 export function survey(initial: string[]) {
   const cells = new Set<string>(),
     pages = new Map<string, Page>(),
     changed = new Set<string>();
+  let full = false;
   function add(a: number, b: number) {
     const cell = a + "," + b;
     if (cells.has(cell)) return;
-    cells.add(cell);
+
     const id = (a >> 4) + "," + (b >> 4);
     let page = pages.get(id);
+    if (cells.size >= maxCells || (!page && pages.size >= maxPages)) {
+      full = true;
+      return;
+    }
+    cells.add(cell);
     if (!page) pages.set(id, (page = { bits: new Uint8Array(32) }));
     page.bits[(b & 15) * 2 + ((a & 15) >> 3)] |= 1 << (a & 7);
     page.encoded = undefined;
@@ -18,6 +26,7 @@ export function survey(initial: string[]) {
   for (const cell of initial) {
     const [x, z] = cell.split(",").map(Number);
     add(x, z);
+    if (full) throw Error("Oversized map");
   }
   const pack = (id: string) => {
     const page = pages.get(id)!;
@@ -36,6 +45,9 @@ export function survey(initial: string[]) {
       }
   }
   return {
+    get full() {
+      return full;
+    },
     cells,
     add,
     visible,
@@ -53,7 +65,7 @@ function* points(u: number, v: number, bytes: Uint8Array) {
           yield [(u * 16 + (i % 2) * 8 + j) * 4, (v * 16 + (i >> 1)) * 4];
 }
 export function unpack(entries: unknown): string[] {
-  if (!Array.isArray(entries) || entries.length > 60000)
+  if (!Array.isArray(entries) || entries.length > maxPages)
     throw Error("Invalid map");
   const result: string[] = [];
   for (const s of entries) {
@@ -66,7 +78,7 @@ export function unpack(entries: unknown): string[] {
     const [x, z] = key.split(",").map(Number);
     const bits = Uint8Array.from(atob(body), (c) => c.charCodeAt(0));
     for (const [a, b] of points(x, z, bits)) {
-      if (result.length >= 2000000) throw Error("Oversized map");
+      if (result.length >= maxCells) throw Error("Oversized map");
       result.push(a / 4 + "," + b / 4);
     }
   }
@@ -127,7 +139,7 @@ export function archive(seed: number, map: ReturnType<typeof survey>) {
         if (
           typeof meta?.state !== "string" ||
           !Array.isArray(meta.ids) ||
-          meta.ids.length > 60000
+          meta.ids.length > maxPages
         ) {
           tx.abort();
           return;

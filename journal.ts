@@ -5,7 +5,7 @@ import { station, validHome } from "./settlement.ts";
 import type { VaultSave } from "./depth.ts";
 import { catalogue, validNotes, type Entry } from "./observations.ts";
 import { archive, survey } from "./survey.ts";
-import { backupPanel, readWorld } from "./backups.ts";
+import { backupPanel, readWorld, maxSize } from "./backups.ts";
 import { items, type Station, type Survival } from "./provisions.ts";
 import { biomes, type Changes, type World } from "./world.ts";
 export const threads = [
@@ -116,9 +116,12 @@ export function journal(params: URLSearchParams) {
       const state = JSON.stringify({ ...data, seen: undefined });
       const raw = state.slice(0, -1) + "," + packed.slice(1);
       if (raw === previous) return;
+      // Pages are validated at load and bounded by survey.add. Check only
+      // the mutable state here, without decoding the entire atlas each time.
+      if (raw.length > maxSize) throw Error("World too large");
+      readWorld(state.slice(0, -1) + ',"seen":[]}');
       // The previous validated save is retained even if the next write fails.
       if (previous && Date.now() >= nextCopy) {
-        readWorld(previous);
         try {
           localStorage.setItem(prior, previous);
         } catch {
@@ -159,6 +162,9 @@ export function journal(params: URLSearchParams) {
     for (let i = -6; i <= 6; i++)
       for (let j = -6; j <= 6; j++)
         if (i * i + j * j <= 36) map.add(a + i, b + j);
+    if (map.full && !blocked)
+      get("warning").textContent =
+        "Map full · New exploration paused · Other progress still saves";
   }
   return { save, discover, data, seen, visible: map.visible };
 }

@@ -7,7 +7,7 @@ import { info, items, restore, type Item } from "./provisions.ts";
 import type { Save } from "./journal.ts";
 
 const format = "wilderland.world";
-const maxSize = 8 * 1024 * 1024;
+export const maxSize = 8 * 1024 * 1024;
 const undoKey = "wild.restore.previous";
 const plain = (v: unknown): v is Record<string, unknown> =>
   !!v && typeof v === "object" && !Array.isArray(v);
@@ -69,6 +69,7 @@ export function readWorld(source: string): Save {
         s.vault.v <= 0 &&
         s.vault.v >= -40),
   );
+  if (Array.isArray(s.seen) && s.seen.length > 1024) survey(s.seen);
   if ("pages" in s) {
     check(Array.isArray(s.seen) && s.seen.length === 0);
     s.seen = unpack(s.pages);

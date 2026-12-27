@@ -419,9 +419,18 @@ export function obstructs(
   return false;
 }
 export function canReach(h: Home | undefined, p: Position, q: Piece) {
-  const a = anchor(q),
+  return reachable(h, p, q, 2.95);
+}
+export function reachable(
+  h: Home | undefined,
+  p: Position,
+  q: Position,
+  range: number,
+) {
+  const piece = "kind" in q ? (q as Piece) : undefined;
+  const a = piece ? anchor(piece) : q,
     d = dist(p, a);
-  if (d > 2.95 || Math.abs(p.y - q.y) > 1.65) return false;
+  if (d > range || Math.abs(p.y - q.y) > 1.65) return false;
   for (let i = 0.18; i < d - 0.12; i += 0.2)
     if (
       obstructs(
@@ -430,7 +439,7 @@ export function canReach(h: Home | undefined, p: Position, q: Piece) {
         p.y + 1.18,
         p.z + ((a.z - p.z) * i) / d,
         false,
-        q,
+        piece,
       )
     )
       return false;

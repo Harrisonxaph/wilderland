@@ -1,6 +1,8 @@
 // Equipment state is optional on old worlds. Only used metal pieces have wear.
 // Durations are remaining simulation seconds, so opening the pack is safe.
 import type { Item, Survival } from "./provisions.ts";
+export const ranged = (id: Item | undefined) =>
+  id === "bow" || id === "longbow" || id === "recurve";
 export const ammunition = ["arrow", "shellArrow", "bodkin"] as const;
 export type Ammo = (typeof ammunition)[number];
 export const flies = ["dace", "trout", "char", "eel", "bass"] as const;

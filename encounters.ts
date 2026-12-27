@@ -94,8 +94,8 @@ export type Arrow = Position & {
   returnable?: Item;
   aimed?: boolean;
 };
-export const ranged = (id: Item | undefined) =>
-  id === "bow" || id === "longbow" || id === "recurve";
+import { ranged } from "./equipment.ts";
+export { ranged };
 export function creature(
   w: World,
   i: number,

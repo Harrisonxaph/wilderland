@@ -1,5 +1,6 @@
 import { exposed, type Exposure } from "./habitats.ts";
 import {
+  ranged,
   ammunition,
   effects,
   grant,
@@ -13,7 +14,8 @@ import {
   type Improved,
   type TradeState,
 } from "./equipment.ts";
-import { local, validHome, type Home } from "./settlement.ts";
+import { beasts, type Species } from "./bestiary.ts";
+import { local, reachable, validHome, type Home } from "./settlement.ts";
 import type { Zone } from "./world.ts";
 
 import { elements, type Element } from "./outfit.ts";
@@ -609,6 +611,7 @@ export type Survival = TradeState & {
   outfits?: (PackingList | null)[];
   recent?: Item[];
   element?: Element;
+  carcasses?: (Position & { until: number; species: Species; angle: number })[];
   snares?: (Position & { until: number })[];
   bedroll?: { x: number; z: number };
   bag: Stacks;
@@ -651,6 +654,18 @@ export function validPlans(l: Survival) {
         l.recent.length <= 10 &&
         l.recent.every(
           (id) => typeof id === "string" && Object.hasOwn(items, id),
+        ))) &&
+    (l.carcasses === undefined ||
+      (Array.isArray(l.carcasses) &&
+        l.carcasses.length <= 12 &&
+        l.carcasses.every(
+          (t) =>
+            t &&
+            [t.x, t.y, t.z, t.angle, t.until].every(Number.isFinite) &&
+            t.until > 0 &&
+            t.until <= Number.MAX_SAFE_INTEGER &&
+            typeof t.species === "string" &&
+            Object.hasOwn(beasts, t.species),
         ))) &&
     (l.snares === undefined ||
       (Array.isArray(l.snares) &&
@@ -717,6 +732,12 @@ export function restore(raw?: Survival): Survival {
     if (validPlans(raw)) {
       if (raw.outfits) life.outfits = structuredClone(raw.outfits);
       if (raw.recent) life.recent = [...raw.recent];
+      for (const s of life.outfits ?? [])
+        if (s && !s.worn.some(ranged)) delete s.ammo;
+      if (raw.carcasses)
+        life.carcasses = raw.carcasses
+          .filter((t) => t.until > Date.now())
+          .map((t) => ({ ...t }));
       if (raw.snares) life.snares = structuredClone(raw.snares);
       if (raw.bedroll) life.bedroll = { x: raw.bedroll.x, z: raw.bedroll.z };
       if (raw.element) life.element = raw.element;
@@ -890,7 +911,11 @@ export function stationPiece(
 ) {
   return local(l.home, p.x, p.z)
     .filter(
-      (q) => q.kind === kind && !!q.fitted === improved && distance(q, p) <= 4,
+      (q) =>
+        q.kind === kind &&
+        !!q.fitted === improved &&
+        distance(q, p) <= 4 &&
+        reachable(l.home, p, q, 4),
     )
     .sort((a, b) => distance(a, p) - distance(b, p))[0];
 }
@@ -925,11 +950,12 @@ export function repair(l: Survival, id: Item, p: Position, land: boolean) {
 export function near(l: Survival, p: Position, kind: Station) {
   const spot = l.stations[kind];
   return (
-    (!!spot && distance(p, spot) <= 4) ||
+    (!!spot && distance(p, spot) <= 4 && reachable(l.home, p, spot, 4)) ||
     local(l.home, p.x, p.z).some(
       (q) =>
         (q.kind === kind || (kind === "fire" && q.kind === "hearth")) &&
-        distance(p, q) <= 4,
+        distance(p, q) <= 4 &&
+        reachable(l.home, p, q, 4),
     )
   );
 }
