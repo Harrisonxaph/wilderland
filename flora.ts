@@ -1,3 +1,4 @@
+import { dampness, habitats } from "./habitats.ts";
 import { patchAt, candidates, type Patch } from "./resources.ts";
 import { biomes, type World, type Zone, type Changes } from "./world.ts";
 
@@ -88,8 +89,13 @@ export function floraCell(world: World, a: number, b: number) {
     const region = world.zone(x, z, y),
       profile = biomes[region],
       marsh = region === "Marshlands";
+    const damp = dampness(world, x, z);
+    const local = habitats[region][damp >= 0.5 ? 1 : 0];
     const h =
-      s * (marsh ? 2.4 : region === "Mountains" ? 0.56 : 0.78 + 0.83 * density);
+      (0.85 + 0.3 * damp) *
+      s *
+      (marsh ? 2.4 : region === "Mountains" ? 0.56 : 0.78 + 0.83 * density);
+    const hue = rand();
     const blade = [
       x,
       y - 0.048,
@@ -98,7 +104,9 @@ export function floraCell(world: World, a: number, b: number) {
       h,
       s * (marsh ? 0.235 : 0.39),
       i,
-      profile.grass[rand() < 0.5 ? 0 : 1],
+      hue < Math.abs(damp - 0.5) * 1.8
+        ? local.grass
+        : profile.grass[hue < 0.65 ? 0 : 1],
     ];
     const flower = rand() < 0.045;
     if (sheltered) continue;
@@ -113,14 +121,14 @@ export function floraCell(world: World, a: number, b: number) {
         (h * 0.88 + (marsh ? 0.14 : 0.112)) / 3,
         width,
         i,
-        profile.flower,
+        Math.abs(damp - 0.5) > 0.14 ? local.bloom : profile.flower,
       ];
       part.plants.push({ id: a + "," + b + "/" + i, region, bloom, blade });
     } else part.grass.push(blade);
   }
   for (let i = 0; i < candidates; i++) {
     const patch = patchAt(world, a, b, i, sample);
-    if (patch) quarters[i].patches.push(patch);
+    if (patch) quarters[i % 4].patches.push(patch);
   }
   return quarters;
 }

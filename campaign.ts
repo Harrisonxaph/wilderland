@@ -1,3 +1,4 @@
+import { dampness, hazard, type Exposure } from "./habitats.ts";
 import { bowStats, quiver } from "./equipment.ts";
 import { builder } from "./builder.ts";
 import type { Piece } from "./settlement.ts";
@@ -59,6 +60,9 @@ export function campaign(
 ) {
   const life = restore(saved);
   const p = hero.position;
+  let wet = false,
+    risk: Exposure | undefined,
+    active: Exposure | undefined;
   let env: Context | undefined,
     job: Work | undefined,
     targets: Target[] = [],
@@ -78,6 +82,13 @@ export function campaign(
   }
   const ui = interfaceKit(life, p, {
     land: () => !!env?.land,
+    conditions: () => ({
+      region: env?.region ?? "Meadows",
+      wet,
+      risk,
+      active,
+      cave: !!env?.cave,
+    }),
     pause,
     build: () => home.open(),
     stationChanged: () => home.refresh(),
@@ -277,7 +288,10 @@ export function campaign(
     resolve(false, dt);
     if ((nextScan -= dt) <= 0 && !job) scan();
     const fire = !e.cave && near(life, p, "fire");
-    endure(life, dt, {
+    wet = dampness(world, p.x, p.z) >= 0.5;
+    risk = e.cave ? undefined : hazard(e.region, wet, e, e.swimming);
+    active = endure(life, dt, {
+      exposure: risk,
       zone: e.region,
       rain: e.rain,
       night: e.night,
@@ -378,6 +392,7 @@ export function campaign(
       e.land && props[propIndex] ? home.describe(props[propIndex]) : "",
       home.protected,
       e,
+      active,
     );
   }
   return {
@@ -413,6 +428,9 @@ export function campaign(
     },
     herd: foes.herd,
     inspect: () => ({
+      wet,
+      risk,
+      exposure: active,
       life,
       sheltered: home.protected,
       fixtures: props.map((q) => q.kind),

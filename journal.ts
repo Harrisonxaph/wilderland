@@ -1,3 +1,4 @@
+import { dampness, habitats } from "./habitats.ts";
 import { station, validHome } from "./settlement.ts";
 import type { VaultSave } from "./depth.ts";
 import { catalogue, validNotes, type Entry } from "./observations.ts";
@@ -197,7 +198,8 @@ export function atlas(
     const known = seen.has(
       Math.floor(spot.x / 4) + "," + Math.floor(spot.z / 4),
     );
-    const zone = world.zone(spot.x, spot.z, world.floorAt(spot.x, spot.z)),
+    const ground = world.floorAt(spot.x, spot.z);
+    const zone = world.zone(spot.x, spot.z, ground),
       b = biomes[zone];
     get("meta").textContent =
       "Seed " +
@@ -215,7 +217,17 @@ export function atlas(
     get("info").textContent = camp
       ? camp.names.join(" · ")
       : known
-        ? [zone, b.tree, b.plant, b.mineral, world.habitat(spot.x, spot.z)]
+        ? [
+            zone,
+            ground >= world.surfaceAt(spot.x, spot.z)
+              ? habitats[zone][dampness(world, spot.x, spot.z) >= 0.5 ? 1 : 0]
+                  .name
+              : "Open water",
+            b.tree,
+            b.plant,
+            b.mineral,
+            world.habitat(spot.x, spot.z),
+          ]
             .filter(Boolean)
             .join(" · ")
         : "Unexplored";

@@ -44,7 +44,7 @@ A fresh character or an existing Phase 1 traveller receives a flint knife, hatch
 | Pack and equipment | Materials and provisions stack. Crafting gear equips it, with older gear still available in the pack. | Empty stacks, corrupt quantities, gear ownership, full vitals, reload, legacy pins and discovery cells |
 | Fieldcraft and stations | Make and place a campfire or workbench. Use the bench to build a herbal still and a forge. | Placement, water rejection, 4 m working radius, packing and persistence |
 | Cooking, alchemy, fletching and smithing | Prepare food, medicine, ammunition, weapons, tools and armour. | All 22 recipes including fieldcraft, failed transactions, exact costs, equipment slots and repeat crafting |
-| Survival | Stamina pays for work, jumps and attacks. Food supports recovery. Severe cold and starvation cost health. Fire and insulation help. | Hunger, weather, swimming exposure, shelter, camp warmth, armour, lethal damage and recovery |
+| Survival | Stamina pays for work, jumps and attacks. Food supports recovery. Starvation costs health. Cold only slows stamina recovery. Fire and insulation help. | Hunger, weather, swimming exposure, shelter, camp warmth, armour, lethal damage and recovery |
 | Wildlife and combat | Stags flee. Wolves pursue and signal a bite. Melee turns toward nearby animals. A bow assists aim in a forward cone and fires a travelling arrow. | Seeded spawning, pursuit, range, melee cooldown, dodge by moving, fire avoidance, arrow use and impact, tree interception, meat, hides and return timers |
 
 ## Reproducing the checks

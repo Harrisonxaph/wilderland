@@ -1,3 +1,4 @@
+import { exposed, type Exposure } from "./habitats.ts";
 import {
   ammunition,
   effects,
@@ -15,7 +16,7 @@ import {
 import { local, validHome, type Home } from "./settlement.ts";
 import type { Zone } from "./world.ts";
 
-export type Slot = "weapon" | "axe" | "pick" | "coat" | "rod";
+export type Slot = "weapon" | "axe" | "pick" | "coat" | "rod" | "striker";
 export type Station = "fire" | "bench" | "forge" | "still";
 export type Position = { x: number; y: number; z: number };
 type Definition = {
@@ -63,6 +64,27 @@ function kit(name: string, station: Station, hint: string): Definition {
   return { name, station, icon: station, hint };
 }
 export const items = {
+  flyRod: item(
+    "Fly rod",
+    "rod",
+    "Choose a fly in Gear · one regional fish from any bank · no bait",
+    "rod",
+  ),
+  fireBow: item(
+    "Fire bow",
+    "bow",
+    "Reusable drill with a copper ember cup · lights trail incense",
+    "striker",
+  ),
+  fishOil: item(
+    "Fish oil",
+    "bowl",
+    "Rendered from river fish · fuel for trail incense",
+  ),
+  incense: {
+    ...meal("Trail incense", "fire", 0, 0, 0, ["incense", 240]),
+    hint: "Light with a fire bow · wards off local hazards and adds warmth for 4 min",
+  },
   tin: item("Tin sand", "ore", "Washed from bog iron · alloy with copper"),
   copperBar: item("Copper bar", "bar", "Conductive · coils and bronze"),
   bronze: item(
@@ -313,6 +335,7 @@ export function restore(raw?: Survival): Survival {
   }
   if (validTrades(raw)) {
     if (raw.baited !== undefined) life.baited = raw.baited;
+    if (raw.fly) life.fly = raw.fly;
     if (raw.ammo) life.ammo = raw.ammo;
     if (raw.effects) life.effects = { ...raw.effects };
     if (raw.wear) life.wear = { ...raw.wear };
@@ -423,6 +446,10 @@ export const recipes: Recipe[] = [
     true,
   ),
   make("Alchemy", "focus", { iris: 1, crystal: 1, berry: 1 }, "still", 2, true),
+  make("Fletching", "fireBow", { copperBar: 1, log: 1, fiber: 2 }, "bench"),
+  make("Fletching", "flyRod", { copperBar: 1, spruce: 1, fiber: 2 }, "bench"),
+  make("Cooking", "fishOil", { fish: 1 }, "fire"),
+  make("Alchemy", "incense", { fishOil: 1, leaf: 2, pitch: 1 }, "still", 3),
 ];
 export function stationPiece(
   l: Survival,
@@ -502,6 +529,7 @@ export function craft(l: Survival, r: Recipe, p: Position, land: boolean) {
 export function use(l: Survival, id: Item) {
   if (!l.bag[id]) return false;
   const { slot, use } = info(id);
+  if (id === "incense" && l.gear.striker !== "fireBow") return false;
   if (id === "bait") {
     l.baited = !l.baited;
     return true;
@@ -537,6 +565,7 @@ export function endure(
   dt: number,
   env: {
     zone: Zone;
+    exposure?: Exposure;
     rain: number;
     night: boolean;
     swimming: boolean;
@@ -547,12 +576,15 @@ export function endure(
   },
 ) {
   if (!l.hp) return;
+  const hazard =
+    env.fire || env.sheltered ? undefined : exposed(l, env.exposure);
   const cold = env.sheltered
     ? 0
     : (env.zone === "Mountains" ? 1.5 : 0) +
       (env.night ? 0.46 : 0) +
       env.rain * 0.98 +
-      (env.swimming ? 0.32 : 0);
+      (env.swimming ? 0.32 : 0) +
+      (hazard === "Wind chill" ? 0.42 : hazard === "Sea spray" ? 0.65 : 0);
   const buffs = l.effects;
   const insulation =
     l.gear.coat === "coat"
@@ -563,7 +595,11 @@ export function endure(
           ? 1.25
           : 0.83;
   const loss =
-    cold - insulation - (buffs?.warmth ? 1 : 0) - (buffs?.resistance ? 2.6 : 0);
+    cold -
+    insulation -
+    (buffs?.incense ? 0.8 : 0) -
+    (buffs?.warmth ? 1 : 0) -
+    (buffs?.resistance ? 2.6 : 0);
   if (buffs?.poison)
     l.hp = Math.min(
       l.hp,
@@ -573,27 +609,28 @@ export function endure(
   l.food = clamp(
     l.food - dt * (env.moving ? 0.21 : 0.115) * (buffs?.thrift ? 0.5 : 1),
   );
+  // Weather only affects stamina recovery. Keep exposure independent
+  // of health, healing and food consumption even at maximum chill.
+  const recovery =
+    hazard === "Pollen" || hazard === "Midges"
+      ? 0.65
+      : hazard === "Spores"
+        ? 0.75
+        : 1;
   if (!env.busy)
     l.energy = clamp(
       l.energy +
         dt *
           (l.food < 15 ? 4 : 13) *
           (buffs?.endurance ? 1.6 : 1) *
+          recovery *
           (l.chill > 70 ? 0.55 : 1),
     );
-  const harm = (l.food <= 0 ? 1 : 0) + (l.chill >= 90 ? 1.8 : 0);
-  l.hp = clamp(
-    l.hp +
-      dt *
-        (harm
-          ? -harm
-          : !buffs?.poison && !env.busy && l.food > 45 && l.chill < 70
-            ? env.fire
-              ? 1.7
-              : 0.34
-            : 0),
-  );
+  if (l.food <= 0) l.hp = clamp(l.hp - dt);
+  else if (!buffs?.poison && !env.busy && l.food > 45)
+    l.hp = clamp(l.hp + dt * (env.fire ? 1.7 : 0.34));
   tickEffects(l, dt);
+  return hazard;
 }
 export function revive(l: Survival) {
   delete l.effects;

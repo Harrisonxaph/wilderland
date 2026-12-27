@@ -1,3 +1,4 @@
+import { dampness } from "./habitats.ts";
 import {
   biomes,
   regen,
@@ -10,6 +11,10 @@ import type { floraWindow } from "./flora.ts";
 
 // Stable save IDs are independent of mesh names, translated labels and LOD.
 export const varieties = {
+  windfall: { label: "Windfall", tag: "wood", size: 1.04 },
+  tangle: { label: "Resin tangle", tag: "wood", size: 1 },
+  seam: { label: "Mixed seam", tag: "ore", size: 1.06 },
+  shellstone: { label: "Shellstone", tag: "ore", size: 1 },
   poppy: { label: "Field poppy", tag: "herb", size: 1 },
   bramble: { label: "Blackberry", tag: "fruit", size: 1.15 },
   morel: { label: "Honey morel", tag: "fungus", size: 0.92 },
@@ -36,7 +41,72 @@ export type Patch = {
   kind: Variety;
   point: number[];
 };
-export const candidates = 4;
+export const candidates = 7;
+const dryPlants = ["poppy", "saxifrage", "holly", "bramble"] as const;
+const wetPlants = ["morel", "bolete", "iris", "bilberry"] as const;
+
+// Three independent positions between the original four stands. Rock and
+// wood favour opposite sides of the moisture gradient but overlap at edges.
+function secondary(
+  w: World,
+  a: number,
+  b: number,
+  k: number,
+  sample: (x: number, z: number) => number,
+): Patch | undefined {
+  const rand = (n: number) => w.hash(a * 131 + k * 17 + n, b * 317 - 8332);
+  if (rand(0) > (k === 6 ? 0.86 : 0.52)) return;
+  const x = a * 8 + (k === 5 ? -3.4 : 0) + (rand(1) - 0.5) * 0.84;
+  const z = b * 8 + (k === 6 ? -3.4 : 0) + (rand(2) - 0.5) * 0.84;
+  const y = w.floorAt(x, z, sample);
+  if (
+    y < 0.08 ||
+    y > 30 ||
+    y < w.surfaceAt(x, z) + 0.04 ||
+    Math.hypot(x, z) < 5 ||
+    w.history.clear(x, z) ||
+    w.land.clear(x, z) ||
+    w.formations.clear(x, z) ||
+    Math.hypot(x - w.grove.x, z - w.grove.z - 6) < 15.4
+  )
+    return;
+  // Sample inward at the negative edges of our cached 8 m cell.
+  const slope =
+    Math.hypot(
+      w.floorAt(x + 0.44, z, sample) - y,
+      w.floorAt(x, z + 0.44, sample) - y,
+    ) / 0.44;
+  if (slope > (k === 4 ? 0.42 : 0.66)) return;
+  const region = w.zone(x, z, y);
+  const damp = dampness(w, x, z);
+  const wet = rand(3) < 0.12 + 0.76 * damp;
+  const kind: Variety =
+    k === 4
+      ? wet
+        ? "tangle"
+        : "windfall"
+      : k === 5
+        ? wet
+          ? "shellstone"
+          : "seam"
+        : (wet ? wetPlants : dryPlants)[Math.floor(rand(4) * 4)];
+  const scale = varieties[kind].size * (0.84 + 0.26 * rand(5));
+  return {
+    id: "patch:" + a + "," + b + "/" + k,
+    region,
+    kind,
+    point: [
+      x,
+      y - 0.025,
+      z,
+      scale,
+      scale,
+      scale,
+      6.283 * rand(6),
+      damp > 0.5 ? 0xdfefed : 0xffe6c6,
+    ],
+  };
+}
 
 // Use the existing flora lattice and a separate hash stream. Changing this
 // layer cannot reroll the trees, ore, flowers, or older save entries.
@@ -47,6 +117,7 @@ export function patchAt(
   k: number,
   sample: (x: number, z: number) => number,
 ): Patch | undefined {
+  if (k >= 4) return secondary(w, a, b, k, sample);
   const roll = (n: number) => w.hash(a * 97 + k * 11 + n, b * 281 + 31983);
   const x = a * 8 + (k % 2 ? 2 : -2) + (roll(1) - 0.5) * 2.65;
   const z = b * 8 + (k < 2 ? -2 : 2) + (roll(2) - 0.5) * 2.65;
@@ -181,7 +252,12 @@ export function resourceWindow(
       region: p.region,
       label,
       tag,
-      timer: tag === "crystal" || tag === "shell" ? "mineral" : "plant",
+      timer:
+        tag === "wood"
+          ? "tree"
+          : tag === "ore" || tag === "crystal" || tag === "shell"
+            ? "mineral"
+            : "plant",
     });
   }
   function nearby(

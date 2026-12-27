@@ -25,12 +25,31 @@ for (const [title, slot, labels] of [
   [
     "Mining",
     "pick",
-    ["Quartz", "Copper", "Salt", "Bog iron", "Iron", "Magnetite", "Amethyst"],
+    [
+      "Quartz",
+      "Copper",
+      "Salt",
+      "Bog iron",
+      "Iron",
+      "Magnetite",
+      "Amethyst",
+      "Mixed seam",
+      "Shellstone",
+    ],
   ],
   [
     "Woodcutting",
     "axe",
-    ["Field oak", "Oak", "Fir", "Willow", "Shore pine", "Dwarf spruce"],
+    [
+      "Field oak",
+      "Oak",
+      "Fir",
+      "Willow",
+      "Shore pine",
+      "Dwarf spruce",
+      "Windfall",
+      "Resin tangle",
+    ],
   ],
 ]) {
   table(
@@ -61,6 +80,10 @@ table(
   "Fishing",
   ["Bank", "Regional fish", "Best conditions"],
   Object.entries(shoals).map(([area, { id, best }]) => [area, name(id), best]),
+);
+rows.push(
+  "Select a tied fly in Inventory while the fly rod is equipped to catch any one of these species at any fishable bank. The native bonus applies to bait and spinners.",
+  "",
 );
 table(
   "Garden",

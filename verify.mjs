@@ -1,3 +1,4 @@
+import { dampness, habitats as localHabitats } from "./habitats.ts";
 import assert from "node:assert/strict";
 import * as T from "three";
 import { generate, biomes, regen, disturb, recover } from "./world.ts";
@@ -90,18 +91,26 @@ for (let x = -144; x < 144; x += 4)
 for (const b of Object.values(biomes)) assert(habitats.has(b.habitat));
 console.log(habitats);
 // Sample actual generated flora, including alpine and beach cover away from spawn.
-const flowers = {};
+const flowers = {},
+  palette = new Set();
 for (let a = -16; a <= 16; a += 2)
   for (let b = -16; b <= 16; b += 2) {
     for (const q of floraCell(w, a, b))
       for (const plant of q.plants) {
         const profile = biomes[plant.region];
-        assert.equal(plant.bloom[7], profile.flower);
+        const wet = dampness(w, plant.bloom[0], plant.bloom[2]);
+        const site = localHabitats[plant.region][wet >= 0.5 ? 1 : 0];
+        assert.equal(
+          plant.bloom[7],
+          Math.abs(wet - 0.5) > 0.14 ? site.bloom : profile.flower,
+        );
+        if (plant.bloom[7] === site.bloom) palette.add(site.name);
         flowers[profile.plant] = (flowers[profile.plant] ?? 0) + 1;
       }
   }
 for (const profile of Object.values(biomes)) assert(flowers[profile.plant] > 0);
-console.log("Flowers across 289 cells", flowers);
+assert.equal(palette.size, 10);
+console.log("Flowers across ten habitats in 289 cells", flowers);
 
 import { solveLeg, foothold, cadence } from "./gait.ts";
 for (const slope of [-0.5, 0, 0.4]) {

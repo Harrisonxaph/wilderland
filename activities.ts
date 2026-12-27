@@ -1,3 +1,5 @@
+import type { Conditions } from "./habitats.ts";
+export type { Conditions } from "./habitats.ts";
 import { grant, wear } from "./equipment.ts";
 import { occupies } from "./settlement.ts";
 import {
@@ -93,7 +95,7 @@ export const shoals = {
   Marshlands: { id: "eel", best: "night" },
   Coastlands: { id: "bass", best: "rain" },
 } as const;
-export type Conditions = { night: boolean; rain: number };
+
 const fair = { night: false, rain: 0 };
 function fishingPlan(
   t: Extract<Target, { tag: "water" }>,
@@ -101,6 +103,17 @@ function fishingPlan(
   weather: Conditions,
 ) {
   const { id, best } = shoals[t.region];
+  // Target one fish anywhere with a tied fly. Native bait and spinners
+  // retain their weather bonus and faster bites.
+  if (l.gear.rod === "flyRod") {
+    const chosen = l.fly ?? "dace";
+    return {
+      bait: false,
+      match: false,
+      loot: { [chosen]: 1 } as Stacks,
+      species: items[chosen].name,
+    };
+  }
   const spinner = l.gear.rod === "spinner",
     reel = l.gear.rod === "reel";
   const bait = !spinner && !!l.baited && !!l.bag.bait;
@@ -152,6 +165,16 @@ export function yieldFor(
       return fishingPlan(t, l, weather).loot;
     case "wood": {
       const axe = l.gear.axe;
+      if (t.label === "Windfall" || t.label === "Resin tangle") {
+        const n = axe === "bronzeAxe" ? 2 : 1;
+        return {
+          log: axe === "steelaxe" ? 4 : 2,
+          fiber: 1,
+          ...(t.label === "Windfall"
+            ? { oakHeart: n, spruce: n }
+            : { willow: n, pitch: n }),
+        };
+      }
       const wood: Item =
         t.label === "Willow"
           ? "willow"
@@ -170,6 +193,21 @@ export function yieldFor(
     case "ore": {
       const stone = rich ? 5 : fine ? 2 : 3;
       switch (t.label) {
+        case "Mixed seam":
+          return {
+            stone: rich ? 3 : 2,
+            iron: rich ? 3 : 2,
+            copper: rich ? 2 : 1,
+            tin: fine ? 2 : 1,
+          };
+        case "Shellstone":
+          return {
+            stone: rich ? 3 : 2,
+            quartz: 1,
+            salt: 1,
+            shell: 1,
+            ...(rich || fine ? { crystal: fine ? 2 : 1 } : {}),
+          };
         case "Quartz":
           return { stone, quartz: delicate };
         case "Salt":

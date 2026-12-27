@@ -198,7 +198,9 @@ const weather = {
 const trek = restore();
 trek.energy = 0;
 for (let i = 0; i < 1800; i++) endure(trek, 0.05, weather);
-assert(trek.chill >= 90 && trek.hp < 100 && trek.food < 90 && trek.energy > 0);
+assert(
+  trek.chill >= 90 && trek.hp === 100 && trek.food < 90 && trek.energy > 0,
+);
 endure(trek, 12, { ...weather, fire: true });
 assert.equal(trek.chill, 0);
 give(trek, { coat: 1 });

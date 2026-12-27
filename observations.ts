@@ -277,6 +277,30 @@ export const catalogue = {
     "Small beads packed tight around the stem. The darkest berries leave a stain on my fingertips.",
     "M40 16Q17 22 17 8q18 0 23 8 10-12 24-7-8 12-24 7M33 18a6 6 0 1 0 .1 0m14 0a6 6 0 1 0 .1 0M33 31a6 6 0 1 0 .1 0m14 0a6 6 0 1 0 .1 0M40 40a6 6 0 1 0 .1 0",
   ],
+  windfall: [
+    "Field finds",
+    "Windfall",
+    "A winter gale split the trunks. There is still sound oak beneath the bark and straight spruce among the splinters.",
+    "M8 36L29 24l16 6 22-13M36 26l-3-15 9 10 8-15m-4 23 10 7 15-3M8 36l8 7 30-7M20 31l6 7",
+  ],
+  tangle: [
+    "Field finds",
+    "Resin tangle",
+    "The willow bends without breaking. I found beads of pine pitch in the knot where the branches crossed.",
+    "M10 41q15-24 32-19T69 7M14 31q25 12 54-3M30 27l-6-15m17 11 8-14M55 17q-7 11 0 11t0-11M47 36l19 8",
+  ],
+  seam: [
+    "Field finds",
+    "Mixed seam",
+    "The green stain gave away the copper. An iron band ran beneath it, and tin sand glittered in the cracks.",
+    "M5 38l9-21 25-8 15 13 13-1 8 20ZM14 17l16 10 9-18m-9 18 2 13m0-5 24-11 12 14M9 29l14 7 21-16",
+  ],
+  shellstone: [
+    "Field finds",
+    "Shellstone",
+    "I prised a shell from a crust of salt and quartz. A metal pick might open the violet heart.",
+    "M9 41l7-21 19 3 12-15 12 14 9 6 5 13ZM36 39Q8 23 34 24t2 15M25 25l11 14 9-13m-10 0 1 13M47 8l-1 12 13 2-4 17",
+  ],
   morel: [
     "Field finds",
     "Honey morel",

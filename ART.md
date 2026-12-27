@@ -175,3 +175,9 @@ The settlement shader samples the existing ground texture in world space at two 
 The honey morel uses an original, tapered banded cap and a separate instance batch. Large mountain iron nodes use blue-grey magnetite colours. The same seeded positions, mesh families, culling and shadows remain in use. Stocking a garden with herbs or fungi changes the geometry inside its existing tile.
 
 The new recurve has swept tips, bronze tools have warm metal heads, and bronze scales use the traveller’s original spine attachment. The forge bellows, bowyer’s jig and condenser coil appear on the existing permanent workstations and share their batch. All artwork, including the morel field sketch, is original MIT-licensed project work. No additional image or model downloads are required.
+
+### Local habitats and supplies
+
+The ten palettes in `habitats.ts` share a continuous moisture sample across the terrain mesh and the nearby grass and wildflower instances. The strongest tints appear towards the dry and wet extremes. This leaves the original elevation, river geometry, vegetation random stream and resource IDs in place. Four additional field sketches, the fly rod and its brass reel, bark rings, resin drops, patinated metal seams and pale shellstone are original project artwork under the MIT licence.
+
+Three extra candidates sit between the original four patch sites in each eight-metre cell. Four instanced meshes share the existing rigid material, culling and adaptive distance. The windfall uses 270 triangles, resin tangle 344, mixed seam 240 and shellstone 250. All stay below the 500-triangle ground-cover limit. See [the five rendered views](review/diversity.json) and [habitat guide](PHASE4.md#living-in-one-biome).

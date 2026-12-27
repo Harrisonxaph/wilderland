@@ -52,7 +52,120 @@ export function patchGeometry(kind: Variety) {
     tri(mid, tip, m, tone, 1.18);
   }
   const origin: P = [0, -0.08, 0];
-  if (kind === "amethyst") {
+  if (kind === "windfall" || kind === "tangle") {
+    // Bark facets, paired heartwood rings and snapped limbs. Rotate each
+    // branch's section out of the horizontal plane to keep the end grain round.
+    const tangled = kind === "tangle";
+    function branch(
+      p: P,
+      a: number,
+      len: number,
+      r: number,
+      rise: number,
+      tone: number,
+    ) {
+      // Only the large logs need end-grain rings. Branch bases are inside the log.
+      const sides = len < 0.5 ? 4 : 6;
+      const ring = (t: number, i: number, k: number): P => {
+        const angle = (i * 2 * PI) / sides,
+          radius = k * r * (1 - 0.46 * t);
+        const q = offset(p, a, t * len, t * rise + sin(angle) * radius);
+        return offset(q, a + PI / 2, cos(angle) * radius, 0);
+      };
+      for (let i = 0; i < sides; i++) {
+        const l = ring(0, i, 1),
+          m = ring(0, i + 1, 1),
+          u = ring(1, i, 1),
+          v = ring(1, i + 1, 1);
+        tri(l, m, u, tone, i % 2 ? 0.74 : 1);
+        tri(m, u, v, tone, 0.94);
+        if (sides === 4) {
+          tri(u, v, ring(1, i, 0), 0xe9ba77);
+          continue;
+        }
+        for (const t of [0, 1]) {
+          const x = ring(t, i, 0.76),
+            y = ring(t, i + 1, 0.76);
+          tri(t ? u : l, x, y, 0xe9ba77);
+          tri(t ? u : l, t ? v : m, y, 0xc58954);
+          tri(x, y, ring(t, i, 0), 0xab5b31);
+        }
+      }
+    }
+    for (let i = 0; i < (tangled ? 4 : 3); i++) {
+      const a = i * (tangled ? 1.31 : 2.86),
+        r = (tangled ? 0.096 : 0.18) - 0.014 * i;
+      const p = offset(origin, a, -0.57, 0.14 + 0.072 * i);
+      branch(p, a, 1.22, r, 0.06 * i, i % 2 ? 0x66412c : 0x815133);
+      const knot = offset(p, a, 0.31 + 0.11 * i, 0.025 * i);
+      branch(knot, a + 1.6, 0.24, r * 0.54, 0.32, 0x68472c);
+      if (tangled) {
+        bud(offset(knot, a + 1.6, 0.21, 0.29), 0.076, 0.105, 0xffac32);
+        for (let j = 0; j < 4; j++)
+          leaf(
+            offset(knot, a + 1.6, 0.24, 0.31),
+            a + 1.2 * j,
+            0.21,
+            0.13,
+            0.048,
+            0x87a34a,
+          );
+      } else {
+        for (let j = 0; j < 3; j++)
+          bud(offset(knot, a + 1.5, 0.1 * j, r), 0.115, 0.08, 0x87964e);
+      }
+    }
+  } else if (kind === "seam" || kind === "shellstone") {
+    const pale = kind === "shellstone";
+    for (let i = 0; i < 6; i++) {
+      const a = i * 2.4,
+        p = offset(origin, a, i ? 0.37 : 0, 0.14);
+      const shoulder = offset(p, a, 0.055, i ? 0.09 + 0.05 * (i % 3) : 0.32);
+      const r = i ? 0.18 : 0.31;
+      band(
+        offset(p, 0, 0, -0.18),
+        r * 1.27,
+        shoulder,
+        r,
+        6,
+        pale ? 0xad9b8a : 0x51474a,
+      );
+      const lip = offset(shoulder, a, -0.03, 0.057);
+      band(
+        shoulder,
+        r,
+        lip,
+        r * 0.91,
+        6,
+        pale ? 0xffefcf : i % 2 ? 0xd07942 : 0x50ac91,
+      );
+      band(
+        lip,
+        r * 0.91,
+        offset(lip, a, -0.02, 0.13),
+        0,
+        6,
+        pale ? 0xcbbfa6 : 0x776057,
+      );
+      bud(
+        offset(lip, a, r * 0.8, 0.02),
+        0.085,
+        0.14,
+        pale ? (i % 2 ? 0xf9f3ff : 0xb391e8) : i % 2 ? 0x79c4a4 : 0xf09952,
+      );
+    }
+    if (pale) {
+      const hinge: P = [0, 0.17, 0.35];
+      for (let i = -5; i < 5; i++) {
+        const edge = (j: number): P => [
+          0.185 * sin(j * 0.26),
+          0.31 + 0.18 * cos(j * 0.26),
+          0.37 + 0.024 * (j % 2),
+        ];
+        tri(hinge, edge(i), edge(i + 1), i % 2 ? 0xffecd4 : 0xd08b64);
+      }
+    }
+  } else if (kind === "amethyst") {
     for (let i = 0; i < 7; i++) {
       const a = i * 2.4,
         p = offset(origin, a, i === 0 ? 0 : 0.28, 0.14);

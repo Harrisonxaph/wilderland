@@ -3,7 +3,10 @@
 import type { Item, Survival } from "./provisions.ts";
 export const ammunition = ["arrow", "shellArrow", "bodkin"] as const;
 export type Ammo = (typeof ammunition)[number];
+export const flies = ["dace", "trout", "char", "eel", "bass"] as const;
+export type Fly = (typeof flies)[number];
 export const effects = {
+  incense: "Trail incense",
   warmth: "Hearth warmth",
   endurance: "Steady breath",
   thrift: "Well fed",
@@ -15,6 +18,7 @@ export const effects = {
 };
 export type Effect = keyof typeof effects;
 export type TradeState = {
+  fly?: Fly;
   ammo?: Ammo;
   baited?: boolean;
   wear?: Partial<Record<Item, number>>;
@@ -91,6 +95,8 @@ function dictionary(v: unknown) {
 }
 export function validTrades(l: Survival) {
   if (l.baited !== undefined && typeof l.baited !== "boolean") return false;
+  if (l.fly !== undefined && (!flies.includes(l.fly) || !l.bag?.flyRod))
+    return false;
   if (l.ammo !== undefined && !ammunition.includes(l.ammo)) return false;
   if (
     l.effects !== undefined &&

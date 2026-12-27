@@ -750,6 +750,7 @@ body {
   text-align: right;
 }
 #category,
+#fly,
 #discipline {
   color-scheme: dark;
   -webkit-appearance: none;
@@ -1225,3 +1226,49 @@ body.siting > :not(canvas):not(#kit) {
 #kit .entry .illustration.flask { color: #9aded0; }
 #kit .entry .illustration.leaf { color: #b6d790; }
 #kit .entry .illustration.fish { color: #8ed3ec; }
+
+#kit .habitat {
+  margin: 12px 0;
+  padding: 14px 16px;
+  background: linear-gradient(115deg,#35564b,#243f40);
+  border: 1px solid #d2bd8054;
+  border-radius: 8px;
+  color: #e2eee5;
+}
+#kit .habitat small {
+  color: #ffe2a1;
+  font: 600 11px system-ui;
+  letter-spacing: 1.4px;
+  text-transform: uppercase;
+}
+#kit .habitat h3 { margin: 4px 0 7px; font-size: 24px; }
+.supplies strong {color:#ebebd2; font-weight:550}
+#kit .supplies > div, #kit .supplySteps button, .flyChoice {
+  display:flex;
+  align-items:center;
+  gap:12px;
+  padding:10px 0;
+  text-align:left;
+}
+#kit .supplies > div { align-items:flex-start }
+#kit .supplies svg, #kit .supplySteps svg {
+  color:#e4c487;
+  width:29px;
+  height:29px;
+  flex:none;
+}
+#kit .supplySteps { margin:10px 0 }
+#kit .supplySteps button {
+  width:100%;
+  border:none;
+  border-radius:0;
+  border-bottom:1px solid #efdcab26;
+  background:#0b212859;
+  padding:9px 10px;
+  color:var(--cream);
+  font-size:17px;
+}
+#kit .supplySteps small { display:block; font:13px system-ui; color:#b5cbc9 }
+#kit .supplySteps i { margin-left:auto; color:var(--gold); font:15px Georgia }
+#kit .entry.wanted { background:#ffe2a110; border-bottom-color:var(--gold) }
+.flyChoice { justify-content:space-between; color:var(--gold); font:16px Georgia }

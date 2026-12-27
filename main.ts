@@ -464,6 +464,8 @@ const pliant = patchMaterial(false),
   rigid = patchMaterial(true);
 const patchGroups = (Object.keys(varieties) as Variety[]).map((kind) => {
   const solid =
+    varieties[kind].tag === "wood" ||
+    varieties[kind].tag === "ore" ||
     kind === "amethyst" ||
     kind === "shell" ||
     kind === "bolete" ||

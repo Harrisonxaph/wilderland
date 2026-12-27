@@ -1,3 +1,4 @@
+import { dampness, habitats } from "./habitats.ts";
 import { canopyShade, canopyLights } from "./shade.ts";
 import * as T from "three";
 import {
@@ -239,6 +240,17 @@ export function stream(
           coat(biomes.Coastlands.land, beach);
           coat(biomes.Marshlands.land, marsh);
           coat(biomes.Mountains.land, stone);
+          if (h > 0) {
+            const damp = dampness(world, u, v);
+            const local = habitats[world.zone(u, v, h)][damp >= 0.5 ? 1 : 0];
+            coat(
+              local.ground,
+              0.5 *
+                smooth(Math.abs(damp - 0.5), 0, 0.42) *
+                smooth(h, 0, 0.7) *
+                smooth(normal.y, 0.65, 0.95),
+            );
+          }
           coat(0xfaf8f1, snow);
           coat(0x706957, bank * 0.89);
           const wall = world.land.cliff(u, v);

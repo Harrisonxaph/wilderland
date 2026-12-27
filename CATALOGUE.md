@@ -13,6 +13,8 @@ Generated from the game definitions by `node catalogue.mjs`. See [the profession
 | Iron | 3 × Stone, 3 × Iron ore | 5 × Stone, 5 × Iron ore | 2 × Stone, 3 × Iron ore |
 | Magnetite | Metal required | 5 × Stone, 7 × Iron ore | 2 × Stone, 4 × Iron ore |
 | Amethyst | Metal required | 3 × Amethyst, 2 × Stone | 5 × Amethyst, 2 × Stone |
+| Mixed seam | 2 × Stone, 2 × Iron ore, 1 × Copper, 1 × Tin sand | 3 × Stone, 3 × Iron ore, 2 × Copper, 1 × Tin sand | 2 × Stone, 2 × Iron ore, 1 × Copper, 2 × Tin sand |
+| Shellstone | 2 × Stone, 1 × Quartz, 1 × Sea salt, 1 × Shell | 3 × Stone, 1 × Quartz, 1 × Sea salt, 1 × Shell, 1 × Amethyst | 2 × Stone, 1 × Quartz, 1 × Sea salt, 1 × Shell, 2 × Amethyst |
 
 ## Woodcutting
 
@@ -24,6 +26,8 @@ Generated from the game definitions by `node catalogue.mjs`. See [the profession
 | Willow | 4 × Timber, 2 × Fibre, 1 × Willow stave | 7 × Timber, 2 × Fibre, 1 × Willow stave | 5 × Timber, 2 × Fibre, 3 × Willow stave |
 | Shore pine | 4 × Timber, 2 × Fibre, 2 × Pine resin | 7 × Timber, 2 × Fibre, 2 × Pine resin | 5 × Timber, 2 × Fibre, 4 × Pine resin |
 | Dwarf spruce | Metal required | 7 × Timber, 2 × Fibre, 1 × Spruce billet | 5 × Timber, 2 × Fibre, 3 × Spruce billet |
+| Windfall | 2 × Timber, 1 × Fibre, 1 × Oak heartwood, 1 × Spruce billet | 4 × Timber, 1 × Fibre, 1 × Oak heartwood, 1 × Spruce billet | 2 × Timber, 1 × Fibre, 2 × Oak heartwood, 2 × Spruce billet |
+| Resin tangle | 2 × Timber, 1 × Fibre, 1 × Willow stave, 1 × Pine resin | 4 × Timber, 1 × Fibre, 1 × Willow stave, 1 × Pine resin | 2 × Timber, 1 × Fibre, 2 × Willow stave, 2 × Pine resin |
 
 ## Fishing
 
@@ -34,6 +38,8 @@ Generated from the game definitions by `node catalogue.mjs`. See [the profession
 | Mountains | Ice char | day |
 | Marshlands | Reed eel | night |
 | Coastlands | Tide bass | rain |
+
+Select a tied fly in Inventory while the fly rod is equipped to catch any one of these species at any fishable bank. The native bonus applies to bait and spinners.
 
 ## Garden
 
@@ -75,7 +81,7 @@ Generated from the game definitions by `node catalogue.mjs`. See [the profession
 | Willow recurve | Shell arrows | 20 | 5 | 17 | 0.49 |
 | Willow recurve | Steel bodkins | 32 | 11 | 13 | 0.49 |
 
-## All 46 recipes
+## All 50 recipes
 
 Station recipes make portable equipment. Building the permanent version uses the same inputs. A plus sign in the station column indicates a fitted upgrade.
 
@@ -114,6 +120,7 @@ Station recipes make portable equipment. Building the permanent version uses the
 | 1 × Smoked char | 1 × Ice char, 1 × Sea salt | Campfire | +58 food · +20 health · +20 stamina · Hearth warmth 360s |
 | 1 × Reed eel skewers | 1 × Reed eel, 1 × Copper cap | Campfire | +48 food · +10 health · +24 stamina · Sure hands 150s |
 | 1 × Poppy tea | 1 × Field poppy, 1 × Berries | Campfire | +8 food · +5 health · +14 stamina · Hearth warmth 120s |
+| 1 × Fish oil | 1 × River fish | Campfire | Rendered from river fish · fuel for trail incense |
 
 ## Fletching recipes
 
@@ -125,6 +132,8 @@ Station recipes make portable equipment. Building the permanent version uses the
 | 1 × Oak longbow | 2 × Oak heartwood, 3 × Fibre, 1 × Hide, 1 × Iron bar | Workbench | Slow draw · 44 damage · 19 stamina · 28 m |
 | 1 × Willow recurve | 2 × Willow stave, 1 × Pine resin, 1 × Spring steel, 2 × Fibre | Workbench + Bowyer’s jig | Fast draw · 22 damage · 8 stamina · 17 m |
 | 16 × Steel bodkins | 1 × Spring steel, 1 × Spruce billet | Workbench + Bowyer’s jig | Heavy · +10 damage, +3 stamina, −4 m range |
+| 1 × Fire bow | 1 × Copper bar, 1 × Timber, 2 × Fibre | Workbench | Reusable drill with a copper ember cup · lights trail incense |
+| 1 × Fly rod | 1 × Copper bar, 1 × Spruce billet, 2 × Fibre | Workbench | Choose a fly in Gear · one regional fish from any bank · no bait |
 
 ## Smithing recipes
 
@@ -154,6 +163,7 @@ Station recipes make portable equipment. Building the permanent version uses the
 | 2 × Frost ward | 1 × Golden saxifrage, 1 × Field poppy, 1 × Quartz | Herbal still | +10 stamina · Frost ward 240s |
 | 2 × Barkskin tincture | 1 × Water iris, 1 × Honey morel, 1 × Pine resin | Herbal still + Copper condenser | Barkskin 180s |
 | 2 × Quarry draught | 1 × Water iris, 1 × Amethyst, 1 × Berries | Herbal still + Copper condenser | +20 stamina · Sure hands 300s |
+| 3 × Trail incense | 1 × Fish oil, 2 × Wild herbs, 1 × Pine resin | Herbal still | Light with a fire bow · wards off local hazards and adds warmth for 4 min |
 
 ## Gathered supplies and starting items
 
@@ -163,7 +173,7 @@ Station recipes make portable equipment. Building the permanent version uses the
 | Berries | +14 food · +3 health · +8 stamina | Healing draught, Berry bait, Dace and berry bake, Poppy tea, Quarry draught |
 | Copper | Woodland deposits · smelting, tackle and bronze repairs | Copper reel, Copper bar |
 | Copper cap | Woodland mushrooms · cook first | Woodland stew, Reed eel skewers |
-| Fibre | Cattails, sedge and woodland bark. | Workbench, Hide mantle, Copper reel, Hunting bow, Oak longbow, Bowyer’s jig, Willow recurve |
+| Fibre | Cattails, sedge and woodland bark. | Workbench, Hide mantle, Copper reel, Hunting bow, Oak longbow, Bowyer’s jig, Willow recurve, Fire bow, Fly rod |
 | Field poppy | Sunny meadows · a warming infusion | Poppy tea, Frost ward |
 | Flint hatchet | Common trees · 4 timber | — |
 | Flint knife | Quick strikes · 14 damage | — |
@@ -174,23 +184,23 @@ Station recipes make portable equipment. Building the permanent version uses the
 | Ice char | Mountain rivers · best by day | Smoked char |
 | Iron ore | Mountain or marsh deposits · smelting | Iron bar |
 | Oak heartwood | Tough hardwood · woodland oak and field oak | Oak longbow, Bronze pick, Forge bellows |
-| Pine resin | Shore pine or woodland fir · seal arrows and armour | Bronze scale coat, Willow recurve, Barkskin tincture |
+| Pine resin | Shore pine or woodland fir · seal arrows and armour | Bronze scale coat, Willow recurve, Barkskin tincture, Trail incense |
 | Quartz | Meadow deposits · alchemy | Herbal still, Sun cordial, Copper condenser, Frost ward |
 | Reed eel | Marsh banks · best at night | Reed eel skewers |
-| River fish | Reel in a bite from the bank. | Grilled fish, Salted fish |
+| River fish | Reel in a bite from the bank. | Grilled fish, Salted fish, Fish oil |
 | Sea holly | Upper shore · salt-tolerant leaves for broth and antidote | Coastal chowder, Iris antidote |
 | Sea salt | Shore deposits · cooking | Salted fish, Smoked char |
 | Shell | Low beaches · arrowheads | Shell arrows, Willow spinner |
 | Silver dace | Meadow banks · best by day | Dace and berry bake |
 | Speckled trout | Woodland pools · best in rain | Herb-wrapped trout |
-| Spruce billet | Straight mountain grain · precision bow jig | Bowyer’s jig, Steel bodkins |
+| Spruce billet | Straight mountain grain · precision bow jig | Bowyer’s jig, Steel bodkins, Fly rod |
 | Stone | Mine any deposit. | Campfire, Stone forge, Herbal still, Arrows |
 | Stone pick | Soft ore and stone · upgrade for hard veins | — |
 | Tide bass | Coastal banks · best in rain | Coastal chowder |
-| Timber | Cut trees with a hatchet. | Campfire, Workbench, Stone forge, Herbal still, Copper reel, Arrows, Shell arrows, Hunting bow, Iron bar, Iron sword, Iron hatchet, Iron pick, Copper bar, Bronze draw axe, Charcoal |
+| Timber | Cut trees with a hatchet. | Campfire, Workbench, Stone forge, Herbal still, Copper reel, Arrows, Shell arrows, Hunting bow, Iron bar, Iron sword, Iron hatchet, Iron pick, Copper bar, Bronze draw axe, Charcoal, Fire bow |
 | Tin sand | Washed from bog iron · alloy with copper | Bronze |
 | Trail bread | +32 food · +10 health · +12 stamina | — |
 | Water iris | Wet marshes · wild sap is poisonous for 40s | Barkskin tincture, Quarry draught |
-| Wild herbs | Wildflowers and irises · alchemy | Woodland stew, Healing draught, Sun cordial, Mountain elixir, Herb-wrapped trout |
+| Wild herbs | Wildflowers and irises · alchemy | Woodland stew, Healing draught, Sun cordial, Mountain elixir, Herb-wrapped trout, Trail incense |
 | Willow rod | Fish from dry land · accepts berry bait | — |
 | Willow stave | Flexible marsh wood · tackle and recurve limbs | Willow spinner, Willow recurve |

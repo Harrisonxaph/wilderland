@@ -236,6 +236,9 @@ function expedition(seed) {
     "Dwarf spruce",
     "Dwarf spruce",
     "Field oak",
+    "Windfall",
+    "Resin tangle",
+    "Copper",
     "Iron",
     "Magnetite",
     "Bog iron",
@@ -267,7 +270,7 @@ function expedition(seed) {
   make("charcoal");
   make("antidote");
   assert(use(life, "antidote") && !life.effects.poison);
-  make("copperBar", 3);
+  make("copperBar", 4);
   make("bronze", 3);
   make("ingot", 7);
   make("sword");
@@ -308,7 +311,7 @@ function expedition(seed) {
     assert(life.bag[shoals[zone].id]);
   }
   assert(use(life, "bait"));
-  for (let i = 0; i < 2; i++) {
+  for (let i = 0; i < 3; i++) {
     let found = false;
     for (let x = -90; x < 90 && !found; x += 3)
       for (let z = -90; z < 90 && !found; z += 3) {

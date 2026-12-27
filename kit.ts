@@ -1,4 +1,8 @@
+import { habitats, advice, localRisk, type Exposure } from "./habitats.ts";
+import type { Zone } from "./world.ts";
 import {
+  flies,
+  type Fly,
   ammunition,
   effects,
   fitting,
@@ -83,6 +87,13 @@ export function interfaceKit(
   p: Position,
   actions: {
     land: () => boolean;
+    conditions: () => {
+      region: Zone;
+      wet: boolean;
+      risk?: Exposure;
+      active?: Exposure;
+      cave: boolean;
+    };
     pause: () => void;
     save: () => void;
     stationChanged: () => void;
@@ -170,6 +181,8 @@ export function interfaceKit(
             .map(([k, n]) => effects[k as Effect] + " " + Math.ceil(n) + "s")
             .join(" · ") +
           "</div>";
+      if (l.gear.rod === "flyRod" && (filter === "Gear" || filter === "All"))
+        html += `<label class="flyChoice">Fly rod · target fish<select id="fly">${flies.map((id) => `<option value="${id}" ${(l.fly ?? "dace") === id ? "selected" : ""}>${items[id].name}</option>`).join("")}</select></label>`;
       const bar = html;
       for (const id of inventory) {
         const def = info(id),
@@ -198,29 +211,31 @@ export function interfaceKit(
                 " uses · Repair in Smithing"
               : "") +
             (addon ? "<br>Nearest unmodified station within 4 m" : ""),
-          addon
-            ? "Fit"
-            : id === "bait"
-              ? l.baited
-                ? "Unbait"
-                : "Bait"
-              : !remaining(l, id)
-                ? "Worn"
-                : ammo
-                  ? equipped
-                    ? "Loaded"
-                    : "Load"
-                  : equipped
-                    ? "Ready"
-                    : def.slot
-                      ? "Equip"
-                      : def.station
-                        ? "Place"
-                        : def.use
-                          ? def.icon === "flask"
-                            ? "Drink"
-                            : "Eat"
-                          : "",
+          id === "incense"
+            ? "Light"
+            : addon
+              ? "Fit"
+              : id === "bait"
+                ? l.baited
+                  ? "Unbait"
+                  : "Bait"
+                : !remaining(l, id)
+                  ? "Worn"
+                  : ammo
+                    ? equipped
+                      ? "Loaded"
+                      : "Load"
+                    : equipped
+                      ? "Ready"
+                      : def.slot
+                        ? "Equip"
+                        : def.station
+                          ? "Place"
+                          : def.use
+                            ? def.icon === "flask"
+                              ? "Drink"
+                              : "Eat"
+                            : "",
           id,
           !!equipped || !remaining(l, id) || (!!def.station && !land),
         );
@@ -291,10 +306,46 @@ export function interfaceKit(
           !!reason,
         );
       });
-    } else
-      html = `<article><h3>From flint to metal</h3>Start with ordinary iron or bog iron. Mix bog tin with woodland copper bars for bronze. Iron tools work fast and give bulk supplies. Bronze costs less stamina and preserves crystals and special wood. Both can work magnetite, amethyst, woodland oak and dwarf spruce. Repair worn equipment in Smithing near any forge.<h3>Improve your workshop</h3>Build permanent stations in Build. Craft fittings in Fieldcraft at a bench. In Inventory choose Fit near the permanent station. Bellows allow spring steel, a jig enables recurves and bodkins, and a condenser strengthens potions. Salvage returns fittings.<h3>Prepare for the bank</h3>In Craft → Fishing make a copper reel or berry bait. Choose Bait in Inventory. One is spent per cast. The spinner catches regional fish without bait. A star means a quicker bite and a bonus regional fish. Fish meadow and mountain banks by day, forests and coasts in rain and marshes at night.<h3>Gather with care</h3>Water iris sap poisons for 40 seconds. Take an antidote, wear bronze scales or cultivate the iris safely. Plots in a plant’s native landscape give a bonus. Timed benefits appear in Inventory and pause in menus. Eating or drinking the same benefit refreshes the timer. Hearth warmth reduces cold, Steady breath restores stamina faster and Well fed halves hunger. Sure hands shortens gathering time. Barkskin softens bites and Frost ward protects in snowstorms.<h3>Archery</h3>Use Load in Inventory to change arrows. A ring marks shell arrows and a diamond marks steel. Empty stacks switch automatically. The recurve draws quickly at short range. Heavy bodkins reduce range but hit hard.<h3>Settlement</h3>Choose Build or press G on dry land. Tap the terrain to aim. Place a foundation, rotate the walls onto its edges and roof two opposite sides. Close all four sides to keep out the cold. Use the chevrons to switch between nearby doors, beds, chests and garden plots. Permanent stations use the same materials as portable ones.<br><h3>First camp</h3>Walk up to a tree or a deposit. Tap the named action or press F and stay close. Use the chevrons or Tab to change targets. Tools switch automatically. One tree and one deposit give enough for a campfire.<h3>Work with your hands</h3>Choose Craft, then Fieldcraft. Choose Place in Inventory. Use the arrows to preview clear spots and confirm with Place here. Work within 4 m. Pack it up nearby. Placed stations appear on the map. A bench opens up the forge and herbal still.<h3>Find materials</h3>Meadow rocks hold quartz. Find copper in woodland, iron in mountains and bogs, and salt on the coast. Trees and cattails yield fibre. Pick berries for food and flowers for remedies.<h3>Fish from shore</h3>Face deep water. Choose Cast and wait for the float to dip. Tap Reel when a fish bites. Give a depleted spot time to recover.<h3>Hunt and defend</h3>Tap or hold the weapon, or press R. Face the target with your bow. Arrows fly toward the highlighted animal. Approach for a knife strike. Back away at the dodge warning. A campfire repels wolves. Animals yield meat and hides.<h3>Stay warm</h3>Cold builds on peaks and in bad weather. A coat or nearby campfire helps. Eat to recover and keep your stamina up. If you fall, you keep your gear. Open your pack with B or the bag icon.</article>`;
+    } else {
+      const { region, wet, active, risk, cave } = actions.conditions();
+      const place = habitats[region][wet ? 1 : 0];
+      const danger = localRisk[region];
+      const dry = habitats[region][0],
+        lush = habitats[region][1];
+      html = `<article>
+      <div class="habitat"><small>${region} · ${cave ? "Underground" : active ? active + " nearby" : risk ? "Protected" : "Calm"}</small>
+      <h3>${cave ? "Under the hills" : place.name}</h3>
+      ${advice[danger]} A fire or shelter also gives relief. Weather never costs health.</div>
+      <h3>Living off this land</h3>
+      <div class="supplies">
+      <div>${icon("log")}<div><strong>${dry.name}</strong> · dry ground<br>Cut windfalls for oak and spruce. Mine green mixed seams for iron, copper and tin.</div></div>
+      <div>${icon("gem")}<div><strong>${lush.name}</strong> · damp ground<br>Cut resin tangles for willow and pine resin. Pale shellstone holds quartz, salt and shell. A metal pick frees amethyst.</div></div>
+      </div>
+      Look for poppies, holly and saxifrage on drier ground. Fungi and iris favour damp soil. Grow a garden from your finds.
+      <h3>Trail incense</h3>
+      Carry warmth and protection from local hazards for four minutes. Above 70% cold, stamina returns more slowly.
+      <div class="supplySteps">${(
+        ["copperBar", "fireBow", "fishOil", "incense"] as Item[]
+      )
+        .map((id) => {
+          const r = recipes.find((r) => r.out === id)!;
+          return `<button data-recipe="${id}">${icon(items[id].icon)}<span>${items[id].name}<small>${r.craft} · ${items[r.at!].name}</small></span><i>${l.bag[id] ? "× " + l.bag[id] : "View"}</i></button>`;
+        })
+        .join("")}</div>
+      Cook an unbaited river fish over a fire. Blend the oil with herbs and pine resin. Choose Light in Inventory with the fire bow ready.
+      <h3>Fishing beyond home waters</h3>
+      Make a fly rod in Fletching. Equip it and choose a fish in Inventory. Every bank can yield any one species. For a larger catch, fish its native waters with bait or a spinner.
+      <h3>From flint to metal</h3>Start with ordinary iron or bog iron. Mix bog tin with woodland copper bars for bronze. Iron tools work fast and give bulk supplies. Bronze costs less stamina and preserves crystals and special wood. Both can work magnetite, amethyst, woodland oak and dwarf spruce. Repair worn equipment in Smithing near any forge.<h3>Improve your workshop</h3>Build permanent stations in Build. Craft fittings in Fieldcraft at a bench. In Inventory choose Fit near the permanent station. Bellows allow spring steel, a jig enables recurves and bodkins, and a condenser strengthens potions. Salvage returns fittings.<h3>Prepare for the bank</h3>In Craft → Fishing make a copper reel or berry bait. Choose Bait in Inventory. One is spent per cast. The spinner catches regional fish without bait. A star means a quicker bite and a bonus regional fish. Fish meadow and mountain banks by day, forests and coasts in rain and marshes at night.<h3>Gather with care</h3>Water iris sap poisons for 40 seconds. Take an antidote, wear bronze scales or cultivate the iris safely. Plots in a plant’s native landscape give a bonus. Timed benefits appear in Inventory and pause in menus. Eating or drinking the same benefit refreshes the timer. Hearth warmth reduces cold, Steady breath restores stamina faster and Well fed halves hunger. Sure hands shortens gathering time. Barkskin softens bites and Frost ward protects in snowstorms.<h3>Archery</h3>Use Load in Inventory to change arrows. A ring marks shell arrows and a diamond marks steel. Empty stacks switch automatically. The recurve draws quickly at short range. Heavy bodkins reduce range but hit hard.<h3>Settlement</h3>Choose Build or press G on dry land. Tap the terrain to aim. Place a foundation, rotate the walls onto its edges and roof two opposite sides. Close all four sides to keep out the cold. Use the chevrons to switch between nearby doors, beds, chests and garden plots. Permanent stations use the same materials as portable ones.<br><h3>First camp</h3>Walk up to a tree or a deposit. Tap the named action or press F and stay close. Use the chevrons or Tab to change targets. Tools switch automatically. One tree and one deposit give enough for a campfire.<h3>Work with your hands</h3>Choose Craft, then Fieldcraft. Choose Place in Inventory. Use the arrows to preview clear spots and confirm with Place here. Work within 4 m. Pack it up nearby. Placed stations appear on the map. A bench opens up the forge and herbal still.<h3>Find materials</h3>Meadow rocks hold quartz. Find copper in woodland, iron in mountains and bogs, and salt on the coast. Trees and cattails yield fibre. Pick berries for food and flowers for remedies.<h3>Fish from shore</h3>Face deep water. Choose Cast and wait for the float to dip. Tap Reel when a fish bites. Give a depleted spot time to recover.<h3>Hunt and defend</h3>Tap or hold the weapon, or press R. Face the target with your bow. Arrows fly toward the highlighted animal. Approach for a knife strike. Back away at the dodge warning. A campfire repels wolves. Animals yield meat and hides.<h3>Stay warm</h3>Cold on peaks and in bad weather slows stamina recovery above 70%. A coat or nearby campfire helps. Eat to recover and keep your stamina up. If you fall, you keep your gear. Open your pack with B or the bag icon.</article>`;
+    }
     pane.innerHTML = html;
     pane.scrollTop = scroll;
+    const fly = get("fly") as HTMLSelectElement | null;
+    if (fly)
+      fly.onchange = () => {
+        l.fly = fly.value as Fly;
+        actions.save();
+        text(note, "Fly tied for " + items[l.fly].name);
+      };
     const category = get("category") as HTMLSelectElement | null;
     if (category)
       category.onchange = () => {
@@ -395,7 +446,25 @@ export function interfaceKit(
     }
   };
   pane.onclick = (e) => {
-    const key = (e.target as HTMLElement).closest("button")?.dataset.id;
+    const button = (e.target as HTMLElement).closest("button");
+    const recipe = button?.dataset.recipe;
+    if (recipe) {
+      const index = recipes.findIndex((r) => r.out === recipe);
+      discipline = recipes[index].craft;
+      tab = 1;
+      note.textContent = "";
+      paint();
+      const entry = pane.querySelector<HTMLElement>(
+        `[data-id="${index}"]`,
+      )!.parentElement!;
+      pane.scrollTop +=
+        entry.getBoundingClientRect().top -
+        pane.getBoundingClientRect().top -
+        pane.querySelector(".kitBar")!.clientHeight;
+      entry.classList.add("wanted");
+      return;
+    }
+    const key = button?.dataset.id;
     if (!key) return;
     let msg = "";
     if (key.startsWith("repair-")) {
@@ -433,6 +502,8 @@ export function interfaceKit(
         msg = actions.station(def.station, pack)
           ? def.name + (pack ? " packed" : " placed")
           : "Find open, flatter ground";
+      } else if (id === "incense" && l.gear.striker !== "fireBow") {
+        msg = "Make a fire bow in Fletching to light incense";
       } else
         msg = use(l, id)
           ? id === "bait"
@@ -476,6 +547,7 @@ export function interfaceKit(
     homeLabel: string,
     protectedHome: boolean,
     weather: Conditions,
+    exposure?: Exposure,
   ) {
     if (!l.hp && !fallen.open) {
       actions.pause();
@@ -509,7 +581,7 @@ export function interfaceKit(
               ? "Cold · " + Math.ceil(l.chill) + "%"
               : l.food < 20
                 ? "Hungry"
-                : "",
+                : (exposure ?? ""),
     );
     get("injury").style.opacity = String(Math.max(0, hurt - 0.31));
     const weapon = l.gear.weapon!,

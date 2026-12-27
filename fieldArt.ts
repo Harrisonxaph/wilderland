@@ -555,7 +555,23 @@ export function implement(id: Item) {
       edge,
       5,
     );
-  } else if (id === "rod" || id === "reel" || id === "spinner") {
+  } else if (
+    id === "flyRod" ||
+    id === "rod" ||
+    id === "reel" ||
+    id === "spinner"
+  ) {
+    if (id === "flyRod") {
+      for (let i = 0; i < 4; i++)
+        rod(
+          [0, 0.31 + i * 0.11, 0.02],
+          [0, 0.35 + i * 0.11, 0.02],
+          0.041,
+          i % 2 ? brass : 0x5ba993,
+        );
+      rod([-0.046, 0.14, 0], [0.046, 0.14, 0], 0.115, brass);
+      rod([-0.061, 0.14, 0], [0.061, 0.14, 0], 0.072, 0x459e93);
+    }
     rod([0, -0.23, 0], [0, 2.4, 0.11], 0.036, oak, 0.008);
     rod(
       [-0.05, 0.14, 0],
@@ -822,7 +838,10 @@ export function fieldArt(
       m.position.set(0, -0.294, 0);
       m.rotation.x = ranged(held)
         ? -1.42
-        : held === "rod" || held === "reel" || held === "spinner"
+        : held === "flyRod" ||
+            held === "rod" ||
+            held === "reel" ||
+            held === "spinner"
           ? -1.57
           : -2.02;
       m.rotation.z = -0.22;
