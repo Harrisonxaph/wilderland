@@ -147,6 +147,18 @@ try {
     const press = async (selector) => {
       const b = await page.locator(selector).boundingBox();
       assert(b && b.width >= 44 && b.height >= 44);
+      const hit = await page.evaluate(
+        ({ x, y, width, height }) =>
+          document
+            .elementFromPoint(x + width / 2, y + height / 2)
+            ?.closest("button")?.id,
+        b,
+      );
+      assert.equal(
+        "#" + hit,
+        selector,
+        "Input covered · " + selector + " by " + hit,
+      );
       await cdp.send("Input.dispatchTouchEvent", {
         type: "touchStart",
         touchPoints: [{ x: b.x + b.width / 2, y: b.y + b.height / 2, id: 1 }],
@@ -159,6 +171,7 @@ try {
       });
     if (name === "Briar") {
       await press("#guard");
+      console.log("Guard pressed", JSON.stringify(await inspect()));
       await page.waitForFunction(() => wilderland.guard);
     }
     if (name === "Dawn") {

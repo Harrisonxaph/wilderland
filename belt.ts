@@ -1,5 +1,6 @@
 /// <reference types="vite/client" />
 import "./belt.css";
+import { physical, elements, lore, rollCost } from "./outfit.ts";
 import { designList, fabricate } from "./craftwork.ts";
 import type { Position } from "./provisions.ts";
 import { info, items, use, type Item, type Survival } from "./provisions.ts";
@@ -172,12 +173,45 @@ export function belt(
    .map(([id, name]) => `<button data-field="${id}">${name}</button>`)
    .join("")}</div>
  <p>Walk into the wind in Sneak. Approach remains and tracks to inspect them. Set a lure and withdraw.</p>
+ <details id="staff" ${l.gear.weapon === "wand" ? "open" : ""}><summary>Dawn staff · ${l.element || "fire"}</summary>
+ <div class="choices">${elements.map((el) => `<button data-element="${el}" aria-pressed="${el === (l.element || "fire")}">${el}</button>`).join("")}</div><p>${lore[l.element ?? "fire"]}</p>
+ ${l.element === "lightning" ? "" : '<button data-invoke="1">Field cast · 24 stamina</button>'}</details>
+ <details><summary>Worn kit · Roll ${rollCost(l)} stamina</summary><div class="plans">${(Object.values(l.gear) as Item[]).map((id) => `<button data-stow="${id}">${items[id].name}<small>${items[id].hint}</small>${["weapon", "pick", "rod", "axe"].includes(info(id).slot!) ? "" : " · Stow"}</button>`).join("")}</div></details>
  <details open><summary>Field patterns</summary><div class="plans">${designList(l)}</div></details></div>`;
   }
   get("field").onclick = () => field();
   panel.onclick = (e) => {
     const b = (e.target as HTMLElement).closest("button")?.dataset;
     if (!b) return;
+    if (b.element) {
+      const el = elements.find((x) => x === b.element);
+      if (!el) return;
+      l.element = el;
+      save();
+      field("Attuned · " + el);
+      (get("staff") as HTMLDetailsElement).open = true;
+      return;
+    }
+    if (b.invoke) {
+      const msg = land() ? foes.fieldMagic(p) : "Find dry ground";
+      save();
+      field(msg);
+      return;
+    }
+    if (b.stow) {
+      const id = b.stow as Item,
+        slot = info(id).slot;
+      if (
+        slot &&
+        !["weapon", "pick", "rod", "axe"].includes(slot) &&
+        l.gear[slot] === id
+      ) {
+        delete l.gear[slot];
+        save();
+        field("Stowed " + items[id].name);
+      }
+      return;
+    }
     if (b.field || b.make) {
       if (!land()) return field("Find dry ground");
       const msg = b.field
@@ -250,7 +284,9 @@ export function belt(
       direction.style.transform =
         "rotate(" + (yaw - threat) + "rad) translateY(-62px)";
     const w = l.gear.weapon,
-      c = ranged(w) ? bowStats(w, quiver(l)).energy : arm(w).energy;
+      c =
+        (ranged(w) ? bowStats(w, quiver(l)).energy : arm(w).energy) +
+        physical(l, w).energy;
     cost.hidden = hidden || !draw;
     if (draw)
       cost.textContent =
@@ -261,6 +297,7 @@ export function belt(
       elapsed = 0.2;
       strip.hidden = hidden;
       strip.textContent =
+        (w === "wand" ? (l.element ?? "fire") + " " : "") +
         "⚡ " +
         c +
         "  ·  " +

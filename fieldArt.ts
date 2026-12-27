@@ -1,3 +1,4 @@
+import { palette } from "./outfit.ts";
 import { quiver as loadedAmmo } from "./equipment.ts";
 import { beasts, attacks, oneHand, type Species } from "./bestiary.ts";
 import { wildForm, terrainRisk } from "./wildForms.ts";
@@ -1000,6 +1001,18 @@ export function fieldArt(
   );
   trail.frustumCulled = false;
   group.add(trail, flecks);
+  const shelf = new T.InstancedMesh(
+    new T.CylinderGeometry(1.45, 1.26, 0.14, 8),
+    new T.MeshStandardMaterial({
+      color: 0xb5edff,
+      roughness: 0.22,
+      transparent: true,
+      opacity: 0.81,
+    }),
+    12,
+  );
+  shelf.frustumCulled = false;
+  group.add(shelf);
   const signs = new T.InstancedMesh(
     new T.IcosahedronGeometry(1, 0),
     new T.MeshStandardMaterial({ roughness: 1 }),
@@ -1039,6 +1052,15 @@ export function fieldArt(
     blocked = false,
   ) {
     group.visible = !hidden;
+    shelf.count = 0;
+    for (const q of foes.ice) {
+      dot.position.set(q.x, q.y - 0.058, q.z);
+      dot.rotation.set(0, q.x, 0);
+      dot.scale.set(1, 1, 1);
+      dot.updateMatrix();
+      shelf.setMatrixAt(shelf.count++, dot.matrix);
+    }
+    if (shelf.count) shelf.instanceMatrix.needsUpdate = true;
     signs.count = 0;
     for (const t of foes.trail.signs) {
       if (distance(p, t) > 19 || t.type === "call") continue;
@@ -1284,9 +1306,15 @@ export function fieldArt(
                     ? 0xace9ff
                     : c.elite
                       ? 0xffdf8a
-                      : c.hp < 0.4 * fullHealth(id, c.elite)
-                        ? 0xebbbad
-                        : 0xffffff,
+                      : c.burn
+                        ? palette.fire
+                        : c.chill
+                          ? palette.frost
+                          : c.rooted
+                            ? palette.nature
+                            : c.hp < 0.4 * fullHealth(id, c.elite)
+                              ? 0xebbbad
+                              : 0xffffff,
             )
             .multiplyScalar(
               c.flash > 0 ? 3 : c.windup || c.elite || c.stagger ? 2 : 1,
@@ -1371,12 +1399,20 @@ export function fieldArt(
       dot.lookAt(a.x + a.vx, a.y + a.vy, a.z + a.vz);
       dot.updateMatrix();
       const pool = a.kind === "magic" ? bolts : arrows;
+      if (a.element)
+        bolts.setColorAt(
+          pool.count,
+          color.setHex(palette[a.element]).multiplyScalar(2),
+        );
       pool.setMatrixAt(pool.count++, dot.matrix);
     }
     if (arrows.count) arrows.instanceMatrix.needsUpdate = true;
     arrows.visible = !!arrows.count;
     bolts.visible = !!bolts.count;
-    if (bolts.count) bolts.instanceMatrix.needsUpdate = true;
+    if (bolts.count) {
+      bolts.instanceMatrix.needsUpdate = true;
+      if (bolts.instanceColor) bolts.instanceColor.needsUpdate = true;
+    }
     bob.visible = line.visible = !!job && fishing(job.target);
     if (job && bob.visible && held) {
       const m = gear.get(held)!;

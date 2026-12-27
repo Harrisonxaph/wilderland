@@ -112,3 +112,38 @@ for (const [i, d] of designs.entries()) {
   assert.match(fabricate(l, p, i), /Made/, d.out);
   assert(transfer(l).bag[d.out]);
 }
+
+import { elements, physical, guardValue, rollCost } from "./outfit.ts";
+assert.equal(elements.length, 4);
+for (const element of elements) {
+  const { e, l, c, step } = duel("wand", -6);
+  l.element = element;
+  l.hp = 68;
+  const mate = { ...c, id: "mate", x: c.x + 3 };
+  e.herd.set(mate.id, mate);
+  assert.equal(e.strike(p, 0, 0.7), 0);
+  step(65);
+  assert(c.hp < 300);
+  if (element === "nature") assert(l.hp > 68 && c.rooted > 0);
+  if (element === "fire") assert(c.burn > 0);
+  if (element === "lightning") assert(mate.hp < 300);
+  if (element === "frost") assert(c.chill > 0 && c.stagger > 0);
+  assert.equal(transfer(l).element, element);
+}
+{
+  const { l, e } = duel();
+  give(l, { steelBit: 1, helm: 1, greaves: 1 });
+  for (const id of ["steelBit", "helm", "greaves"]) use(l, id);
+  assert(
+    physical(l, "sword").impact > 1 &&
+      rollCost(l) > 16 &&
+      guardValue(l, "rush") > 0,
+  );
+  e.dodge();
+  assert.equal(l.energy, 100 - rollCost(l));
+  assert.equal(transfer(l).gear.legs, "greaves");
+  assert.throws(() => transfer({ ...l, element: "fifth" }));
+  console.log(
+    "PASS 5.3 equipment, costs, four staff elements and backup validation",
+  );
+}

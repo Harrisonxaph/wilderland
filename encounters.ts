@@ -8,6 +8,8 @@ import {
   type Weakness,
   type Species,
 } from "./bestiary.ts";
+import { physical, guardValue, rollCost, type Element } from "./outfit.ts";
+import { grant } from "./equipment.ts";
 import { hunt } from "./hunt.ts";
 import { hazards, perimeter } from "./danger.ts";
 import { bowStats, quiver, wear } from "./equipment.ts";
@@ -15,6 +17,7 @@ import { local as settlementPieces } from "./settlement.ts";
 import { obstacles } from "./obstacles.ts";
 import type { Cue } from "./ambience.ts";
 import {
+  capacity,
   distance,
   near,
   items,
@@ -61,6 +64,10 @@ export type Beast = Position & {
   sidestep: number;
   drift: number;
   lunge: number;
+  burn?: number;
+  pulse?: number;
+  chill?: number;
+  rooted?: number;
   goal?: Position;
   idle?: string;
   avoid?: boolean;
@@ -78,6 +85,9 @@ export type Arrow = Position & {
   life: number;
   damage: number;
   kind: Weakness;
+  element?: Element;
+  charged?: boolean;
+  slow?: boolean;
   returnable?: Item;
   aimed?: boolean;
 };
@@ -205,6 +215,91 @@ export function encounters(
     { id?: string; weapon: Item; angle: number; time: number } | undefined;
   const hazardsHere = hazards(w, l),
     patrol = perimeter(l);
+  const ice: (Position & { left: number })[] = [];
+  function iceFloor(x: number, z: number, ground: number) {
+    for (const patch of ice)
+      if ((patch.x - x) ** 2 + (patch.z - z) ** 2 <= 1.38 ** 2)
+        return Math.max(ground, patch.y);
+    return ground;
+  }
+  function fieldMagic(p: Position) {
+    if (l.gear.weapon !== "wand") return "Equip a Dawn staff";
+    if (l.energy < 24 || pending || cooldown > 0)
+      return "Need a free hand and 24 stamina";
+    const type = l.element ?? "fire";
+    let msg = "";
+    if (type === "fire") {
+      grant(l, "torchlight", 55);
+      msg = "Firelight · 55s";
+    } else if (type === "frost") {
+      for (let i = 1; i <= 6; i++) {
+        const x = p.x - i * Math.sin(facing),
+          z = p.z - i * Math.cos(facing),
+          y = w.surfaceAt(x, z) + 0.07;
+        if (geometry.blocked(x, y, z, true)) break;
+        const depth = y - w.floorAt(x, z);
+        if (depth < 0.14) continue;
+        if (depth > 3.6) break;
+        ice.push({ x, y, z, left: 15 });
+        if (ice.length > 12) ice.shift();
+        msg = "Ice crossing · 15s";
+      }
+      if (!msg) return "Face shallow water";
+    } else if (type === "nature") {
+      const beds = settlementPieces(l.home, p.x, p.z).filter(
+        (b) => b.crop && b.planted && !b.watered && distance(p, b) < 6,
+      );
+      if (!beds.length) return "Find a dry planted bed";
+      for (const bed of beds) {
+        bed.watered = true;
+        bed.planted = Math.max(0, bed.planted! - 30000);
+      }
+      msg = "Watered " + beds.length + " beds";
+    } else return "Lightning arcs between opponents in battle";
+    l.energy -= 24;
+    cooldown = swing = 0.8;
+    play("arc");
+    burst(p);
+    return msg;
+  }
+  function enchant(b: Beast, el: Element, charged: boolean) {
+    if (el === "fire") {
+      b.burn = 3;
+      b.pulse = 1;
+      if (charged)
+        for (const c of herd.values())
+          if (
+            c.wolf &&
+            c !== b &&
+            distance(b, c) < 3 &&
+            !geometry.obscured(b, c, true)
+          ) {
+            c.burn = 2;
+            c.pulse = 1;
+          }
+    } else if (el === "frost") {
+      b.chill = charged ? 5 : 3;
+      if (charged && !b.poise) stagger(b, 1.25);
+    } else if (el === "lightning") {
+      let n = charged || trail.state.rain > 0.4 ? 2 : 1;
+      for (const c of [...herd.values()].sort(
+        (a, d) => distance(a, b) - distance(d, b),
+      )) {
+        if (
+          c === b ||
+          !c.wolf ||
+          distance(b, c) > 5.5 ||
+          geometry.obscured(b, c, true)
+        )
+          continue;
+        hit(c, charged ? 17 : 11, "magic");
+        if (--n === 0) break;
+      }
+    } else {
+      l.hp = Math.min(100, l.hp + (charged ? 8 : 4));
+      if (charged) b.rooted = 1.65;
+    }
+  }
   function guard(yes: boolean, yaw = facing) {
     facing = yaw;
     if (!guarded) guardAge = 0;
@@ -212,14 +307,14 @@ export function encounters(
   }
   function dodge() {
     if (fatigue > 0 || !l.hp || pending) return false;
-    if (l.energy < 16) {
-      notice("Dodge needs 16 stamina");
+    if (l.energy < rollCost(l)) {
+      notice("Dodge needs " + rollCost(l) + " stamina");
       return false;
     }
     guarded = false;
     rolling = 0.34;
     fatigue = 1.12;
-    l.energy -= 16;
+    l.energy -= rollCost(l);
     play("swipe");
     return true;
   }
@@ -276,7 +371,12 @@ export function encounters(
   function hit(c: Beast, base: number, kind: Weakness) {
     const data = beasts[c.species];
     const counter = c.exposed > 0;
-    const damage = damageFor(base, kind, data.weak, counter);
+    const damage = damageFor(
+      counter && l.gear.guard === "boneGuard" ? Math.round(base * 1.2) : base,
+      kind,
+      data.weak,
+      counter,
+    );
     const plated = ["crab", "ram"].includes(data.form);
     play(plated ? "parry" : kind === "axe" ? "chop" : "hit");
     burst(c, plated);
@@ -309,6 +409,7 @@ export function encounters(
     trail.remains(c);
     if (falls.length >= 3) falls.shift();
     falls.push({ c, left: 1.6 });
+    if (l.gear.neck === "charm") l.energy = Math.min(capacity(l), l.energy + 5);
     const n = c.elite ? 3 : 1;
     give(l, {
       hide: 1,
@@ -373,6 +474,9 @@ export function encounters(
         vy: c ? (c.y - p.y - 0.51) / seconds + 2.6 * seconds : 0,
         life: ((throwSpear ? 13 : bow ? shot.range : stats.range) + 0.2) / 28,
         damage: Math.round((bow ? shot.damage : stats.damage) * power),
+        element: magic ? (l.element ?? "fire") : undefined,
+        charged: heavy,
+        slow: bow && !!l.effects?.spineOil,
         returnable: bow ? ammo : undefined,
         aimed: bow && heavy && !!c && Math.abs(Math.sin(angle - facing)) < 0.14,
         kind: throwSpear ? "spear" : bow ? "arrow" : "magic",
@@ -388,6 +492,17 @@ export function encounters(
         return;
       const worn = wear(l, weapon);
       const bash = guarded && l.gear.shield && oneHand(weapon);
+      if (l.effects?.emberOil) {
+        c.burn = 2;
+        c.pulse = 1;
+      }
+      if (
+        l.gear.edge === "hookBit" &&
+        ["crab", "ram"].includes(beasts[c.species].form)
+      ) {
+        c.poise = 0;
+        c.exposed = 0.75;
+      }
       hit(c, bash ? 9 : Math.round(stats.damage * power), stats.kind);
       if (bash || heavy || chain === 3) {
         if (!c.poise) stagger(c, 0.72);
@@ -429,7 +544,8 @@ export function encounters(
       return;
     }
     const charged = draw >= 0.46;
-    const cost = stats.energy + (charged ? 6 : 0);
+    const mod = physical(l, weapon);
+    const cost = stats.energy + mod.energy + (charged ? 6 : 0);
     if (l.energy < cost) {
       notice("Catch your breath");
       return;
@@ -454,6 +570,7 @@ export function encounters(
         : 0;
     comboTime = 1.04;
     power =
+      mod.impact *
       (controls.stance === 2 && c && !c.angry && c.flee <= 0
         ? weapon === "knife"
           ? 2.5
@@ -469,7 +586,7 @@ export function encounters(
       delete l.effects.respite;
       if (!Object.keys(l.effects).length) delete l.effects;
     }
-    cooldown = swing = stats.delay + (heavy ? 0.21 : 0);
+    cooldown = swing = stats.delay * mod.delay + (heavy ? 0.21 : 0);
     const angle = c ? Math.atan2(p.x - c.x, p.z - c.z) : yaw;
     if (arm(weapon).draw && !bash)
       pending = { weapon, angle, id: c?.id, time: arm(weapon).draw };
@@ -506,7 +623,7 @@ export function encounters(
     const front =
       dx * Math.sin(facing) + dz * Math.cos(facing) >=
       0.12 * Math.hypot(dx, dz);
-    const cost = shield ? 7 : 13;
+    const cost = (shield ? 7 : 13) - (l.gear.hands === "gauntlet" ? 3 : 0);
     const blocked = guarded && front && l.energy >= cost;
     if (blocked) {
       burst(p, true);
@@ -517,7 +634,10 @@ export function encounters(
         counter(c);
         return;
       }
-      if (guardAge <= (shield ? 0.35 : 0.19)) {
+      if (
+        guardAge <=
+        (shield ? 0.35 : 0.19) + (l.gear.guard === "ironGuard" ? 0.08 : 0)
+      ) {
         counter(c);
         return;
       }
@@ -546,6 +666,7 @@ export function encounters(
         (attack.hit +
           (c.elite ? 2 : 0) -
           defence -
+          guardValue(l, pattern) -
           (l.effects?.guard ? 4 : 0)) *
           (blocked ? 0.35 : 1),
       ),
@@ -582,6 +703,8 @@ export function encounters(
     yaw = facing,
   ) {
     geometry.index(nearby);
+    for (let i = ice.length - 1; i >= 0; i--)
+      if ((ice[i].left -= dt) <= 0) ice.splice(i, 1);
     comboTime = Math.max(0, comboTime - dt);
     for (let i = falls.length - 1; i >= 0; i--)
       if ((falls[i].left -= dt) <= 0) falls.splice(i, 1);
@@ -660,6 +783,17 @@ export function encounters(
         pattern = data.pattern,
         move = attacks[pattern],
         scout = c.id === patrol.scout;
+      if (c.burn) {
+        c.pulse = (c.pulse ?? 1) - dt;
+        if (c.pulse <= 0) {
+          c.burn--;
+          c.pulse = 1;
+          hit(c, 3, "magic");
+          if (c.hp <= 0) continue;
+        }
+      }
+      if (c.chill) c.chill = Math.max(0, c.chill - dt);
+      if (c.rooted) c.rooted = Math.max(0, c.rooted - dt);
       c.flash = Math.max(0, c.flash - dt);
       c.lunge = Math.max(0, c.lunge - dt);
       // Passive distant animals do not need a path update every frame.
@@ -812,7 +946,8 @@ export function encounters(
       const flank = c.angry && pursuing === 2 && d > 3 ? 0.52 * c.sidestep : 0;
       // Try the preferred tangent first when following a rock or trunk.
       // Keep that handedness until another obstacle forces a change.
-      const stride = pace * delta;
+      if (c.rooted) continue;
+      const stride = pace * delta * (c.chill ? 0.48 : 1);
       for (const offset of bearings) {
         const heading = yaw + flank + offset * c.sidestep;
         const vx = Math.sin(heading),
@@ -871,6 +1006,8 @@ export function encounters(
         if (victim) {
           const weakPoint =
             a.aimed && Math.hypot(victim.x - a.x, victim.z - a.z) < 0.83;
+          if (a.element) enchant(victim, a.element, !!a.charged);
+          if (a.slow) victim.chill = 2.6;
           hit(victim, Math.round(a.damage * (weakPoint ? 1.17 : 1)), a.kind);
           if (
             a.returnable &&
@@ -893,6 +1030,9 @@ export function encounters(
     guard,
     dodge,
     revive,
+    fieldMagic,
+    iceFloor,
+    ice,
     trail,
     falls,
     bursts,

@@ -1,4 +1,5 @@
 import { dampness, hazard, type Exposure } from "./habitats.ts";
+import { apparel } from "./apparel.ts";
 import { belt } from "./belt.ts";
 import { oneHand } from "./bestiary.ts";
 import { builder } from "./builder.ts";
@@ -141,6 +142,7 @@ export function campaign(
   );
   let draw = 0,
     queuedDraw = 0;
+  const dress = apparel(rig, life);
   const art = fieldArt(
     scene,
     rig.limbs[1].elbow,
@@ -402,6 +404,7 @@ export function campaign(
   }
   function animate(dt: number, e: Context, time: number) {
     env = e;
+    dress();
     home.update(dt, e.cave || e.submerged);
     foes.trail.state.rain = e.rain;
     foes.trail.state.season = e.season;
@@ -580,6 +583,7 @@ export function campaign(
     group: art.group,
     unblock,
     loose,
+    iceFloor: foes.iceFloor,
     get glass() {
       return foes.trail.state.zoom;
     },

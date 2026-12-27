@@ -98,6 +98,9 @@ try {
         }
   }
   await page.tap("#quick");
+  await page.tap("#field");
+  await page.tap('[data-element="nature"]');
+  await snap("Forge");
   await page.tap("#tune");
   await page.tap('[data-set="left"]');
   await page.tap("#dismiss");

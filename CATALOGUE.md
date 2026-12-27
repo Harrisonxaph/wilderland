@@ -212,9 +212,14 @@ Station recipes make portable equipment. Building the permanent version uses the
 | Ancient cast | A clay impression of an old carving · display on a shelf | — |
 | Berries | +14 food · +3 health · +8 stamina | Healing draught, Berry bait, Dace and berry bake, Poppy tea, Quarry draught, Scented fish lure |
 | Bone | Arrowheads and fertiliser | — |
+| Bone guard | Counter damage +20% | — |
+| Bronze greaves | Reduce bite and rake damage, heavier rolls | — |
 | Claw | Weapon fittings | — |
+| Claw guard | Extend parry by 80 ms | — |
+| Cloth leggings | Lightweight, easier dodging | — |
 | Copper | Woodland deposits · smelting, tackle and bronze repairs | Copper reel, Copper bar |
 | Copper cap | Woodland mushrooms · cook first | Woodland stew, Reed eel skewers, Forager’s pie |
+| Ember oil | Burn on melee strikes for 60s | — |
 | Far glass | Zoom to inspect the landscape | — |
 | Feather | Fletching | — |
 | Fibre | Cattails, sedge and woodland bark. | Workbench, Hide mantle, Copper reel, Hunting bow, Oak longbow, Bowyer’s jig, Willow recurve, Fire bow, Fly rod, Waxed lashings, Waterproof satchel, Traveller’s bedroll, Ash spear, Oak roundshield |
@@ -222,22 +227,28 @@ Station recipes make portable equipment. Building the permanent version uses the
 | Flint hatchet | Common trees · 4 timber | — |
 | Flint knife | Quick strikes · 14 damage | — |
 | Fur | Warm clothes | — |
+| Gale ring | Sprint with less effort | — |
 | Game meat | Hunt deer or wolves · cook first | Roast game |
 | Golden root | +12 food · +2 health · +12 stamina | Orchard hotpot, Forager’s pie |
 | Golden saxifrage | Mountain slopes · frost resistance | Frost ward |
 | Hide | Hunt or cure barkcloth on a drying rack · tailoring | Hide mantle, Oak longbow, Iron brigandine, Bronze scale coat, Forge bellows |
+| Hide bracers | Bow shots cost 2 less stamina | — |
 | Honey morel | Moist woodland · bait and barkskin | Berry bait, Barkskin tincture |
 | Horn | Horn fittings | — |
 | Ice char | Mountain rivers · best by day | Smoked char |
+| Iron gloves | Save 3 stamina per block | — |
 | Iron ore | Mountain or marsh deposits · smelting | Iron bar |
 | Leaf mantle | Muffle steps and scent in cover | — |
 | Loop snare | Briefly restrain an animal passing through | — |
+| Oak grip | Stronger impact, +2 stamina per swing | — |
 | Oak heartwood | Tough hardwood · woodland oak and field oak | Oak longbow, Bronze pick, Forge bellows, Oak rowing boat |
 | Orchard apple | +16 food · +3 health · +24 stamina | Orchard hotpot |
 | Pine resin | Shore pine or woodland fir · seal arrows and armour | Bronze scale coat, Willow recurve, Barkskin tincture, Trail incense, Waxed lashings, Starflower oil, Pine torch, Fishing waders, Quartz diving mask, Waterproof satchel, Oak rowing boat |
 | Quartz | Meadow deposits · alchemy | Herbal still, Sun cordial, Copper condenser, Frost ward, Quartz diving mask, Amethyst loupe, Dawn staff |
+| Quartz signet | Reduce Dawn staff costs by 3 | — |
 | Reed call | Bring grazing animals closer | — |
 | Reed eel | Marsh banks · best at night | Reed eel skewers |
+| Ridge helm | Reduce charge and sweep damage, heavier rolls | — |
 | River fish | Reel in a bite from the bank. | Grilled fish, Salted fish, Fish oil, Fish fertiliser, Sealed trail crock |
 | Scutes | Armoured panels | — |
 | Sea holly | Upper shore · salt-tolerant leaves for broth and antidote | Coastal chowder, Iris antidote |
@@ -247,21 +258,28 @@ Station recipes make portable equipment. Building the permanent version uses the
 | Sinew | Twist into cord | — |
 | Skinning blade | Recover extra hide and parts from carcasses | — |
 | Speckled trout | Woodland pools · best in rain | Herb-wrapped trout |
+| Spine oil | Slow with arrows for 60s | — |
 | Spruce billet | Straight mountain grain · precision bow jig | Bowyer’s jig, Steel bodkins, Fly rod, Spruce pack frame, Spruce raft |
+| Steel edge | Melee power +14%, recovery +8% | — |
 | Stone | Mine any deposit. | Campfire, Stone forge, Herbal still, Arrows, River clay, Flint flakes, Carved stone jar, Whetstone, Ash spear |
 | Stone pick | Soft ore and stone · upgrade for hard veins | — |
 | Tide bass | Coastal banks · best in rain | Coastal chowder |
+| Tide cape | Light scutes reduce spit and speed swimming | — |
 | Timber | Cut trees with a hatchet. | Campfire, Workbench, Stone forge, Herbal still, Copper reel, Arrows, Shell arrows, Hunting bow, Iron bar, Iron sword, Iron hatchet, Iron pick, Copper bar, Bronze draw axe, Charcoal, Fire bow, Bronze expedition lantern, Pine torch, Split firewood, Ash spear, Oak roundshield, Bearded axe, Dawn staff |
 | Tin sand | Washed from bog iron · alloy with copper | Bronze |
 | Tooth | Hunting charms | — |
+| Tooth pendant | Recover 5 stamina on a kill | — |
 | Trail bread | +32 food · +10 health · +12 stamina | — |
 | Tusk | Carving | — |
+| Tusk hook | Strip poise from armoured creatures | — |
 | Venom | Coatings | — |
 | Water iris | Wet marshes · wild sap is poisonous for 40s | Barkskin tincture, Quarry draught |
 | Wild herbs | Wildflowers and irises · alchemy | Woodland stew, Healing draught, Sun cordial, Mountain elixir, Herb-wrapped trout, Trail incense, River clay, Starflower oil, Fish fertiliser, Preserving brine, Honeyed herbal tea, Dawn staff |
 | Wildflower honey | +16 food · +5 health · +18 stamina | Honeyed herbal tea |
+| Willow grip | Faster recovery, reduced impact | — |
 | Willow rod | Fish from dry land · accepts berry bait | — |
 | Willow stave | Flexible marsh wood · tackle and recurve limbs | Willow spinner, Willow recurve, Willow picking basket, Walking staff |
+| Winter cape | Warm fur and horn clasp | — |
 
 ## Additional buildings and furnishings
 
@@ -367,3 +385,21 @@ Station recipes make portable equipment. Building the permanent version uses the
 | 2 × Waxed lashings | Hand | 1 × Sinew | Twist fibres and seal with resin |
 | 3 × Fish fertiliser | Hand | 2 × Bone | Enrich living crops for a larger harvest |
 | 3 × Berry bait | Hand | 1 × Game meat | Bait a rod for regional fish · one per cast |
+| 1 × Bronze greaves | Stone forge | 1 × Bronze, 1 × Hide | Reduce bite and rake damage, heavier rolls |
+| 1 × Cloth leggings | Hand | 4 × Fibre | Lightweight, easier dodging |
+| 1 × Ridge helm | Stone forge | 1 × Iron bar, 1 × Hide | Reduce charge and sweep damage, heavier rolls |
+| 1 × Iron gloves | Stone forge | 1 × Iron bar, 1 × Fibre | Save 3 stamina per block |
+| 1 × Hide bracers | Workbench | 1 × Hide, 1 × Waxed lashings | Bow shots cost 2 less stamina |
+| 1 × Winter cape | Workbench | 1 × Fur, 1 × Horn, 1 × Fibre | Warm fur and horn clasp |
+| 1 × Tide cape | Workbench | 1 × Scutes, 2 × Shell | Light scutes reduce spit and speed swimming |
+| 1 × Tooth pendant | Hand | 1 × Tooth, 1 × Waxed lashings | Recover 5 stamina on a kill |
+| 1 × Gale ring | Stone forge | 1 × Copper bar, 1 × Feather | Sprint with less effort |
+| 1 × Quartz signet | Stone forge | 1 × Bronze, 1 × Quartz | Reduce Dawn staff costs by 3 |
+| 1 × Steel edge | Stone forge | 1 × Spring steel, 1 × Whetstone | Melee power +14%, recovery +8% |
+| 1 × Tusk hook | Workbench | 1 × Tusk, 1 × Flint flakes | Strip poise from armoured creatures |
+| 1 × Claw guard | Stone forge | 1 × Claw, 1 × Copper bar | Extend parry by 80 ms |
+| 1 × Bone guard | Workbench | 2 × Bone, 1 × Flint flakes | Counter damage +20% |
+| 1 × Willow grip | Workbench | 1 × Willow stave, 1 × Waxed lashings | Faster recovery, reduced impact |
+| 1 × Oak grip | Workbench | 1 × Oak heartwood, 1 × Waxed lashings | Stronger impact, +2 stamina per swing |
+| 1 × Ember oil | Herbal still | 1 × Pine resin, 1 × Starflower oil | Burn on melee strikes for 60s |
+| 1 × Spine oil | Herbal still | 1 × Venom, 1 × Fish oil | Slow with arrows for 60s |
