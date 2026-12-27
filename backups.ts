@@ -127,6 +127,8 @@ export function readWorld(source: string): Save {
         l.energy >= 0 &&
         l.energy <= capacity(l),
     );
+    if (l.patrolRest !== undefined)
+      check(Number.isFinite(l.patrolRest) && l.patrolRest > 0 && l.patrolRest <= 480);
     if (l.home !== undefined) check(validHome(l.home));
     s.life = restore(l);
   }

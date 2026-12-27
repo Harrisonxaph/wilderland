@@ -298,7 +298,8 @@ function expedition(seed) {
     gather(name);
   make("copperBar", 6);
   make("bronze", 5);
-  make("ingot", 11);
+  for (const id of ["Iron","Quartz","Windfall","Windfall","Cotton sedge","Buttercup"]) gather(id);
+  make("ingot", 12);
   make("sword");
   // A sword brings down a stag in one hit. Use seeded wildlife and actual drops.
   let hides = 0;

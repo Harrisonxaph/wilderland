@@ -8,7 +8,8 @@
     "dev": "vite",
     "visuals": "node visuals.mjs",
     "ground": "node ground.mjs",
-    "ripples": "node ripples.mjs"
+    "ripples": "node ripples.mjs",
+    "pretest": "node catalogue.mjs && node review-export.mjs"
   },
   "keywords": [],
   "author": "",
