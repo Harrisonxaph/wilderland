@@ -1,3 +1,10 @@
+import { patchGeometry } from "./patchArt.ts";
+import {
+  varieties,
+  type Variety,
+  candidates,
+  resourceWindow,
+} from "./resources.ts";
 import { relics } from "./relics.ts";
 import { weatherAt, weatherFX } from "./weather.ts";
 import { springs } from "./landforms.ts";
@@ -429,7 +436,29 @@ const scree = batch(
 const turf = coverBatch(blades, 2.5, true),
   undergrowth = coverBatch(ferns, 0.2, true),
   stonesOnGround = coverBatch(scree, 0, true);
+const patchMaterial = (fixed: boolean) =>
+  groundMaterial(
+    new T.MeshLambertMaterial({ vertexColors: true, side: T.DoubleSide }),
+    terrain.contact,
+    reach,
+    fixed ? "stone" : "sprig",
+  );
+const pliant = patchMaterial(false),
+  rigid = patchMaterial(true);
+const patchGroups = (Object.keys(varieties) as Variety[]).map((kind) => {
+  const solid = kind === "amethyst" || kind === "shell" || kind === "bolete";
+  const mesh = batch(
+    patchGeometry(kind),
+    solid ? rigid : pliant,
+    [],
+    false,
+    25 * candidates,
+  );
+  return { kind, mesh, group: coverBatch(mesh, solid ? 0 : 0.15, true) };
+});
+let resources: ReturnType<typeof resourceWindow> | undefined;
 const groundBatches = [
+  ...patchGroups.map((s) => s.group),
   turf,
   undergrowth,
   stonesOnGround,
@@ -448,6 +477,11 @@ function refreshMeadow() {
   meadowX = mx;
   meadowZ = mz;
   const field = meadow(mx, mz, log.data.changes);
+  resources = resourceWindow(obstacles, field, 8 * mx, 8 * mz);
+  for (const { kind, group } of patchGroups)
+    group.rebuild(
+      resources.patches.filter((p) => p.kind === kind).map((p) => p.point),
+    );
   flowers = field.plants;
   turf.rebuild(field.grass);
   undergrowth.rebuild(field.ferns);
@@ -1111,6 +1145,7 @@ renderer.setAnimationLoop((t) => {
         depths.bed.stones,
         blades,
         ...species.map((s) => s.mesh),
+        ...patchGroups.map((s) => s.mesh),
         ferns,
         scree,
         stones,
@@ -1189,6 +1224,16 @@ renderer.setAnimationLoop((t) => {
       grass: enclosed || submerged ? 0 : blades.count,
       loadedGrass: turf.total,
       coverRadius: reach.value,
+      patches: Object.fromEntries(
+        patchGroups.map((s) => [
+          s.kind,
+          submerged || enclosed ? 0 : s.mesh.count,
+        ]),
+      ),
+      resources:
+        !cave && !submerged
+          ? resources?.nearby(p, 3, log.data.changes).map((s) => s.label)
+          : [],
       flowers: species.reduce(
         (sum, s) => (s.region === "Marshlands" ? sum : sum + s.mesh.count),
         0,

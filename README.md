@@ -2,6 +2,18 @@
 
 Open [the production game](https://wilderland-three.vercel.app/) in a WebGL 2 browser. Move with the left stick or WASD, drag the view to orbit and press ↑ or Space to jump. Enter deep water to swim automatically and walk ashore to leave it. Tap **Pause** to see frame rates or switch on **Show FPS while playing**. Landscape gives the widest view.
 
+## Five landscapes
+
+All five biomes are open from the start. Look for changes in the plants as you leave the trees or follow a stream down to the shore. A flower patch or a mineral seam is scenery for now. There is no harvesting prompt or skill requirement.
+
+| Biome | New details | Gameplay view |
+| --- | --- | --- |
+| Meadows | Field poppies in open grass and blackberry bushes on damper ground | [Hillside](review/Bramble.jpg) |
+| Woodland | Copper cap mushrooms and bilberry bushes among the trees | [Forest floor](review/Caps.jpg) |
+| Mountains | Amethyst outcrops and low clumps of golden saxifrage | [Alpine slope](review/Alpine.jpg) |
+| Marshlands | Purple water irises and white cotton sedge among the cattails | [Wetland](review/Sedge.jpg) |
+| Coastlands | Scallop shells on low beaches and sea holly higher up | [Shore](review/Dune.jpg) |
+
 ## Traces of the past
 
 Watch for stonework where the grass meets a slope. Some traces can only be seen by diving. Some steps end in bare ground. A worn mark appears in more than one place. These discoveries are unmarked and have no interaction prompt or reward. They appear in existing worlds, with a little vegetation and loose stone cleared from the approaches.
@@ -118,6 +130,8 @@ The default world uses seed 732. Append ?seed=812 to the preview to start or res
 
 ## Architecture
 
+- resources.ts indexes existing trees, deposits, flowers and ten additional types of ground cover in the active window. Each entry has a stable world-local ID, a position, a biome, a label, a resource category and a regeneration timer type. The `nearby` query takes a 3D position, a radius in metres and the saved changes. Results are ordered by distance. Use it around the player on the surface. The query does not check line of sight or determine whether the traveller can reach an object.
+- patchArt.ts generates the ten new models. The same patches feed the renderer and the query, so a change of draw distance or camera direction cannot change a resource ID. No skills, item drops or progression rules are attached.
 - traces.ts selects slopes, field edges and shorelines. drowned.ts samples the bed for flooded ruins. Rendering and movement share the positions of steps, channel blocks and solid stonework. relics.ts builds and retires the stone meshes. The map continues to show the surrounding terrain.
 - weather.ts derives fronts and the timing of thunder from the world seed and saved game time. atmosphere.ts renders the sky. ambience.ts handles procedural audio. wildlife.ts batches nearby flocks, insects and fish. landforms.ts shares seeded site definitions between terrain, water and decorative meshes.
 - world.ts defines biome profiles, seeded integer hashing, elevation, terrain interpolation, habitat suitability, resource IDs and real-time regeneration intervals. Five profiles control tree colour, density and scale, ground cover, mineral colour and habitat. Each herb type uses a distinct instanced model. Deposits share low-poly geometry. Natural distribution varies with elevation and local noise. Walking on flowering plants flattens them for five minutes. Tree and mineral timers are available for future interactions. There is no harvesting, crafting, construction, character progression or combat.
@@ -146,7 +160,7 @@ See VERIFICATION.md for results and open device checks.
 
 [Art sources, licences and limitations](ART.md) · [Verification](VERIFICATION.md) · [Render samples](review/results.json)
 
-Run `npm run visuals` against the local production server to capture 47 real WebGL views. Use `npm run visuals -- --traces` for the six [land and shoreline views](review/traces.json) or `npm run visuals -- --drowned` for the two [submerged sites](review/drowned.json). The harness selects known coordinates using local saves in isolated browser contexts. These are rendered gameplay images with no post-processing.
+Run `npm run visuals` against the local production server to capture 52 real WebGL views. Use `npm run visuals -- --diversity` for the [five biome close-ups](review/diversity.json), `npm run visuals -- --traces` for the six [land and shoreline views](review/traces.json) or `npm run visuals -- --drowned` for the two [submerged sites](review/drowned.json). The harness selects known coordinates using local saves in isolated browser contexts. These are rendered gameplay images with no post-processing.
 
 | Full vegetation range | Compact vegetation range |
 | --- | --- |

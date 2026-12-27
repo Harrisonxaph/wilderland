@@ -94,7 +94,7 @@ export function groundMaterial(
   m: T.MeshLambertMaterial,
   focus: { value: T.Vector3 },
   radius: { value: number },
-  kind: "grass" | "flower" | "fern" | "stone",
+  kind: "grass" | "flower" | "fern" | "stone" | "sprig",
 ) {
   const previous = m.onBeforeCompile;
   m.customProgramCacheKey = () => "ground-" + kind;
@@ -124,7 +124,7 @@ export function groundMaterial(
      : ""
  }
  vec2 localBend=vec2(dot(axis,bend),dot(vec2(-axis.y,axis.x),bend));
- transformed.xz+=localBend*position.y*position.y*${kind === "grass" ? ".8" : kind === "flower" ? ".047" : ".24"};
+ transformed.xz+=localBend*position.y*position.y*${kind === "grass" ? ".8" : kind === "flower" || kind === "sprig" ? ".047" : ".24"};
  `;
     s.vertexShader =
       "uniform float gust, reach; uniform vec3 walker;\n" +

@@ -1,3 +1,4 @@
+import { patchAt, candidates, type Patch } from "./resources.ts";
 import { biomes, type World, type Zone, type Changes } from "./world.ts";
 
 export const regions = Object.keys(biomes) as Zone[];
@@ -14,6 +15,7 @@ function patch() {
   return {
     grass: [] as number[][],
     plants: [] as Plant[],
+    patches: [] as Patch[],
     ferns: [] as number[][],
     gravel: [] as number[][],
   };
@@ -116,6 +118,10 @@ export function floraCell(world: World, a: number, b: number) {
       part.plants.push({ id: a + "," + b + "/" + i, region, bloom, blade });
     } else part.grass.push(blade);
   }
+  for (let i = 0; i < candidates; i++) {
+    const patch = patchAt(world, a, b, i, sample);
+    if (patch) quarters[i].patches.push(patch);
+  }
   return quarters;
 }
 
@@ -134,6 +140,8 @@ export function floraWindow(world: World) {
         if (!cell) cache.set(key, (cell = floraCell(world, a, b)));
         for (const part of cell) {
           field.grass.push(...part.grass);
+          for (const p of part.patches)
+            if (!changes[p.id]) field.patches.push(p);
           field.ferns.push(...part.ferns);
           field.gravel.push(...part.gravel);
           for (const plant of part.plants) {

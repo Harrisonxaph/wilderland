@@ -2,14 +2,14 @@
 
 ## Review status
 
-The player provisionally passed an earlier iPhone build. Physical frame times for the stonework update remain unmeasured. Final art acceptance, sustained FPS measurements and iPad verification remain open. See [ART.md](ART.md) for asset provenance, the Phase 0 comparison, rendering choices and remaining shortcomings. No Phase 2 systems are included.
+The player provisionally passed an earlier iPhone build. Physical frame times for the expanded biomes and stonework remain unmeasured. Final art acceptance, sustained FPS measurements and iPad verification remain open. See [ART.md](ART.md) for asset provenance, the Phase 0 comparison, rendering choices and remaining shortcomings. No Phase 2 systems are included.
 
 ## Automated results
 
 | Check | Result | Evidence |
 | --- | --- | --- |
 | Phase 0 preflight | Pass | Original browser suite completed before migration. No critical regression identified in covered behaviour. |
-| TypeScript and Vite | Pass | 44 modules, 207.46 kB compressed JavaScript. Vite warns about the 739.49 kB uncompressed bundle. |
+| TypeScript and Vite | Pass | 46 modules, 209.90 kB compressed JavaScript. Vite warns about the 745.38 kB uncompressed bundle. |
 | Landforms | Pass | Eight seeds reproduced terrace locations. Checked pool depths and dry lips, a wet and dry point on the tidal shelf, the flooded floor and lower exit of the sinkhole and the depth of the ravine. Confirmed the plume cycle, distance and shelter rules. |
 | Weather | Pass | Eight seeds produced a first-day storm, a flash with delayed thunder, mist that thins at altitude and a nighttime aurora. Checked midnight continuity and suppressed rain and lightning in shelter. The standard and compact rain caps were 2,000 and 1,000 streaks. Chromium suppressed lightning with Reduce Motion enabled and restored it when disabled. Rain continued during the test. |
 | Ambient animals | Pass | Checked 1,250 combinations of position and detail level against all three animal limits and the shared geometry capacity. Fish animation changed over time and reproduced after moving away and returning. Checked wet, sheltered, underwater and daytime behaviour. |
@@ -106,9 +106,27 @@ The default seed generated all five requested biomes. Tree and deposit counts co
 
 Linux WebKit travelled from a fresh spawn through Meadows, Coastlands, Marshlands, Woodland and Mountains in one continuous session with keyboard input. The test used the default seed and no position injection. Run `python biome_smoke.py` to repeat the route. This covers one starting region.
 
+## Landscape diversity
+
+Node checked 49 non-overlapping 40 m windows on seed 732. The 667 new patches had unique IDs, correct biome assignments and roots on dry terrain. The area covers the initial region and includes both sides of the coordinate axes. Counts are for groups of plants or stones, not individual flowers or crystals.
+
+| Biome | New patches in sample |
+| --- | --- |
+| [Meadows](review/Bramble.jpg) | 88 field poppies and 36 blackberries |
+| [Woodland](review/Caps.jpg) | 102 copper caps and 132 bilberries |
+| [Mountains](review/Alpine.jpg) | 76 amethyst clusters and 55 golden saxifrage |
+| [Marshlands](review/Sedge.jpg) | 29 water irises and 27 cotton sedges |
+| [Coastlands](review/Dune.jpg) | 48 shell beds and 74 sea holly |
+
+A separate scan repeated this area in seeds 0, 1, −505, 31, 42, 354, 732 and 9031. All ten varieties appeared on each seed. The largest window contained 57 patches of all types combined. Placement outside sampled regions can vary.
+
+The tests checked finite geometry and a ceiling of 500 triangles per patch. They also checked local 3D queries for existing resources, vertical distance, streaming away and back, and simulated removal, save round-trip and timer expiry for all ten types. These tests manipulate saved changes directly. There is no harvesting or skill system. The compressed JavaScript grew by 2.44 kB over the underwater ruins build.
+
+The [five Chromium views](review/diversity.json) check the corresponding pair of instance counts and nearby resource labels in each biome. The visual tests use software rendering. A passing test cannot establish sustained mobile frame rates.
+
 ## Submerged ruins
 
-The [two new Chromium captures](review/drowned.json) used 960 × 540 and the gameplay camera. The counts are single frames from software rendering. They provide no measurement of sustained iPhone or iPad performance.
+The [two Chromium captures from the submerged ruins build](review/drowned.json) used 960 × 540 and the gameplay camera. The counts are single frames from software rendering. They provide no measurement of sustained iPhone or iPad performance.
 
 | View | Triangles in ruin | Main triangles | Main draws |
 | --- | ---: | ---: | ---: |
@@ -121,7 +139,7 @@ Linux WebKit also crossed the default gateway at 8.15 m depth, reloaded between 
 
 ## Stonework regression
 
-The focused Chromium run used the production build at 960 × 540 and the regular third-person camera. Each view checked the expected nearby mesh, the biome, scene and reflection state, browser errors, luminance and contrast. The automated test cannot judge whether a discovery feels subtle. The checked-in images allow visual review. The statue is partly hidden by pine branches on approach. The carving is easiest to see in oblique light and the stairway ends in the hillside.
+The focused Chromium run for the six land sites used the production build at 960 × 540 and the regular third-person camera. Each view checked the expected nearby mesh, the biome, scene and reflection state, browser errors, luminance and contrast. The automated test cannot judge whether a discovery feels subtle. The checked-in images allow visual review. The statue is partly hidden by pine branches on approach. The carving is easiest to see in oblique light and the stairway ends in the hillside.
 
 | View | Triangles in the stonework mesh | Triangles in sampled main frame | Main draws |
 | --- | ---: | ---: | ---: |
@@ -132,7 +150,7 @@ The focused Chromium run used the production build at 960 × 540 and the regular
 | [Shore stone](review/HighWater.jpg) | 512 | 134,955 | 60 |
 | [Dry channel](review/DryChannel.jpg) | 684 | 112,399 | 49 |
 
-The main counts include the rest of the world and any scheduled shadow work. Each site is a single mesh. These sample counts cannot establish device frame rates. Run `npm run visuals -- --traces` to refresh these views and [the focused data](review/traces.json). The full GitHub Actions run captures all 47 scenarios.
+The main counts include the rest of the world and any scheduled shadow work. Each site is a single mesh. These sample counts cannot establish device frame rates. Run `npm run visuals -- --traces` to refresh these views and [the focused data](review/traces.json). The full GitHub Actions run captures all 52 scenarios.
 
 - Node checked 392 basins across eight seeds. The sample contained 76 stairways, 78 carvings, 86 statues, 43 dry channels, 10 shore stones and 37 hand mills. Tests checked 747 tread centres, the clear walking line, blocking at stone bases, minimum site spacing from spawn, cave separation, deterministic reconstruction and mesh disposal after leaving. The post and chipped step ends share their positions with the movement code. Checks also cover offshore depth, both corners between the wall and mill, descending channel sections and the walking surface at each joint. A separate comparison with [the first stonework release](https://github.com/Harrisonxaph/wilderland/tree/cc016d4) matched all original site fields for 240 sites in the same eight seeds.
 - Linux WebKit entered the steps from below, climbed, reloaded mid-stair and walked back down. The sampled walking surface was 15.007 m below the flight, 16.138 m before and after reload, 17.408 m above the flight and 15.052 m on return. The test used keyboard movement in a touch-enabled context. Use `python steps_smoke.py` to reproduce it. This test begins near the first tread and does not automate discovery from spawn.

@@ -1751,3 +1751,84 @@ import { grottoes } from "./grottoes.ts";
     { basins, counts, treads, triangles },
   );
 }
+
+// Query gameplay data independently of culling, a player's camera or a mesh slot.
+import { resourceWindow, varieties, candidates } from "./resources.ts";
+import { patchGeometry } from "./patchArt.ts";
+{
+  const counts = {},
+    ids = new Set(),
+    shapes = new Set(),
+    field = floraWindow(w);
+  const scan = (a, b, changes = {}) =>
+    resourceWindow(nodes, field(a, b, changes), a * 8, b * 8);
+  const origin = scan(0, 0);
+  const atSpawn = origin.nearby({ x: 0, y: w.floorAt(0, 0), z: 0 }, 12, {});
+  for (const timer of ["plant", "tree", "mineral"]) {
+    const target = nodes.find(
+      (o) => o.tree === (timer === "tree") && Math.hypot(o.x, o.z) < 32,
+    );
+    const local = scan(Math.round(target.x / 8), Math.round(target.z / 8));
+    const n = local.nearby(target, 10, {}).find((p) => p.timer === timer);
+    assert(n, timer);
+    assert.equal(local.nearby(n, 0.02, {})[0].id, n.id);
+    assert(!local.nearby(n, 0.02, { [n.id]: 1 }).some((p) => p.id === n.id));
+  }
+  const examples = {};
+  for (let a = -15; a <= 15; a += 5)
+    for (let b = -15; b <= 15; b += 5) {
+      const window = scan(a, b);
+      assert(window.patches.length <= 25 * candidates);
+      for (const p of window.patches) {
+        assert(!ids.has(p.id));
+        ids.add(p.id);
+        counts[p.kind] = (counts[p.kind] ?? 0) + 1;
+        const [x, y, z] = p.point;
+        assert(Math.abs(w.floorAt(x, z) - y - 0.025) < 1e-6);
+        assert(y + 0.025 > w.surfaceAt(x, z));
+        assert.equal(w.zone(x, z, y + 0.025), p.region);
+        assert(!w.history.clear(x, z));
+        const site = window
+          .nearby({ x, y, z }, 0.03, {})
+          .find((s) => s.id === p.id);
+        assert.equal(site.label, varieties[p.kind].label);
+        assert.deepEqual(
+          window
+            .nearby({ x, y: y + 4, z }, 0.1, {})
+            .filter((s) => s.id === p.id),
+          [],
+        );
+        examples[p.kind] ??= { site, a, b };
+      }
+    }
+  assert.deepEqual(
+    scan(0, 0).nearby({ x: 0, y: w.floorAt(0, 0), z: 0 }, 12, {}),
+    atSpawn,
+  );
+  for (const kind of Object.keys(varieties)) {
+    const g = patchGeometry(kind);
+    for (const attr of Object.values(g.attributes))
+      assert(attr.array.every(Number.isFinite));
+    assert(g.attributes.position.count / 3 <= 500);
+    shapes.add(JSON.stringify(g.attributes.position.array));
+    g.dispose();
+    const { site, a, b } = examples[kind];
+    const changes = {};
+    disturb(changes, site.id, site.timer, 100);
+    const saved = JSON.parse(JSON.stringify(changes));
+    assert(!scan(a, b, saved).patches.some((p) => p.id === site.id));
+    assert(!recover(saved, 100 + regen[site.timer] * 1000 - 1));
+    assert(recover(saved, 100 + regen[site.timer] * 1000));
+    assert.deepEqual(
+      scan(a, b, saved)
+        .nearby(site, 0.01, saved)
+        .find((s) => s.id === site.id),
+      site,
+    );
+  }
+  assert.equal(shapes.size, Object.keys(varieties).length);
+  console.log(
+    "New patches, identity after streaming and expiry, 3D resource queries passed",
+    counts,
+  );
+}

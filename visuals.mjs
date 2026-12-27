@@ -36,11 +36,27 @@ const drowned = [
   ["Coastlands", -109.285, -91.051, 11, "DrownedGate", 0.14355, 8.15],
   ["Coastlands", -104.08, 130.513, 12, "FloodCourt", 0.169, 2.95],
 ];
-const focused = process.argv.includes("--drowned")
-  ? drowned
-  : process.argv.includes("--traces")
-    ? traces
-    : null;
+const diversity = [
+  ["Meadows", -10.9, 8.52, 10, "Bramble", -1.84, 0, null, 374],
+  ["Woodland", -26.39, 36.64, 14, "Caps", 0.98, 0, null, 388],
+  ["Mountains", -13.21, 56.84, 14, "Alpine", -1.88, 0, null, 392],
+  ["Marshlands", 12.36, -49.37, 14, "Sedge", -2.87, 0, null, 382],
+  ["Coastlands", 30.92, -39.17, 10, "Dune", 0.64, 0, null, 390],
+];
+const expected = {
+  Bramble: { bramble: "Blackberry", poppy: "Field poppy" },
+  Caps: { bolete: "Copper cap", bilberry: "Bilberry" },
+  Alpine: { amethyst: "Amethyst", saxifrage: "Golden saxifrage" },
+  Sedge: { iris: "Water iris", cotton: "Cotton sedge" },
+  Dune: { shell: "Scallop shell", holly: "Sea holly" },
+};
+const focused = process.argv.includes("--diversity")
+  ? diversity
+  : process.argv.includes("--drowned")
+    ? drowned
+    : process.argv.includes("--traces")
+      ? traces
+      : null;
 const shots = focused
   ? focused
   : [
@@ -50,6 +66,7 @@ const shots = focused
       ["Woodland", -75, 70, 18.3, "Glimmerwood", -0.13],
       ...traces,
       ...drowned,
+      ...diversity,
       ...environments,
       ...passages,
       ["Marshlands", -4, -44, 11, "NorthFalls", 0.58],
@@ -229,6 +246,16 @@ try {
     else if (name === "FloodCourt") assert.deepEqual(state.traces, ["court"]);
     else if (state.cave || state.submerged || name === "Traveller")
       assert.deepEqual(state.traces, []);
+    for (const [kind, label] of Object.entries(expected[name] ?? {})) {
+      assert(state.patches[kind] > 0, name + " missing " + kind);
+      assert(
+        state.resources.includes(label),
+        name + " missing nearby " + label,
+      );
+    }
+    if (state.submerged || state.enclosed)
+      assert(Object.values(state.patches).every((n) => !n));
+    if (state.submerged || state.cave) assert.deepEqual(state.resources, []);
     const animals = state.animals;
     if (name === "Lightning")
       assert(state.weather.flash === 1 && state.drops > 0 && !animals.birds);
@@ -374,6 +401,8 @@ try {
       falls: state.falls,
       riverLevel: state.surface,
       traces: state.traces,
+      patches: state.patches,
+      resources: state.resources,
       weather: state.weather,
       drops: state.drops,
       jet: state.jet,
@@ -403,6 +432,7 @@ try {
   for (const [file, views] of [
     ["traces", traces],
     ["drowned", drowned],
+    ["diversity", diversity],
   ]) {
     if (focused && focused !== views) continue;
     await writeFile(
