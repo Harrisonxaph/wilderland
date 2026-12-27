@@ -106,6 +106,7 @@ export function interfaceKit(
   p: Position,
   actions: {
     land: () => boolean;
+    canRest: () => boolean;
     conditions: () => {
       region: Zone;
       wet: boolean;
@@ -680,7 +681,9 @@ export function interfaceKit(
             : "Lantern just filled";
       } else if (id === "roll") {
         msg = actions.land()
-          ? "Rested · " + rest(l, 0) + " s"
+          ? actions.canRest()
+            ? "Rested · " + rest(l, 0) + " s"
+            : "Wait for a quiet moment away from enemies"
           : "Find dry ground";
       } else if (def.slot === "vessel" && l.gear.vessel === id) {
         delete l.gear.vessel;

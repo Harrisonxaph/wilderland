@@ -17,6 +17,7 @@ import {
 } from "./provisions.ts";
 import { flies, fittings } from "./equipment.ts";
 import { build, demolish, occupies, tend, grow } from "./settlement.ts";
+import { designs, fabricate } from "./craftwork.ts";
 import { readWorld, exportWorld } from "./backups.ts";
 import { hazard, localRisk } from "./habitats.ts";
 const zones = Object.keys(biomes);
@@ -394,20 +395,47 @@ function run(seed, region, { w, nodes, point, zone, dry, supplies }) {
         false,
         nodes.filter((n) => Math.hypot(n.x - p.x, n.z - p.z) < 50),
       );
-      if (hunt.target(p, 0, false)?.id === c.id) hunt.strike(p, 0);
+      if (hunt.target(p, 0, false)?.id === c.id) {
+        hunt.strike(p, 0);
+        if (!hunt.herd.has(c.id)) hunt.trail.action(p, "read");
+      }
     }
   assert.equal(life.bag.hide, 7, context + "hides");
   for (const id of Object.values(fittings)) {
     make(id);
     assert(fit(life, id, camp, true));
   }
+  // Branch at the workshop so each path uses real resources and stations.
+  const mainBag = { ...life.bag },
+    core = [...done];
+  take("water", 2);
+  make("flint", 4);
+  make("cord", 2);
+  make("oil");
+  make("charcoal");
+  make("carbonSteel");
+  make("whetstone");
+  make("fishOil");
+  take("Water iris");
+  for (const [i, d] of designs.entries()) {
+    const branch = state(life, seed, changes);
+    assert.match(
+      fabricate(branch, camp, i),
+      /Made/,
+      context + d.out + " " + JSON.stringify(life.bag),
+    );
+    assert(state(branch, seed, changes).bag[d.out]);
+  }
+  life.bag = mainBag;
+  done.clear();
+  core.forEach((id) => done.add(id));
   for (const r of recipes) if (!done.has(r.out)) make(r.out);
   assert.equal(done.size, recipes.length);
   assert.deepEqual(state(life, seed, changes), life);
   console.log(
     context,
     done.size,
-    "recipes",
+    "recipes + 28 expeditions",
     meals,
     "meals in 2 h",
     life.harvests,

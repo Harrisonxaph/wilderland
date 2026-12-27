@@ -79,7 +79,11 @@ export function hunt(w: World, l: Survival) {
     if (cmd === "read") {
       const t = signs
         .filter((s) => distance(s, p) <= 3.8)
-        .sort((a, b) => distance(p, a) - distance(p, b))[0];
+        .sort(
+          (a, b) =>
+            Number(b.type === "carcass") - Number(a.type === "carcass") ||
+            distance(p, a) - distance(p, b),
+        )[0];
       if (!t) return "No marks within four paces";
       const who = t.species ? beasts[t.species].name : "";
       if (t.type === "carcass" && t.species) {

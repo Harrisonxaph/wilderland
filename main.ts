@@ -607,7 +607,13 @@ el("#pause").onclick = () => {
 };
 el("#resume").onclick = () => menu.close();
 onkeydown = (e) => {
-  if (game.paused || menu.open || book.open) return;
+  if (
+    game.paused ||
+    menu.open ||
+    book.open ||
+    document.querySelector<HTMLDialogElement>("#backups")!.open
+  )
+    return;
   if (
     [
       "KeyB",
@@ -832,9 +838,19 @@ const siteCamera = camera.clone();
 let viewingSite = false;
 renderer.setAnimationLoop((t) => {
   clock.update();
-  sound.pause(game.paused || menu.open || book.open);
+  sound.pause(
+    game.paused ||
+      menu.open ||
+      book.open ||
+      document.querySelector<HTMLDialogElement>("#backups")!.open,
+  );
   if (document.hidden) return;
-  if (game.paused || menu.open || book.open) {
+  if (
+    game.paused ||
+    menu.open ||
+    book.open ||
+    document.querySelector<HTMLDialogElement>("#backups")!.open
+  ) {
     if (game.building) {
       if (pendingResize) {
         resize();
@@ -1024,7 +1040,7 @@ renderer.setAnimationLoop((t) => {
     ? submersion(
         depth,
         diveInput,
-        gear.head ? dt * 1.35 : dt,
+        gear.head === "mask" ? dt * 1.35 : dt,
         p.x,
         p.z,
         hero.rotation.y,
@@ -1548,7 +1564,7 @@ renderer.setAnimationLoop((t) => {
   if (submerged) {
     const absorption = Math.exp(-0.072 * depth);
     fog.color.set(0x196779).multiplyScalar((0.19 + 0.81 * day) * absorption);
-    fog.density = (gear.head ? 0.046 : 0.076) + 0.002 * depth;
+    fog.density = (gear.head === "mask" ? 0.046 : 0.076) + 0.002 * depth;
     ambient.color.set(0x8fe6eb);
     ambient.groundColor.set(0x629998);
     ambient.intensity = 1.25 + day * 0.9;

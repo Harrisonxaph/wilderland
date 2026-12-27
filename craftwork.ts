@@ -42,6 +42,21 @@ export const designs: Design[] = [
   { out: "resinOil", cost: { pitch: 1, oil: 1 }, at: "still" },
   { out: "biteOil", cost: { venom: 1, fishOil: 1 }, at: "still" },
 ];
+// Heavier substitutes can be gathered locally even outside a species' range.
+const substitutes: Partial<Record<Item, Stacks>> = {
+  furCape: { hide: 2, fiber: 3 },
+  shellCape: { shell: 4, pitch: 1 },
+  hookBit: { bone: 2, flint: 1 },
+  ironGuard: { bone: 2, copperBar: 1 },
+  biteOil: { iris: 1, pitch: 1, fishOil: 1 },
+  charm: { bone: 2, cord: 1 },
+  loop: { copperBar: 1, quartz: 2 },
+  arrow: { bone: 1, log: 1, fiber: 2 },
+};
+export function choices(plan: Design) {
+  const other = substitutes[plan.out];
+  return other ? [plan.cost, other] : [plan.cost];
+}
 export function fabricate(
   l: Survival,
   p: Position,
@@ -50,10 +65,14 @@ export function fabricate(
 ) {
   const plan = designs[i];
   if (!plan) return "Unknown pattern";
-  const { out, cost, at, n } = plan;
+  const { out, at, n } = plan;
   if (at && !near(l, p, at)) return "Work beside a " + items[at].name;
   if (info(out).slot && l.bag[out]) return "Already owned";
   const pool = supply(l, p, storage);
+  const cost =
+    choices(plan).find((o) =>
+      Object.entries(o).every(([id, n]) => (pool.stock[id as Item] ?? 0) >= n),
+    ) ?? plan.cost;
   const input = Object.entries(cost) as [Item, number][];
   for (const [id, need] of input)
     if ((pool.stock[id] || 0) < need) return "Need " + items[id].name;
@@ -77,14 +96,22 @@ export function designList(l: Survival, stock: Stacks = l.bag) {
   return designs
     .map(
       ({ out, cost, at, n }, i) =>
-        `<button data-make="${i}"><b>${items[out].name} ${n ? "×" + n : ""}</b> · ${at ? items[at].name : "Hand"}<small>${items[out].hint}</small><small>${Object.entries(
-          cost,
+        `<button data-make="${i}"><b>${items[out].name} ${n ? "×" + n : ""}</b> · ${at ? items[at].name : "Hand"}<small>${items[out].hint}</small><small>${choices(
+          designs[i],
         )
-          .map(
-            ([id, q]) =>
-              items[id as Item].name + " " + (stock[id as Item] || 0) + "/" + q,
+          .map((material) =>
+            Object.entries(material)
+              .map(
+                ([id, q]) =>
+                  items[id as Item].name +
+                  " " +
+                  (stock[id as Item] || 0) +
+                  "/" +
+                  q,
+              )
+              .join(" · "),
           )
-          .join(" · ")}</small></button>`,
+          .join(" <br>or ")}</small></button>`,
     )
     .join("");
 }

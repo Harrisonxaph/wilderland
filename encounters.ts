@@ -370,9 +370,9 @@ export function encounters(
     c.bite = Math.max(c.bite, seconds + 0.48);
     c.poise = 2.25;
   }
-  function hit(c: Beast, base: number, kind: Weakness) {
+  function hit(c: Beast, base: number, kind: Weakness, direct = true) {
     const data = beasts[c.species];
-    const counter = c.exposed > 0;
+    const counter = direct && c.exposed > 0;
     const damage = damageFor(
       counter && l.gear.guard === "boneGuard" ? Math.round(base * 1.2) : base,
       kind,
@@ -435,6 +435,7 @@ export function encounters(
         : arm(l.gear.weapon).range;
     let best: Beast | undefined,
       score = Infinity;
+    let blocked: Beast | undefined;
     for (const c of herd.values()) {
       const d = distance(c, p);
       if (d > Math.max(extra, reach)) continue;
@@ -446,13 +447,17 @@ export function encounters(
       const priority =
         d * (bow ? 1 + 3 * (1 - dot) : 1) +
         (c.exposed > 0 ? -4 : c.wolf && c.angry ? -2 : 0);
+      if (geometry.obscured(p, c, bow)) {
+        blocked ??= c;
+        continue;
+      }
       if (locked && focus === c) return c;
       if (priority < score) {
         score = priority;
         best = c;
       }
     }
-    return best;
+    return best ?? blocked;
   }
   function release(p: Position, weapon: Item, angle: number, c?: Beast) {
     const stats = arm(weapon),
@@ -792,7 +797,7 @@ export function encounters(
         if (c.pulse <= 0) {
           c.burn--;
           c.pulse = 1;
-          hit(c, 3, "magic");
+          hit(c, 3, "magic", false);
           if (c.hp <= 0) continue;
         }
       }

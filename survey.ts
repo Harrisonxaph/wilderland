@@ -1,0 +1,140 @@
+// A cell is four metres. Each survey page holds 16 × 16 cells in 32 bytes.
+type Page = { bits: Uint8Array; encoded?: string };
+export function survey(initial: string[]) {
+  const cells = new Set<string>(),
+    pages = new Map<string, Page>(),
+    changed = new Set<string>();
+  function add(a: number, b: number) {
+    const cell = a + "," + b;
+    if (cells.has(cell)) return;
+    cells.add(cell);
+    const id = (a >> 4) + "," + (b >> 4);
+    let page = pages.get(id);
+    if (!page) pages.set(id, (page = { bits: new Uint8Array(32) }));
+    page.bits[(b & 15) * 2 + ((a & 15) >> 3)] |= 1 << (a & 7);
+    page.encoded = undefined;
+    changed.add(id);
+  }
+  for (const cell of initial) {
+    const [x, z] = cell.split(",").map(Number);
+    add(x, z);
+  }
+  const pack = (id: string) => {
+    const page = pages.get(id)!;
+    return (page.encoded ??=
+      id + ":" + btoa(String.fromCharCode(...page.bits)));
+  };
+  function* visible(x: number, z: number, rx: number, rz: number) {
+    for (let u = Math.floor((x - rx) / 64); u <= Math.floor((x + rx) / 64); u++)
+      for (
+        let v = Math.floor((z - rz) / 64);
+        v <= Math.floor((z + rz) / 64);
+        v++
+      ) {
+        const page = pages.get(u + "," + v);
+        if (page) yield* points(u, v, page.bits);
+      }
+  }
+  return {
+    cells,
+    add,
+    visible,
+    changed,
+    pack,
+    keys: () => [...pages.keys()],
+    packed: () => Array.from(pages.keys(), pack),
+  };
+}
+function* points(u: number, v: number, bytes: Uint8Array) {
+  for (let i = 0; i < 32; i++)
+    if (bytes[i])
+      for (let j = 0; j < 8; j++)
+        if (bytes[i] & (1 << j))
+          yield [(u * 16 + (i % 2) * 8 + j) * 4, (v * 16 + (i >> 1)) * 4];
+}
+export function unpack(entries: unknown): string[] {
+  if (!Array.isArray(entries) || entries.length > 60000)
+    throw Error("Invalid map");
+  const result: string[] = [];
+  for (const s of entries) {
+    if (
+      typeof s !== "string" ||
+      !/^(-?\d{1,7}),(-?\d{1,7}):[A-Za-z0-9+/]{43}=$/.test(s)
+    )
+      throw Error("Invalid page");
+    const [key, body] = s.split(":");
+    const [x, z] = key.split(",").map(Number);
+    const bits = Uint8Array.from(atob(body), (c) => c.charCodeAt(0));
+    for (const [a, b] of points(x, z, bits)) {
+      if (result.length >= 2000000) throw Error("Oversized map");
+      result.push(a / 4 + "," + b / 4);
+    }
+  }
+  return result;
+}
+
+// Secondary, transactional recovery store. The synchronous save stays usable
+// if Safari kills a background tab before its IndexedDB transaction commits.
+export function archive(seed: number, map: ReturnType<typeof survey>) {
+  let db: IDBDatabase | undefined,
+    writing = false;
+  const key = "world:" + seed;
+  try {
+    const open = indexedDB.open("wilderland-survey", 1);
+    open.onupgradeneeded = () => open.result.createObjectStore("worlds");
+    open.onsuccess = () => {
+      db = open.result;
+      db.onversionchange = () => {
+        db?.close();
+        db = undefined;
+      };
+    };
+  } catch {
+    /* Private browsing may deny the secondary store. */
+  }
+  function write(state: string) {
+    if (!db || writing) return;
+    const dirty = [...map.changed];
+    try {
+      const tx = db.transaction("worlds", "readwrite"),
+        store = tx.objectStore("worlds");
+      for (const id of dirty) store.put(map.pack(id), key + "/" + id);
+      store.put({ state, ids: map.keys() }, key);
+      map.changed.clear();
+      writing = true;
+      tx.oncomplete = () => {
+        writing = false;
+      };
+      tx.onabort = () => {
+        writing = false;
+        for (const id of dirty) map.changed.add(id);
+      };
+    } catch {
+      writing = false;
+    }
+  }
+  async function read() {
+    if (!db) throw Error("Unavailable");
+    const fetch = (id: string) =>
+      new Promise<any>((resolve, reject) => {
+        const request = db!.transaction("worlds").objectStore("worlds").get(id);
+        request.onsuccess = () => resolve(request.result);
+        request.onerror = () => reject(request.error);
+      });
+    const meta = await fetch(key);
+    if (!meta) throw Error("Unavailable");
+    const pages = await new Promise<string[]>((resolve, reject) => {
+      const tx = db!.transaction("worlds"),
+        store = tx.objectStore("worlds"),
+        result: string[] = [];
+      for (const id of meta.ids) {
+        const r = store.get(key + "/" + id);
+        r.onsuccess = () => result.push(r.result);
+      }
+      tx.oncomplete = () => resolve(result);
+      tx.onabort = () => reject(tx.error);
+    });
+    return JSON.stringify({ ...JSON.parse(meta.state), pages });
+  }
+  return { write, read };
+}

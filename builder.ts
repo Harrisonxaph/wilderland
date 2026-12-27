@@ -402,7 +402,10 @@ export function builder(
         html +=
           "<button data-feed>" +
           (q.animal ? "Feed " + q.animal : "Tame a grazer") +
-          "</button>";
+          "</button>" +
+          (q.animal
+            ? "<button data-release>Release into the wild</button>"
+            : "");
       if (k === "dummy")
         html +=
           '<button data-drill="tap">Practice quick attack</button><button data-drill="heavy">Practice charged attack</button>';
@@ -459,6 +462,11 @@ export function builder(
       if (name) q.label = name;
       else delete q.label;
       note.textContent = "Saved";
+    } else if (b.hasAttribute("data-release") && q.animal) {
+      delete q.animal;
+      delete q.fed;
+      note.textContent = "Returned to the wild";
+      l.home!.serial++;
     } else if (b.hasAttribute("data-feed")) {
       note.textContent = care(l, q, foes.herd, changes);
     } else if (b.dataset.drill) {

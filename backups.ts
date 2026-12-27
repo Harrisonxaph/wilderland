@@ -1,3 +1,4 @@
+import { unpack, survey } from "./survey.ts";
 import { capacity, validPlans } from "./provisions.ts";
 import { validTrades } from "./equipment.ts";
 import { validHome } from "./settlement.ts";
@@ -63,6 +64,10 @@ export function readWorld(source: string): Save {
         s.vault.v <= 0 &&
         s.vault.v >= -40),
   );
+  if ("pages" in s) {
+    check(Array.isArray(s.seen) && s.seen.length === 0);
+    s.seen = unpack(s.pages);
+  }
   check(
     Array.isArray(s.seen) &&
       s.seen.every(
@@ -157,15 +162,23 @@ export function readWorld(source: string): Save {
 export function replaceWorld(storage: Storage, world: Save) {
   const key = "wild.1." + world.seed;
   const previous = storage.getItem(key);
+  const source =
+    world.seen.length > 1024
+      ? JSON.stringify({
+          ...world,
+          seen: [],
+          pages: survey(world.seen).packed(),
+        })
+      : JSON.stringify(world);
   // A quota error here or on the atomic save write leaves the destination intact.
   if (previous === null) {
-    storage.setItem(key, JSON.stringify(world));
+    storage.setItem(key, source);
     return;
   }
   const oldRecovery = storage.getItem(undoKey);
   storage.setItem(undoKey, previous);
   try {
-    storage.setItem(key, JSON.stringify(world));
+    storage.setItem(key, source);
   } catch (error) {
     if (oldRecovery === null) storage.removeItem(undoKey);
     else storage.setItem(undoKey, oldRecovery);
@@ -177,6 +190,13 @@ export function backupPanel(
   data: Save,
   save: () => void,
   stopSaving: () => void,
+  recovery: {
+    prior: string;
+    read: () => Promise<string>;
+    raw: () => string | null;
+    paused: () => boolean;
+    cells: () => string[];
+  },
 ) {
   const get = (id: string) => document.getElementById(id)!;
   const panel = get("backups") as HTMLDialogElement;
@@ -197,6 +217,10 @@ export function backupPanel(
   get("manage").onclick = () => {
     save();
     reset();
+    if (recovery.paused())
+      status.textContent =
+        "Saving paused. Download the original or review a checkpoint before playing.";
+    get("original").hidden = !recovery.paused();
     get("seedNumber").textContent = String(data.seed);
     try {
       undo.hidden = !localStorage.getItem(undoKey);
@@ -207,8 +231,7 @@ export function backupPanel(
   };
   get("leaveFiles").onclick = () => panel.close();
   panel.onclose = reset;
-  get("exportWorld").onclick = () => {
-    save();
+  function download(source: string) {
     const a = document.createElement("a");
     a.download =
       "wilderland-" +
@@ -217,10 +240,37 @@ export function backupPanel(
       new Date().toISOString().slice(0, 10) +
       ".json";
     a.href = URL.createObjectURL(
-      new Blob([exportWorld(data)], { type: "application/json" }),
+      new Blob([source], { type: "application/json" }),
     );
     a.click();
     setTimeout(() => URL.revokeObjectURL(a.href), 30000);
+  }
+  get("exportWorld").onclick = () => {
+    save();
+    download(exportWorld({ ...data, seen: recovery.cells() }));
+  };
+  get("original").onclick = () => {
+    const raw = recovery.raw();
+    if (raw) download(raw);
+  };
+  get("rolling").onclick = () => {
+    reset();
+    try {
+      offer(localStorage.getItem(recovery.prior) ?? "");
+    } catch {
+      failed();
+    }
+  };
+  get("archive").onclick = async () => {
+    reset();
+    const ticket = request;
+    try {
+      const s = await recovery.read();
+      if (ticket === request) offer(s);
+    } catch {
+      if (ticket === request)
+        status.textContent = "No accessible offline checkpoint yet.";
+    }
   };
   function offer(source: string) {
     const w = readWorld(source);

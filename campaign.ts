@@ -93,6 +93,14 @@ export function campaign(
   }
   const ui = interfaceKit(life, p, {
     land: () => !!env?.land,
+    canRest: () =>
+      !foes.hurt &&
+      !foes.cooldown &&
+      foes.threat === undefined &&
+      !foes.patrol.scout &&
+      !Array.from(foes.herd.values()).some(
+        (c) => c.wolf && Math.hypot(c.x - p.x, c.z - p.z) < 12,
+      ),
     conditions: () => ({
       region: env?.region ?? "Meadows",
       wet,
@@ -293,6 +301,7 @@ export function campaign(
       if (fishing(job.target)) resolve(true, 0);
       return;
     }
+
     if (foes.cooldown > 0 || foes.guarding || foes.dodging) return;
     if (props[propIndex]) {
       home.use(props[propIndex]);
@@ -328,6 +337,11 @@ export function campaign(
   }
   function attack(charge = 0.001) {
     if (!env || env.swimming || env.cave || !life.hp || home.active) return;
+
+    if (home.protected) {
+      ui.notice("Step outside shelter to attack");
+      return;
+    }
     if (foes.cooldown > 0 || foes.recoil > 0 || foes.dodging > 0) {
       if (Math.max(foes.cooldown, foes.recoil, foes.dodging) <= 0.15) {
         buffer = 0.16;
@@ -341,7 +355,7 @@ export function campaign(
       p,
       env.yaw,
       charge,
-      env.moving && foes.controls.stance === 1,
+      env.moving && life.energy > 4 && foes.controls.stance === 1,
     );
     if (angle !== undefined) attackAngle = angle;
     else held = false;

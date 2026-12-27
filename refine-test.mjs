@@ -261,3 +261,16 @@ import { beasts } from "./bestiary.ts";
   assert(bed.watered && stamp - bed.planted === 30000);
   console.log("PASS 5.3 temporary ice, torchlight and crop watering");
 }
+{
+  const { c, step, e, l } = duel();
+  c.exposed = 1;
+  c.burn = 1;
+  c.pulse = 0.001;
+  step(1);
+  assert(c.exposed > 0);
+  assert.equal(c.hp, 297);
+  e.strike(p, 0);
+  assert.equal(c.exposed, 0);
+  assert.equal(c.hp, 247);
+  console.log("PASS periodic damage preserves counter");
+}

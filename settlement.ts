@@ -783,6 +783,7 @@ export function removal(l: Survival, q: Piece) {
   const h = l.home;
   if (!h?.pieces.includes(q)) return "Select a structure";
   if (q.store && Object.keys(q.store).length) return "Empty the chest first";
+  if (q.animal) return "Release the animal first";
   if (q.crop) return "Harvest the crop first";
   const list = local(h, q.x, q.z).filter((r) => r !== q);
   if (list.some((r) => !supported(r, list) && dist(r, q) <= 4))

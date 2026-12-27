@@ -4,7 +4,8 @@ import { dampness, habitats } from "./habitats.ts";
 import { station, validHome } from "./settlement.ts";
 import type { VaultSave } from "./depth.ts";
 import { catalogue, validNotes, type Entry } from "./observations.ts";
-import { backupPanel } from "./backups.ts";
+import { archive, survey } from "./survey.ts";
+import { backupPanel, readWorld } from "./backups.ts";
 import { items, type Station, type Survival } from "./provisions.ts";
 import { biomes, type Changes, type World } from "./world.ts";
 type Point = { x: number; z: number };
@@ -46,43 +47,81 @@ export function journal(params: URLSearchParams) {
     seen: [],
     changes: {},
   };
+  const prior = key + ".prior";
+  let restoring = false,
+    blocked = false,
+    previous: string | null = null,
+    nextCopy = 0;
+  function pause() {
+    blocked = true;
+    get("warning").textContent =
+      "Saving paused · Open Pause → World saves for recovery";
+  }
   try {
-    const raw = localStorage.getItem(key);
-    if (raw) {
-      const s = JSON.parse(raw);
-      if (
-        s.seed !== seed ||
-        ![s.x, s.z, s.yaw, s.hour].every(Number.isFinite) ||
-        !Array.isArray(s.seen) ||
-        !Array.isArray(s.pins) ||
-        !s.changes
-      )
-        throw Error();
-      if (s.life?.home !== undefined && !validHome(s.life.home)) {
-        delete s.life.home;
-        warn();
-      }
-      data = s;
+    previous = localStorage.getItem(key);
+    if (previous !== null) {
+      const loaded = readWorld(previous);
+      if (loaded.seed !== seed) throw Error("Wrong world");
+      data = loaded;
     }
   } catch {
-    warn();
+    pause();
   }
-  if (!validNotes(data.notes)) data.notes = [];
-  const seen = new Set(data.seen);
-  let restoring = false;
+  data.notes ??= [];
+  const map = survey(data.seen),
+    seen = map.cells,
+    mirror = archive(seed, map);
+  let packed = "",
+    size = -1;
   function save() {
-    if (restoring) return;
+    if (restoring || blocked) return;
     try {
-      data.seen = Array.from(seen);
-      localStorage.setItem(key, JSON.stringify(data));
+      if (localStorage.getItem(key) !== previous) {
+        pause();
+        return;
+      }
+      if (size !== seen.size) {
+        size = seen.size;
+        packed = JSON.stringify(
+          size > 1024 ? { seen: [], pages: map.packed() } : { seen: [...seen] },
+        );
+      }
+      const state = JSON.stringify({ ...data, seen: undefined });
+      const raw = state.slice(0, -1) + "," + packed.slice(1);
+      if (raw === previous) return;
+      // The previous validated save is retained even if the next write fails.
+      if (previous && Date.now() >= nextCopy) {
+        readWorld(previous);
+        try {
+          localStorage.setItem(prior, previous);
+        } catch {
+          warn();
+        }
+        nextCopy = Date.now() + 90000;
+      }
+      mirror.write(state);
+      localStorage.setItem(key, raw);
+      previous = raw;
       localStorage.setItem("wild.active", String(seed));
     } catch {
       warn();
     }
   }
-  backupPanel(data, save, () => {
-    restoring = true;
-  });
+  backupPanel(
+    data,
+    save,
+    () => {
+      restoring = true;
+    },
+    {
+      prior,
+      read: mirror.read,
+      raw: () => previous,
+      paused: () => blocked,
+      cells: () => [...seen],
+    },
+  );
+  if (blocked) get("manage").click();
   let last = "";
   function discover(x: number, z: number) {
     const a = Math.floor(x / 4),
@@ -92,9 +131,9 @@ export function journal(params: URLSearchParams) {
     last = key;
     for (let i = -6; i <= 6; i++)
       for (let j = -6; j <= 6; j++)
-        if (i * i + j * j <= 36) seen.add(a + i + "," + (b + j));
+        if (i * i + j * j <= 36) map.add(a + i, b + j);
   }
-  return { save, discover, data, seen };
+  return { save, discover, data, seen, visible: map.visible };
 }
 // Cluster in screen space so nearby stations share a single readable label.
 export function camps(
@@ -140,8 +179,12 @@ export function atlas(
     ctx.setTransform(2, 0, 0, 2, w / 2, h / 2);
     const u = (a: number) => (a - x) * zoom,
       v = (a: number) => (a - z) * zoom;
-    for (const key of seen) {
-      const [a, b] = key.split(",").map((n) => Number(n) * 4);
+    for (const [a, b] of log.visible(
+      x,
+      z,
+      w / 4 / zoom + 4,
+      h / 4 / zoom + 4,
+    )) {
       if (
         Math.abs(u(a)) > w / 4 + 4 * zoom ||
         Math.abs(v(b)) > h / 4 + 4 * zoom
