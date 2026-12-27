@@ -231,6 +231,7 @@ Station recipes make portable equipment. Building the permanent version uses the
 | Game meat | Hunt deer or wolves · cook first | Roast game |
 | Golden root | +12 food · +2 health · +12 stamina | Orchard hotpot, Forager’s pie |
 | Golden saxifrage | Mountain slopes · frost resistance | Frost ward |
+| Herbal bandage | +16 health | — |
 | Hide | Hunt or cure barkcloth on a drying rack · tailoring | Hide mantle, Oak longbow, Iron brigandine, Bronze scale coat, Forge bellows |
 | Hide bracers | Bow shots cost 2 less stamina | — |
 | Honey morel | Moist woodland · bait and barkskin | Berry bait, Barkskin tincture |
@@ -316,11 +317,35 @@ Station recipes make portable equipment. Building the permanent version uses the
 | Footbridge | 1 × Oak heartwood, 2 × Timber |
 | Fishing dock | 3 × Timber |
 | Fish trap | 1 × Willow stave, 1 × Waxed lashings, 1 × Flint flakes |
+| Pointed palisade | 5 × Timber, 1 × Fibre |
+| Banded gate | 4 × Timber, 1 × Iron bar |
+| Lookout tower | 8 × Timber, 2 × Waxed lashings |
+| Archery stand | 3 × Timber, 1 × Waxed lashings |
+| Stake line | 2 × Timber, 1 × Flint flakes |
+| Snare wire | 3 × Fibre, 1 × Flint flakes |
+| Defensive ditch | 2 × Stone, 1 × Timber |
+| Earth bank | 3 × Stone, 2 × River clay |
+| Warning bell | 1 × Bronze, 2 × Timber |
+| Fire post | 1 × Timber, 1 × Pine resin |
+| Sparring figure | 2 × Timber, 1 × Hide, 3 × Fibre |
+| Armour stand | 2 × Timber, 1 × Hide |
+| Arrow chest | 2 × Timber, 1 × Waxed lashings |
+| Apothecary cabinet | 3 × Timber, 1 × Stoneware crock |
+| Healing table | 2 × Timber, 2 × Fibre |
+| Mender’s bench | 2 × Timber, 2 × Stone |
+| Cartographer’s desk | 3 × Timber, 1 × Fibre |
+| Trophy mount | 2 × Timber, 1 × Bone |
+| Grazing pen | 4 × Timber, 1 × Waxed lashings |
+| Trail shelter | 2 × Timber, 1 × Hide, 1 × Waxed lashings |
 
 ## Specialist processes
 
 | Workplace | Action | Materials | Result |
 | --- | --- | --- | --- |
+| Healing table | Wrap bandages | 1 × Wild herbs, 1 × Fibre | 2 × Herbal bandage |
+| Healing table | Make poultice | 1 × Wildflower honey, 1 × Wild herbs | 1 × Healing draught |
+| Arrow chest | Cut a sheaf | 1 × Timber, 1 × Flint flakes | 10 × Arrows |
+| Apothecary cabinet | Press antidote | 1 × Water iris, 1 × Wildflower honey | 2 × Iris antidote |
 | Potter’s kiln | Fire stoneware | 2 × River clay | 4 × Stoneware crock |
 | Potter’s kiln | Char timber | 2 × Timber | 7 × Charcoal |
 | Smokehouse | Smoke the catch | 1 × River fish, 1 × Split firewood | 1 × Salted fish |
@@ -377,6 +402,7 @@ Station recipes make portable equipment. Building the permanent version uses the
 | Result | Location | Materials | Use |
 | --- | --- | --- | --- |
 | 1 × Loop snare | Hand | 3 × Fibre, 1 × Timber | Briefly restrain an animal passing through |
+| 1 × Herbal bandage | Hand | 2 × Wild herbs, 2 × Fibre | +16 health |
 | 1 × Reed call | Hand | 1 × Timber, 1 × Flint flakes | Bring grazing animals closer |
 | 1 × Skinning blade | Hand | 2 × Flint flakes, 1 × Waxed lashings | Recover extra hide and parts from carcasses |
 | 1 × Far glass | Workbench | 2 × Quartz, 1 × Copper bar | Zoom to inspect the landscape |

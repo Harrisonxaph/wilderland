@@ -373,19 +373,19 @@ export function living(
     worldLayer.visible = !inside;
     lamp.visible = !!flame && !deep;
     glow.emissive.set(0x29845e).multiplyScalar(1 - day);
-    lights.intensity = 0;
+    lights.color.set(inside?0xffae59:0xffbf62);lights.intensity = 0;
     if (flame && !deep) {
-      lights.intensity = (life.effects?.light ? 11 : 6) + 0.28 * sin(t * 13);
+      lights.intensity = (life.effects?.light ? 11 : 6) + 0.28 * sin(t * 13)+.18*sin(t*17.4);
       lights.position.set(p.x + 0.32, p.y + 1.23, p.z + 0.22);
     } else if (!inside && day < 0.89) {
       const source = local(life.home, p.x, p.z).find(
         (q) =>
-          (q.kind === "lamp" || q.kind === "hearth") &&
+          (["lamp","hearth","beacon","fire"].includes(q.kind)) &&
           hypot(q.x - p.x, q.z - p.z) < 7,
       );
       if (source) {
         lights.position.set(source.x, source.y + 1.34, source.z);
-        lights.intensity = 9 * (1 - day);
+        lights.intensity = (9 + .48*sin(t*13)) * (1 - day);
       }
     }
     if (onFoot && motion && hypot(p.x - lastX, p.z - lastZ) > 0.67 && !inside) {
@@ -420,6 +420,7 @@ export function living(
       d: number,
       tone: number,
     ) {
+      if(index>=112)return;
       dummy.scale.set(a, h, d);
       dummy.position.set(x, y, z);
       dummy.rotation.set(0.11 * sin(t + x), t + x, 0);
@@ -429,6 +430,13 @@ export function living(
     }
     if (!reduce) {
       const s = near;
+      if(!inside&&!deep&&motion&&!sailing){
+       const surface=w.surfaceAt(p.x,p.z);
+       if(p.y<surface+.07&&p.y>surface-1.12)for(let i=0;i<(compact?5:10);i++){
+        const dt=(3.6*t+i*.37)%1,a=i*2.39,r=.21+.57*dt;
+        add(p.x+r*sin(a),surface+.06+dt*(1-dt)*.89,p.z+r*cos(a),.021,.043,.021,0xc4edf3)
+       }
+      }
       for (let j = 0; j < (compact ? 29 : 61); j++) {
         const u = sin(345 * j + 0.2) * 413.14,
           v = cos(7.36 * j) * 651.18;

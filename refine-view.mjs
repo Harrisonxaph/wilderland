@@ -1,15 +1,37 @@
 import {chromium} from "playwright-core";
 import assert from "node:assert/strict";
-import {restore,give} from "./provisions.ts";
+import {generate} from "./world.ts";import {build,cost} from "./settlement.ts";
+import {restore,give,use} from "./provisions.ts";
 const browser=await chromium.launch({executablePath:process.env.CHROME||"/usr/bin/chromium",args:["--enable-unsafe-swiftshader"]});
 const errors=[];
 try{
  const page=await browser.newPage({viewport:{width:932,height:480},hasTouch:true});
  page.setDefaultTimeout(40000);page.on('pageerror',e=>errors.push(e.message));page.on('console',m=>{if(m.type()==='error')errors.push(m.text())});
+ const world=generate(732);
+ const setup=()=>{
+ const layout=[["tower",-4,-6],["gate",0,-6],["palisade",2,-6],["palisade",-2,-6],["beacon",-2,-4],["bivvy",4,-5],["dummy",2,-3]];
+ const cache=new Map();
+ for(let i=0;i<2400;i++){
+ const x=Math.round(Math.sin(i*2.4)*Math.sqrt(i)*3),z=Math.round(Math.cos(i*2.4)*Math.sqrt(i)*3),y=world.floorAt(x,z);
+ if(y<world.surfaceAt(x,z)+.45||world.zone(x,z,y)!=="Meadows"||world.floorAt(x,z+3)>y+.7)continue;
+ const nodes=[];
+ for(let a=Math.floor((x-8)/48);a<=Math.floor((x+8)/48);a++)for(let b=Math.floor((z-10)/48);b<=Math.floor((z+4)/48);b++){
+ const key=a+","+b;if(!cache.has(key))cache.set(key,world.populate(a,b));nodes.push(...cache.get(key))
+ }
+ if(nodes.some(n=>Math.hypot(n.x-x,n.z-z)<1.7))continue;
  const life=restore();
- life.home={serial:6,pieces:[["tower",-4,-6],["gate",0,-6],["palisade",2,-6],["beacon",-2,-6],["bivvy",4,-5],["dummy",-2,-3]].map(([kind,x,z],i)=>({kind,x,y:1,z,mat:"timber",dir:2,id:i+1}))};
+ if(layout.every(([k,a,b])=>{
+ give(life,cost(k,"timber"));
+ return !build(life,world,{},nodes,{x,y,z},{x:x+a,z:z+b},k,"timber",k==="tower"?2:0).reason
+ }))return {life,x,z};
+ }
+ throw Error("No camp found")
+ };
+ const {life,x,z}=setup();console.log("Built seven pieces at",x,z);
+ give(life,{helm:1,greaves:1,furCape:1,fiber:6,log:4,coat:1});
+ for(const id of ["helm","greaves","furCape","coat"])use(life,id);
  give(life,{sword:1,buckler:1,wand:1,bow:1,arrow:24,tonic:2});
- await page.addInitScript(life=>{if(!localStorage.getItem("wild.1.732"))localStorage.setItem("wild.1.732",JSON.stringify({seed:732,x:0,z:0,yaw:0,hour:10,seen:[],pins:[],changes:{},life}))},life);
+ await page.addInitScript(({life,x,z})=>{if(!localStorage.getItem("wild.1.732"))localStorage.setItem("wild.1.732",JSON.stringify({seed:732,x,z,yaw:0,hour:10,seen:[],pins:[],changes:{},life}))},{life,x,z});
  await page.goto((process.env.WILDERLAND_URL||"http://127.0.0.1:3000/")+"?inspect&weather=clear&hour=10");
  await page.waitForFunction(()=>window.wilderland?.frames>=3);
  const snap=async name=>{let bytes=await page.screenshot({type:"jpeg",quality:90,path:"review/"+name+".jpg"});assert(bytes.length>20000)};
@@ -26,6 +48,12 @@ try{
   }
  }
  await page.tap("#quick");await page.tap("#field");await page.tap('[data-element="nature"]');await snap("Forge");await page.tap("#tune");await page.tap('[data-set="left"]');await page.tap("#dismiss");
+ await page.tap("#bag");await page.tap("#tabs button:nth-child(2)");
+ await page.selectOption("#discipline","Patterns");
+ await page.fill("#kitFind","snare");await snap("Codex");
+ const make=page.locator('[data-make="0"]');assert(await make.isVisible());await make.tap();
+ assert.match(await page.locator("#kitNote").innerText(),/Loop snare/);
+ await page.tap("#shut");
  assert.deepEqual(errors,[]);
  console.log("PASS 5.1 touch, equipment wheel and left-hand geometry");
 }finally{await browser.close()}

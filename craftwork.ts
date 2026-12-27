@@ -1,4 +1,5 @@
-import {distance,give,items,near,use,info,type Item,type Position,type Stacks,type Station,type Survival} from "./provisions.ts";
+import {supply} from "./workshop.ts";
+import {give,items,near,use,info,type Item,type Position,type Stacks,type Station,type Survival} from "./provisions.ts";
 export type Design={out:Item,cost:Stacks,at?:Station,n?:number};
 export const designs:Design[]=[
  {out:"snare",cost:{fiber:3,log:1}},
@@ -30,18 +31,24 @@ export const designs:Design[]=[
 {"out":"resinOil","cost":{"pitch":1,"oil":1},"at":"still"},
 {"out":"biteOil","cost":{"venom":1,"fishOil":1},"at":"still"},
 ];
-export function fabricate(l:Survival,p:Position,i:number){
+export function fabricate(l:Survival,p:Position,i:number,storage=false){
  const plan=designs[i];if(!plan)return "Unknown pattern";
  const {out,cost,at,n}=plan;
  if(at&&!near(l,p,at))return "Work beside a "+items[at].name;
  if(info(out).slot&&l.bag[out])return "Already owned";
+ const pool=supply(l,p,storage);
  const input=Object.entries(cost) as [Item,number][];
- for(const [id,need]of input)if((l.bag[id]||0)<need)return "Need "+items[id].name;
- for(const [id,need]of input)give(l,{[id]:-need});
+ for(const [id,need]of input)if((pool.stock[id]||0)<need)return "Need "+items[id].name;
+ for(const [id,need] of input){
+ let left=need;
+ for(const bag of pool.sources){const count=bag[id]||0;if(!count)continue;
+ const n=Math.min(left,count);if(n===count)delete bag[id];else bag[id]=count-n;left-=n;if(!left)break
+ }
+ }
  give(l,{[out]:n||1});
  if(info(out).slot)use(l,out);
  return "Made "+items[out].name;
 }
-export function designList(l:Survival){
- return designs.map(({out,cost,at,n},i)=>`<button data-make="${i}"><b>${items[out].name} ${n?"×"+n:""}</b> · ${at?items[at].name:"Hand"}<small>${items[out].hint}</small><small>${Object.entries(cost).map(([id,q])=>items[id as Item].name+" "+(l.bag[id as Item]||0)+"/"+q).join(" · ")}</small></button>`).join("")
+export function designList(l:Survival,stock:Stacks=l.bag){
+ return designs.map(({out,cost,at,n},i)=>`<button data-make="${i}"><b>${items[out].name} ${n?"×"+n:""}</b> · ${at?items[at].name:"Hand"}<small>${items[out].hint}</small><small>${Object.entries(cost).map(([id,q])=>items[id as Item].name+" "+(stock[id as Item]||0)+"/"+q).join(" · ")}</small></button>`).join("")
 }

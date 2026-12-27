@@ -18,9 +18,9 @@ function read(){
  }catch{}
  return prefs;
 }
-export function belt(l:Survival,foes:Encounters,pause:()=>void,save:()=>void,notice:(s:string)=>void,p:Position,land:()=>boolean,play:(cue:"pluck")=>void){
+export function belt(l:Survival,foes:Encounters,pause:()=>void,save:()=>void,notice:(s:string)=>void,p:Position,land:()=>boolean,play:(cue:"reedCall")=>void){
  const config=read(),body=document.body;
- body.insertAdjacentHTML("beforeend",`<div id="tactics"><button aria-label="Quick gear" id="quick">✥</button><button id="focus" aria-label="Lock target">◎</button><button id="pace" aria-label="Travel stance">Run</button></div>
+ body.insertAdjacentHTML("beforeend",`<div id="tactics"><button aria-label="Quick gear" id="quick">✥</button><button id="focus" aria-label="Lock target">◎</button><button id="pace" aria-label="Travel stance">Walk</button></div>
  <div id="foeDir" hidden>▲</div><div id="charge" hidden></div><div id="statusStrip"></div>
  <dialog id="ready"><div class="beltHead"><b>Expedition belt</b><button id="field">Field</button><button id="tune">Arrange</button><button id="dismiss">Done</button></div><div id="beltPanel"></div></dialog>`);
  const get=(id:string)=>document.getElementById(id)!;
@@ -78,7 +78,7 @@ export function belt(l:Survival,foes:Encounters,pause:()=>void,save:()=>void,not
  if(b.field||b.make){
  if(!land())return field("Find dry ground");
  const msg=b.field?foes.trail.action(p,b.field):fabricate(l,p,+b.make!);
- if(b.field==="call"&&msg==="call active")play("pluck");
+ if(b.field==="call"&&msg==="call active")play("reedCall");
  save();if(msg.startsWith("Glass ")){menu.close();notice(msg)}else field(msg);
  return}
  if(b.pick)return choose(+b.pick);
@@ -94,7 +94,7 @@ export function belt(l:Survival,foes:Encounters,pause:()=>void,save:()=>void,not
  quick.onpointerdown=()=>{timer=window.setTimeout(()=>{if(!menu.open)open()},370)};
  quick.onpointerup=quick.onpointerleave=quick.onpointercancel=()=>clearTimeout(timer);
  focus.onclick=()=>{foes.toggleLock();focus.setAttribute("aria-pressed",String(foes.locked))};
- pace.onclick=()=>{foes.controls.stance=(foes.controls.stance+1)%3;pace.textContent=["Run","Sneak","Walk"][foes.controls.stance];pace.setAttribute("aria-pressed",String(foes.controls.stance!==0))};
+ pace.onclick=()=>{foes.controls.stance=(foes.controls.stance+1)%3;pace.textContent=["Walk","Run","Sneak"][foes.controls.stance];pace.setAttribute("aria-pressed",String(foes.controls.stance!==0))};
  const cost=get("charge"),direction=get("foeDir"),strip=get("statusStrip");
  let elapsed=0;
  function update(dt:number,hidden:boolean,draw:number,yaw:number){

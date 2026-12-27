@@ -93,3 +93,17 @@ import {surface,toggleDoor,obstructs,sheltered} from "./settlement.ts";
  assert(saved.home.pieces[3].animal==="hart"&&saved.bedroll.z===4);
  console.log("PASS 5.4 gate, elevation, shelter, early warning, trap, taming, practice, camp return and meals")
 }
+
+import {notes,weaponLine} from "./comparison.ts";
+import {beasts} from "./bestiary.ts";
+{
+ const l=restore();assert.match(weaponLine(l,"sword"),/33 impact/);
+ const store={log:1,fiber:2};
+ const chest={...p,z:2,id:1,kind:"chest",mat:"timber",dir:0,store};
+ l.home={pieces:[chest],serial:1};
+ assert.match(fabricate(l,p,0,true),/Need/);assert.equal(store.log,1);
+ give(l,{fiber:1});assert.match(fabricate(l,p,0,true),/Made/);assert.deepEqual(store,{});
+ assert.equal(transfer(l).bag.snare,1);
+ for(const id in beasts)assert(notes(id).includes(beasts[id].weak));
+ console.log("PASS 5.5 storage transaction, gear comparison and species tips")
+}

@@ -360,7 +360,7 @@ export function builder(
       score = comfort(list, q);
     if (q.store) {
       const from = deposit ? l.bag : q.store;
-      html = `<div class="transferBar"><button data-mode="in" aria-pressed="${deposit}">Store</button><button data-mode="out" aria-pressed="${!deposit}">Take</button></div>`;
+      html = `<div class="transferBar"><button data-mode="in" aria-pressed="${deposit}">Store</button><button data-mode="out" aria-pressed="${!deposit}">Take</button><button data-bulk>${deposit?"Store all":"Take all"}</button></div>`;
       const ids = (Object.keys(from) as Item[]).filter(transferable);
       if (!ids.length)
         html += `<p>${deposit ? "No supplies to store. Gear and portable stations stay in your pack." : "This chest is empty."}</p>`;
@@ -484,6 +484,11 @@ export function builder(
       note.textContent = l.home.spawn
         ? "Respawn set · marked on map"
         : "Respawn at the trailhead";
+    }else if(b.hasAttribute("data-bulk")&&q.store){
+     const from=deposit?l.bag:q.store;
+     let moved=0;
+     for(const id of Object.keys(from) as Item[])if(transferable(id)&&transfer(l,q,id,(deposit?1:-1)*from[id]!))moved++;
+     note.textContent=moved+" stacks transferred";
     } else if (id && q.store) {
       const n = b.dataset.all ? (deposit ? l.bag : q.store)[id]! : 1;
       if (!transfer(l, q, id, deposit ? n : -n)) return;

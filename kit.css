@@ -1405,3 +1405,11 @@ body.siting > :not(canvas):not(#kit) {
     font-size: 12px;
   }
 }
+
+#kit .packFind{display:flex;gap:10px;align-items:center;margin:4px 0 9px}
+#kit .packFind input{padding:7px 12px;background:#10282b;color:#fff6d5;border:1px solid #678986;border-radius:11px;min-width:0;font:16px Georgia;flex:1;user-select:text;-webkit-user-select:text;min-height:44px;touch-action:manipulation}
+#kit .packFind input::placeholder{color:#d0dfd4}
+#kit .plans{display:grid;gap:8px;grid-template-columns:repeat(auto-fit,minmax(min(230px,100%),1fr))}
+#kit .plans button{display:block;text-align:left;line-height:1.5;height:auto;padding:9px}
+#kit .plans small{display:block;color:#bfdfd7}
+#kit .plans [hidden],#kit .entry[hidden],#kit .recipeFoot[hidden]{display:none}

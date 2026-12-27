@@ -149,7 +149,7 @@ export function encounters(
   save: () => void,
   play: (cue: Cue) => void = () => {},
 ) {
-  const sentry=defences(l,()=>play("parry"));
+  const sentry=defences(l,()=>play("bell"));
   const trail=hunt(w,l);
   const geometry = obstacles(w, l, changes);
   const herd = new Map<string, Beast>(),
@@ -632,7 +632,7 @@ const ice:(Position&{left:number})[]=[];
     if(sentry.warning&&!alert)alert="Bell · Creatures at the perimeter";
     const wasQuiet=!trail.state.rustle;
     trail.cycle(herd,p,clock,dt,night,noise,concealed,controls.stance);
-    if(wasQuiet&&trail.state.rustle)play("pluck");
+    if(wasQuiet&&trail.state.rustle)play("flurry");
     const refuge = near(l, p, "fire");
     let pursuing = 0;
     for (const c of herd.values()) {

@@ -1,3 +1,4 @@
+import {notes as tactics} from "./comparison.ts";
 import { beasts, type Species } from "./bestiary.ts";
 import { niches, historical, type Niche } from "./calendar.ts";
 import type { Stacks } from "./provisions.ts";
@@ -141,7 +142,7 @@ const beastNotes = Object.fromEntries(
       [
         fauna,
         data.name,
-        sightings[id] + " · Weakness · " + data.weak,
+        sightings[id] + " · Weakness · " + data.weak+" · "+tactics(id),
         tracks[data.form as keyof typeof tracks],
       ],
     ];
@@ -496,13 +497,13 @@ export const catalogue = {
   stag: [
     fauna,
     "Field stag",
-    "The ears turned first. By the time the head followed, the stag was already moving away.",
+    "The ears turned first. By the time the head followed, the stag was already moving away. "+tactics("stag"),
     "M30 26L18 17 13 5M24 21l-1-12m7 15V12m20 14 12-9 5-12M56 21l1-12m-7 15V12M30 26h20l-7 21h-6ZM33 31l-13-5 4 6m22 1 14-7-4 6",
   ],
   wolf: [
     fauna,
     "Grey wolf",
-    "It paused and lowered its head before it sprang. A heartbeat to get clear of its jaws.",
+    "It paused and lowered its head before it sprang. A heartbeat to get clear of its jaws. "+tactics("wolf"),
     "M16 9l15 9 18 0 15-9-4 19 5 9-11-3-14 16-14-16-11 3 5-9ZM26 26l7 4m21-4-7 4m-12 9h10l-5 5Z",
   ],
 } satisfies Record<Kind, string[]> & Record<string, string[]>;

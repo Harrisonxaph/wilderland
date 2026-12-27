@@ -1,3 +1,4 @@
+import {hoofprints} from "./art.ts";
 import {moveFactor} from "./outfit.ts";
 import { specimens } from "./observations.ts";
 import { living } from "./living.ts";
@@ -1296,6 +1297,13 @@ renderer.setAnimationLoop((t) => {
   }
   const a = ((year.solar - 6) * PI) / 12,
     day = clamp(0.38 + sin(a) * 2.4, 0, 1);
+  const feet=hoofprints.value;feet.set(1e7,1e7,1e7,1e7);
+  if(!reduce.matches&&!vault&&!cave){
+   let n=0;
+   for(const c of game.herd.values())if((c.x-p.x)**2+(c.z-p.z)**2<13**2){
+    if(!n++){feet.x=c.x;feet.y=c.z}else{feet.z=c.x;feet.w=c.z;break}
+   }
+  }
   landscape.update(
     p,
     seconds,
@@ -1395,7 +1403,7 @@ renderer.setAnimationLoop((t) => {
   terrain.canopy.advance(dt);
   sky.material.uniforms.dir.value.copy(sun.position).multiplyScalar(day);
   sun.position.multiplyScalar(50).add(p);
-  sun.intensity = day * 2.7;
+  sun.intensity = day * (2.7+.15*dusk);
   sun.color.set(0xffb76b).lerp(noon, clamp(sin(a), 0, 1));
   ambient.intensity = 0.77 + day * 1.24;
   fog.color
@@ -1565,7 +1573,7 @@ renderer.setAnimationLoop((t) => {
         [willow, farWillow.geometry],
       ],
     );
-  renderer.shadowMap.needsUpdate = frameNo++ % 2 === 0;
+  renderer.shadowMap.needsUpdate = frameNo++ % (detailRange<=24&&!game.focus&&game.activity!=="Combat"?3:2) === 0;
   renderer.render(scene, camera);
   if (probe)
     Object.assign(probe, {
@@ -1700,6 +1708,10 @@ function sampleFrame(region: ReturnType<typeof world.zone>) {
     const next = adapt(sample.fps, sample.p95ms, detailRange, ratio, limit);
     if (next.detail !== detailRange) {
       detailRange = next.detail;
+      const span=detailRange<=24?28:detailRange<38?31:34;
+      Object.assign(sun.shadow.camera,{left:-span,right:span,top:span,bottom:-span});
+      sun.shadow.camera.updateProjectionMatrix();
+      renderer.shadowMap.needsUpdate=true;
       cell = "";
     }
     if (Math.abs(next.ratio - ratio) > 0.0001) {
