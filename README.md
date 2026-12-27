@@ -4,7 +4,11 @@ Open [the production game](https://wilderland-three.vercel.app/) in a WebGL 2 br
 
 ## Swimming and diving
 
-Swim out into deeper water, then hold **Dive** (Q) or **Rise** (E or Space). Release to hover, or tap for a short stroke. Use the movement stick and drag to turn as on land. The map button shows depth in metres. If it says **Too shallow**, move farther out. Rising near the waterline returns you to surface swimming. Shallower ground also lifts the swimmer. There is no breath timer. Depth saves with the character. Older saves start at the surface.
+Swim out into deeper water, then hold **Dive** (Q) or **Rise** (E or Space). Release to hover, or tap for a short stroke. Use the movement stick and drag to turn as on land. Drag upward while submerged to look toward the light at the surface. The camera returns to its above-water pitch range on ascent. The map button shows depth in metres. If it says **Too shallow**, move farther out. Rising near the waterline returns you to surface swimming. Shallower ground also lifts the swimmer. There is no breath timer. Depth saves with the character. Older saves start at the surface.
+
+| Swimming at the surface | Looking up while submerged |
+| --- | --- |
+| ![Surface wake](review/Swim.jpg) | ![Sunlit surface from below](review/SurfaceLight.jpg) |
 
 ![Swimming below the surface](review/Underwater.jpg)
 
@@ -26,12 +30,15 @@ The default world uses seed 732. Append ?seed=812 to the preview to start or res
 - journal.ts handles versioned per-seed local saves, four-metre discovery cells, waypoint controls and canvas cartography. Environmental changes use sparse ID-to-expiry entries. Regeneration continues while the game is closed.
 - forest.ts generates the foliage atlas, branches, roots and distant tree silhouettes. distant.ts selects visible distant instances across the main and mirrored views. shade.ts projects soft tree shade beyond the detailed shadow range.
 - traveller.ts builds the weighted skeleton and costume.ts generates the outfit and animated cloak. gait.ts computes cadence, ground contacts and two-link leg poses.
-- diving.ts bounds the swimmer and underwater camera against terrain and animates the surface underside, plant beds and drifting particles.
+- diving.ts bounds the swimmer and underwater camera against terrain and animates the surface underside and drifting particles. seabed.ts places and shades the same stones and plants on both sides of the waterline. shore.ts renders the transparent shallows and expanding wake. ripples.mjs bakes the slope and light patterns used above and below water.
+- viewport.ts keeps the long side of the WebGL buffer horizontal. In portrait, opposite rotations of the camera projection and canvas keep the image upright without clearing the buffer. Adaptive resolution uses a smaller viewport and scissor inside the same allocation.
 - main.ts coordinates movement and rendering. Grounding follows the rendered triangle diagonal. Uphill movement slows and deep water changes speed and animation. Nearby trees and rocks deflect movement and temporarily hide when they obstruct the camera. The lighting cycle, animated water and traveller respond to the environment. Near objects cast shadows, distant geometry is simplified and resolution scales down when sampled FPS drops. Vegetation uses instanced buffers. Chunk creation and local save writes are synchronous and may cause frame spikes.
 
 ## Cloud build
 
-Use Node 24, npm ci and npm run build. Vite emits dist for Vercel. Serve dist at port 3000 and run npm test with Chromium installed. CHROME overrides the Chromium binary path. The included GitHub Actions workflow runs the same tests and uploads review screenshots. Import the directory as the repository root. No art editor or external asset downloads are required. The repository includes one generated ground texture. Run npm run ground to regenerate it in Cloud after editing ground.mjs. Tests compare it against the generator. The remaining textures and models are generated at runtime. Three.js uses the MIT licence.
+Use Node 24, npm ci and npm run build. Vite emits dist for Vercel. Serve dist at port 3000 and run npm test with Chromium installed. CHROME overrides the Chromium binary path. The included GitHub Actions workflow runs the same tests and uploads review screenshots. Import the directory as the repository root. No art editor or external asset downloads are required. The repository includes two generated textures. Run `npm run ground` and `npm run ripples` in Cloud to rebuild them. Tests compare both PNGs against the generators. The remaining textures and models are generated at runtime. Three.js uses the MIT licence.
+
+For an additional Linux WebKit check in Cloud, install the Python Playwright package and its WebKit browser with system dependencies, then run `python webkit_smoke.py` against the same production server. The script tests diving and orientation changes and saves three review captures. The recorded WebKit run used Playwright 1.62.0. GitHub Actions runs the Node and Chromium checks separately.
 
 See VERIFICATION.md for results and open device checks.
 
@@ -39,7 +46,7 @@ See VERIFICATION.md for results and open device checks.
 
 [Art sources, licences and limitations](ART.md) · [Verification](VERIFICATION.md) · [Render samples](review/results.json)
 
-Run npm run visuals against the local production server to capture ten real WebGL views. The harness selects known coordinates using local saves in isolated browser contexts. These are rendered gameplay images with no post-processing.
+Run npm run visuals against the local production server to capture twelve real WebGL views. The harness selects known coordinates using local saves in isolated browser contexts. These are rendered gameplay images with no post-processing.
 
 ![Meadows at sunrise](review/Meadows.jpg)
 

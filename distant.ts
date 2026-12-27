@@ -9,7 +9,10 @@ export function mirroredView() {
     view = new T.Frustum();
   return (camera: T.PerspectiveCamera) => {
     vp.copy(camera.projectionMatrix);
+    // Scale both screen axes, including the portrait projection's cross terms.
     vp.elements[0] *= mirrorZoom;
+    vp.elements[1] *= mirrorZoom;
+    vp.elements[4] *= mirrorZoom;
     vp.elements[5] *= mirrorZoom;
     vp.multiply(camera.matrixWorldInverse).multiply(flip);
     return view.setFromProjectionMatrix(vp);

@@ -1,10 +1,11 @@
+import { project, viewport } from "./viewport.ts";
 import { distantInstances, mirroredView } from "./distant.ts";
 import { pine, broadleaf, foliageAtlas, bole } from "./forest.ts";
 import { lagoon, submersion, followDiver } from "./diving.ts";
 import { coverBatch } from "./cover.ts";
 import { distantTerrain } from "./horizon.ts";
 import { airborne, skyFragment } from "./atmosphere.ts";
-import { shoreline, shoreVertex, shoreFragment } from "./shore.ts";
+import { wakeTrail, shoreline, shoreVertex, shoreFragment } from "./shore.ts";
 import { cadence, foothold, solveLeg } from "./gait.ts";
 import { traveller } from "./traveller.ts";
 import { reflection } from "./reflection.ts";
@@ -29,7 +30,7 @@ const rand = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
 const scene = new T.Scene(),
   camera = new T.PerspectiveCamera(58, 1, 0.08, 550),
   renderer = new T.WebGLRenderer({ antialias: false });
-document.body.append(renderer.domElement);
+document.body.prepend(renderer.domElement);
 renderer.shadowMap.enabled = true;
 renderer.shadowMap.type = T.PCFShadowMap;
 const sun = new T.DirectionalLight(0xffdfaa, 2),
@@ -76,14 +77,25 @@ const params = new URLSearchParams(location.search),
   log = journal(params),
   world = generate(log.data.seed);
 recover(log.data.changes);
-const groundMap = await new T.TextureLoader()
-  .loadAsync(new URL("./ground.png", import.meta.url).href)
-  .catch(() => paint("earth"));
+const loader = new T.TextureLoader();
+const [groundMap, ripples] = await Promise.all([
+  loader
+    .loadAsync(new URL("./ground.png", import.meta.url).href)
+    .catch(() => paint("earth")),
+  loader
+    .loadAsync(new URL("./ripples.png", import.meta.url).href)
+    .catch(() => clouds),
+]);
+ripples.wrapS = ripples.wrapT = T.RepeatWrapping;
+const depths = lagoon(scene, world, ripples, sky.material.uniforms.dir);
+const wake = wakeTrail();
 groundMap.wrapS = groundMap.wrapT = T.RepeatWrapping;
 groundMap.repeat.setScalar(8);
 groundMap.anisotropy = 2;
 const { noise, floorAt } = world,
-  terrain = stream(scene, world, groundMap);
+  terrain = stream(scene, world, groundMap, ripples, depths.bed);
+const terrestrial = new T.Group();
+scene.add(terrestrial);
 function batch(
   geo: T.BufferGeometry,
   mat: T.Material,
@@ -103,7 +115,7 @@ function batch(
   });
   mesh.castShadow = shadow;
   mesh.receiveShadow = true;
-  scene.add(mesh);
+  terrestrial.add(mesh);
   return mesh;
 }
 const horizon = distantTerrain(world, groundMap);
@@ -119,17 +131,20 @@ const water = new T.Mesh(
       h: { value: fog.color },
       sunDir: sky.material.uniforms.dir,
       moonDir: sky.material.uniforms.moon,
-      foam: { value: clouds },
+      ripples: { value: ripples },
+      rings: { value: wake.rings },
       swimmer: { value: new T.Vector3() },
       ...mirror.uniforms,
     },
+    transparent: true,
     vertexShader: shoreVertex,
     fragmentShader: shoreFragment,
   }),
 );
 water.frustumCulled = false;
+water.renderOrder = -1;
 scene.add(water);
-const depths = lagoon(scene, world, clouds);
+
 const grass: number[][] = [],
   flowers: number[][] = [];
 // Each 4.8 m grid cell has at most one node. Even the full 122 m
@@ -584,7 +599,11 @@ function move(e: PointerEvent) {
     el("i").style.transform = "translate(" + u * 27 + "px," + v * 27 + "px)";
   } else if (e.pointerId === look) {
     yaw += (e.clientX - lx) * 0.006;
-    pitch = clamp(pitch + (e.clientY - ly) * 0.005, -0.1, 1);
+    pitch = clamp(
+      pitch + (e.clientY - ly) * 0.005,
+      depth >= 0.56 ? -1.05 : -0.1,
+      1,
+    );
     lx = e.clientX;
     ly = e.clientY;
   }
@@ -639,11 +658,10 @@ let ratio = min(
   1.5,
   Math.sqrt(1500000 / (innerWidth * innerHeight)),
 );
+const display = viewport(renderer, camera);
+let drawScale = ratio;
 function resize() {
-  camera.aspect = innerWidth / innerHeight;
-  camera.updateProjectionMatrix();
-  renderer.setPixelRatio(ratio);
-  renderer.setSize(innerWidth, innerHeight);
+  drawScale = display(innerWidth, innerHeight, ratio);
 }
 // Changing the drawing buffer clears it. Apply resizes just before drawing.
 let pendingResize = false;
@@ -797,7 +815,7 @@ renderer.setAnimationLoop((t) => {
   const far = submerged ? 39 : 550;
   if (camera.far !== far) {
     camera.far = far;
-    camera.updateProjectionMatrix();
+    project(camera);
   }
   const prone = T.MathUtils.smoothstep(depth, 0, 0.96);
   const verticalSpeed = dt ? clamp((depth - previousDepth) / dt, -1, 1) : 0;
@@ -825,11 +843,9 @@ renderer.setAnimationLoop((t) => {
   }
   terrain.contact.value.copy(p);
   horizon.follow(p.x, p.z);
-  water.material.uniforms.swimmer.value.set(
-    p.x,
-    !submerged && groundY < -0.07 && !jump ? 0.25 + 0.75 * speed : 0,
-    p.z,
-  );
+  const atSurface = !submerged && groundY < -0.07 && !jump;
+  wake.update(p.x, p.z, atSurface, speed, dt);
+  water.material.uniforms.swimmer.value.set(p.x, atSurface ? 1 : 0, p.z);
   const velocity =
     dt && speed ? min(5, hypot(p.x - priorX, p.z - priorZ) / dt) : 0;
   const motion = swimming ? speed : velocity / 5;
@@ -902,6 +918,7 @@ renderer.setAnimationLoop((t) => {
   if (submerged) {
     followDiver(camera, p, depth, yaw, pitch, world);
   } else {
+    pitch = max(-0.1, pitch);
     const dist = camera.aspect < 1 ? 5.3 : 4.65;
     camera.position
       .set(
@@ -962,7 +979,7 @@ renderer.setAnimationLoop((t) => {
   air.uniforms.day.value = day;
   air.uniforms.alpine.value = altitude;
   air.uniforms.time.value = t * 0.001;
-  air.uniforms.scale.value = ratio;
+  air.uniforms.scale.value = drawScale;
   sun.target.position.copy(p);
   sun.position
     .set(0.22 * cos(a), max(0.15, sin(a)), -0.91 * cos(a))
@@ -985,7 +1002,11 @@ renderer.setAnimationLoop((t) => {
   depths.update(p, submerged, seconds, day);
   terrain.submerged.value = submerged ? 1 : 0;
   terrain.seconds.value = seconds;
-  sky.visible = air.points.visible = horizon.mesh.visible = !submerged;
+  sky.visible =
+    air.points.visible =
+    horizon.mesh.visible =
+    terrestrial.visible =
+      !submerged;
   scene.background = submerged ? fog.color : null;
   if (submerged) {
     const absorption = Math.exp(-0.072 * depth);
@@ -1027,8 +1048,12 @@ renderer.setAnimationLoop((t) => {
       camera.matrixWorldInverse,
     ),
   );
-  outer.select(groundView, visibleWater ? reflectedView(camera) : undefined);
-  for (const group of groundBatches) group.select(groundView);
+  if (!submerged) {
+    outer.select(groundView, visibleWater ? reflectedView(camera) : undefined);
+    for (const group of groundBatches) group.select(groundView);
+  }
+  depths.bed.update(p, submerged || visibleWater, submerged, groundView);
+
   const reflectNow = mirror.due(camera, frameNo, compact, visibleWater);
   water.visible = visibleWater;
   if (reflectNow)
@@ -1040,6 +1065,8 @@ renderer.setAnimationLoop((t) => {
         water,
         hero,
         air.points,
+        depths.bed.weeds,
+        depths.bed.stones,
         blades,
         blooms,
         reeds,
@@ -1067,8 +1094,19 @@ renderer.setAnimationLoop((t) => {
       depth,
       submerged,
       cameraY: camera.position.y,
+      pitch,
+      bedAtEye: floorAt(camera.position.x, camera.position.z),
       bed: groundY,
-      kelp: depths.weeds.count,
+      kelp: depths.bed.weeds.visible ? depths.bed.weeds.count : 0,
+      seabedLoaded: depths.bed.loaded,
+      seabedVisible: depths.bed.stones.visible
+        ? depths.bed.stones.count + depths.bed.weeds.count
+        : 0,
+      rings: wake.rings.filter((r) => r.w > 0).length,
+      packedRipples:
+        ripples.image instanceof HTMLImageElement &&
+        ripples.image.width === 128,
+      terrestrial: terrestrial.visible,
       bones: skin.skeleton.bones.length,
       knee: limbs[0].shin.rotation.x,
       spineYaw: spine.rotation.y,
@@ -1087,14 +1125,14 @@ renderer.setAnimationLoop((t) => {
       conifers: crowns.count,
       shadeVersion: terrain.canopy.map.version,
       outerLoaded: outer.total,
-      outerSubmitted: farTrunks.count + distantRocks.count,
-      grass: blades.count,
+      outerSubmitted: submerged ? 0 : farTrunks.count + distantRocks.count,
+      grass: submerged ? 0 : blades.count,
       loadedGrass: turf.total,
       flowers: blooms.count,
       cattails: reeds.count,
       ferns: ferns.count,
       gravel: scree.count,
-      pixelRatio: ratio,
+      pixelRatio: drawScale,
       detailRange,
       region,
       chunks: terrain.tiles.size,
@@ -1123,7 +1161,7 @@ renderer.setAnimationLoop((t) => {
         fps,
         p95ms: timings[Math.ceil(frames * 0.95) - 1],
         biome: region,
-        ratio,
+        ratio: drawScale,
         detailRange,
       });
       timings.length = 0;

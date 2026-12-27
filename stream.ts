@@ -7,7 +7,13 @@ import {
   type World,
   type NodeData,
 } from "./world.ts";
-export function stream(scene: T.Scene, world: World, map: T.Texture) {
+export function stream(
+  scene: T.Scene,
+  world: World,
+  map: T.Texture,
+  ripples: T.Texture = map,
+  bed?: { shade: T.Texture; origin: T.Vector2 },
+) {
   const material = new T.MeshLambertMaterial({ vertexColors: true, map });
   const tiles = new Map<
     string,
@@ -59,6 +65,9 @@ export function stream(scene: T.Scene, world: World, map: T.Texture) {
   material.onBeforeCompile = (shader) => {
     shader.uniforms.canopyMap = { value: canopy.map };
     shader.uniforms.canopyOrigin = { value: canopy.origin };
+    shader.uniforms.bedShade = { value: bed?.shade ?? map };
+    shader.uniforms.bedOrigin = { value: bed?.origin ?? new T.Vector2() };
+    shader.uniforms.ripples = { value: ripples };
     shader.uniforms.contact = contact;
     shader.uniforms.submerged = submerged;
     shader.uniforms.seconds = seconds;
@@ -71,7 +80,7 @@ export function stream(scene: T.Scene, world: World, map: T.Texture) {
     landPoint=(modelMatrix*vec4(position,1.)).xyz;`,
       );
     shader.fragmentShader =
-      "uniform sampler2D canopyMap; uniform vec2 canopyOrigin; varying vec4 weights; varying vec3 landPoint; uniform vec3 contact; uniform float submerged,seconds;\n" +
+      "uniform sampler2D canopyMap,bedShade,ripples; uniform vec2 canopyOrigin,bedOrigin; varying vec4 weights; varying vec3 landPoint; uniform vec3 contact; uniform float submerged,seconds;\n" +
       shader.fragmentShader
         .replace("#include <lights_fragment_begin>", canopyLights)
         .replace(
@@ -93,14 +102,17 @@ export function stream(scene: T.Scene, world: World, map: T.Texture) {
             weights.w*smoothstep(.6,.81,broad.r+.28*(fine.r-.5)));
         vec3 dp=landPoint-contact;
         float shadow=1.-smoothstep(0.,.48,dot(dp.xz,dp.xz)+.41*dp.y*dp.y);
-        if(submerged>.5){
-          vec2 uv=landPoint.xz*1.67;
-          float driftWave=.24*seconds;
-          vec2 a=uv+.61*sin(uv.yx*1.47+driftWave*2.7)+.4*sin(uv*.82-driftWave*3.);
-          float net=abs(sin(a.x+driftWave)+sin(a.y-driftWave)+.28*sin(a.x+a.y));
-          float glimmer=(1.-smoothstep(.0,.19,net))*(.5+.5*max(0.,sin(a.x*.6+driftWave)));
-          diffuseColor.rgb+=vec3(.31,.44,.28)*glimmer*(.78+.22*fine.x);
-          diffuseColor.rgb*=vec3(.78,1.08,1.16);
+        if(landPoint.y<.03 && dot(dp.xz,dp.xz)<900.){
+          vec2 uv=landPoint.xz*.169;
+          vec3 a=texture2D(ripples,uv+vec2(.01,-.018)*seconds).rgb;
+          vec3 b=texture2D(ripples,mat2(.91,.42,-.42,.91)*uv*1.3+(a.rg-.5)*.069+vec2(-.024,.016)*seconds).rgb;
+          float lit=smoothstep(.04,.69,-landPoint.y)*(1.-smoothstep(8.,26.,length(dp.xz)));
+          float glimmer=(a.b*b.b*1.47+.58*b.b+.36*a.b)*lit;
+          float occlusion=texture2D(bedShade,clamp((landPoint.xz-bedOrigin)/64.,.0,1.)).r;
+          vec3 sand=mix(vec3(1.05,.94,.71),vec3(.36,.6,.54),smoothstep(.42,.74,broad.r+.31*(fine.g-.5)));
+          diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.77,.7,.53)*sand,lit*.83);
+          diffuseColor.rgb+=vec3(.54,.77,.71)*glimmer*(.61+fine.x);
+          diffuseColor.rgb*=mix(vec3(1.),vec3(.51,1.04,1.19),lit)* (1.-.84*occlusion);
         }
         float wet=1.-smoothstep(.0,.48,landPoint.y+.35*(fine.b-.55));
         diffuseColor.rgb*=max(.15,relief)*grainTint*mix(vec3(1.),vec3(.39,.42,.5),shadow)*(1.-wet*.33);

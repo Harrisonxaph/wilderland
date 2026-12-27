@@ -138,6 +138,15 @@ try {
   assert(restoredDive.submerged);
   assert(Math.abs(restoredDive.depth - underwater.depth) < 1e-6);
   assert((await page.locator("#atlas span").textContent()).includes(" m"));
+  await touch("touchStart", [{ x: 232, y: 544, id: 5 }]);
+  await touch("touchMove", [{ x: 232, y: 270, id: 5 }]);
+  await touch("touchEnd", []);
+  await page.waitForFunction(() => window.wilderland.pitch < -0.95, null, {
+    timeout: 60000,
+  });
+  const lookingUp = await state();
+  assert(lookingUp.cameraY > lookingUp.bedAtEye && lookingUp.cameraY < 0);
+  assert(!lookingUp.terrestrial);
   const riseButton = await page.locator("#rise").boundingBox();
   await touch("touchStart", [
     { x: riseButton.x + 30, y: riseButton.y + 30, id: 4 },
@@ -148,9 +157,13 @@ try {
     { timeout: 90000 },
   );
   await touch("touchEnd", []);
-  assert((await state()).cameraY > 0);
+  const surfaced = await state();
+  assert(
+    surfaced.cameraY > 0 && surfaced.pitch >= -0.1 && surfaced.terrestrial,
+  );
+  assert(surfaced.reflection.renders > 0 && surfaced.rings > 0);
   console.log(
-    "Touch dive, underwater motion, depth reload and touch rise passed",
+    "Touch dive, underwater motion, depth reload, upward drag and touch rise passed",
   );
   assert.deepEqual(errors, []);
   await page.close();
@@ -160,16 +173,12 @@ try {
     viewport: { width: 480, height: 320 },
   });
   offline.on("pageerror", (e) => errors.push(String(e)));
-  let intercepted = false;
+  const intercepted = new Set();
   await offline.route("**/*.png", (route) => {
-    if (
-      !new URL(route.request().url()).pathname
-        .split("/")
-        .pop()
-        .startsWith("ground")
-    )
-      return route.continue();
-    intercepted = true;
+    const file = new URL(route.request().url()).pathname.split("/").pop();
+    const name = ["ground", "ripples"].find((k) => file.startsWith(k));
+    if (!name) return route.continue();
+    intercepted.add(name);
     return route.abort();
   });
   await offline.goto("http://127.0.0.1:3000/?inspect");
@@ -177,11 +186,12 @@ try {
     timeout: 90000,
   });
   const fallback = await offline.evaluate(() => window.wilderland);
-  assert(intercepted);
+  assert.equal(intercepted.size, 2);
+  assert.equal(fallback.packedRipples, false);
   assert.equal(fallback.packedGround, false);
   assert(fallback.triangles > 20000 && fallback.grass > 0);
   assert.deepEqual(errors, []);
-  console.log("Blocked ground image, fallback scene rendered");
+  console.log("Blocked ground and ripple images, fallback scene rendered");
 } finally {
   await browser.close();
 }

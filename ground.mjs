@@ -5,7 +5,7 @@ import { writeFile } from "node:fs/promises";
 import { pathToFileURL } from "node:url";
 const N = 256,
   mask = N - 1;
-function random(i, j, band) {
+export function random(i, j, band) {
   let n =
     Math.imul(i, 3101779) ^ Math.imul(j, 16566787) ^ Math.imul(band, 7689763);
   n = Math.imul(n ^ (n >>> 16), 0x45d9f3b);
@@ -13,7 +13,7 @@ function random(i, j, band) {
   return ((n ^ (n >>> 16)) >>> 0) / 4294967296;
 }
 const smooth = (x) => x * x * (3 - 2 * x);
-function noise(u, v, count) {
+export function noise(u, v, count) {
   const x = u * count,
     y = v * count,
     i = Math.floor(x),
@@ -110,16 +110,12 @@ function chunk(tag, bytes) {
   const block = Buffer.concat([Buffer.from(tag), bytes]);
   return Buffer.concat([uint(bytes.length), block, uint(crc32(block))]);
 }
-if (
-  process.argv[1] &&
-  import.meta.url === pathToFileURL(process.argv[1]).href
-) {
-  const data = pixels(),
-    scan = Buffer.alloc((1 + 3 * N) * N);
+export async function writeRgb(url, data, N) {
+  const scan = Buffer.alloc((1 + 3 * N) * N);
   for (let y = 0; y < N; y++)
     scan.set(data.subarray(y * N * 3, (y + 1) * N * 3), y * (1 + N * 3) + 1);
   await writeFile(
-    new URL("./ground.png", import.meta.url),
+    url,
     Buffer.concat([
       Buffer.from([137, 80, 78, 71, 13, 10, 26, 10]),
       chunk(
@@ -130,4 +126,11 @@ if (
       chunk("IEND", Buffer.alloc(0)),
     ]),
   );
+}
+
+if (
+  process.argv[1] &&
+  import.meta.url === pathToFileURL(process.argv[1]).href
+) {
+  await writeRgb(new URL("./ground.png", import.meta.url), pixels(), N);
 }

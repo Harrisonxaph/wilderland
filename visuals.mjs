@@ -2,6 +2,8 @@ import { chromium } from "playwright-core";
 import assert from "node:assert/strict";
 import { mkdir, writeFile } from "node:fs/promises";
 const shots = [
+  ["Coastlands", 21, -23, 10, "SurfaceLight", 0, 1.76],
+  ["Coastlands", 21, -11, 11, "Swim"],
   ["Coastlands", 21, -23, 10, "Underwater", 0, 2.38],
   ["Meadows", 0, 0, 11, "Traveller", Math.PI],
   ["Meadows", 0, 0, 7.05],
@@ -55,6 +57,23 @@ try {
     await page.waitForFunction(() => window.wilderland?.frames >= 3, null, {
       timeout: 90000,
     });
+    if (name === "SurfaceLight") {
+      await page.mouse.move(691, 373);
+      await page.mouse.down();
+      await page.mouse.move(691, 121);
+      await page.mouse.up();
+      await page.waitForFunction(() => window.wilderland.pitch < -0.95, null, {
+        timeout: 90000,
+      });
+    }
+    if (name === "Swim") {
+      await page.keyboard.down("w");
+      await page.waitForFunction(
+        () => window.wilderland.z < -11.9 && window.wilderland.rings >= 2,
+        null,
+        { timeout: 90000 },
+      );
+    }
     if (name === "LakeTurn") {
       const before = await page.evaluate(
         () => window.wilderland.reflection.renders,
@@ -106,6 +125,15 @@ try {
     assert.equal(state.region, region);
     assert.equal(state.bones, 13);
     assert.equal(state.packedGround, true);
+    assert.equal(state.packedRipples, true);
+    assert(state.seabedVisible <= state.seabedLoaded);
+    assert.equal(state.terrestrial, !state.submerged);
+    if (name === "Swim") {
+      assert(state.swimming && !state.submerged && state.visibleWater);
+      assert(state.seabedVisible > 0 && state.rings >= 2 && state.rings <= 5);
+    }
+    if (name === "SurfaceLight") assert(state.cameraY < -state.depth);
+    if (depth) assert(!state.outerSubmitted && !state.grass);
     if (region === "Marshlands") assert(state.cattails > 0);
     if (region === "Meadows") assert(state.flowers > 0);
     assert(state.grass <= state.loadedGrass);
@@ -116,7 +144,7 @@ try {
     if (region === "Mountains") assert(state.gravel > 0);
     if (depth) {
       assert(state.submerged && state.swimming && state.depth === depth);
-      assert(state.cameraY < 0 && state.cameraY > state.bed);
+      assert(state.cameraY < 0 && state.cameraY > state.bedAtEye);
       assert(
         !state.visibleWater && state.reflection.renders === 0 && state.kelp > 0,
       );
@@ -130,7 +158,10 @@ try {
       assert(state.reflection.renders > 0 && state.reflection.triangles > 0);
     if (region === "Meadows") assert(state.oak > 0);
     if (region === "Marshlands") assert(state.willow > 0);
-    assert(state.triangles > 20000 && state.triangles < 500000);
+    assert(
+      state.triangles > (name === "SurfaceLight" ? 2000 : 20000) &&
+        state.triangles < 500000,
+    );
     const bytes = await page.screenshot({
       path: "review/" + name + ".jpg",
       quality: 94,
@@ -170,6 +201,10 @@ try {
       hour,
       yaw: state.yaw,
       depth: state.depth,
+      pitch: state.pitch,
+      seabedVisible: state.seabedVisible,
+      seabedLoaded: state.seabedLoaded,
+      rings: state.rings,
       ...stats,
       triangles: state.triangles,
       draws: state.draws,

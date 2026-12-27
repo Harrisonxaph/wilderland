@@ -331,7 +331,7 @@ const orbit = new T.PerspectiveCamera(58, 1, 0.08, 550);
 let visibleTips = 0;
 for (const aspect of [390 / 844, 844 / 390]) {
   orbit.aspect = aspect;
-  orbit.updateProjectionMatrix();
+  project(orbit);
   for (let i = 0; i < 24; i++) {
     const yaw = (i * Math.PI) / 12;
     orbit.position.set(5 * Math.sin(yaw), 2, 5 * Math.cos(yaw));
@@ -550,7 +550,7 @@ assert.equal(submersion(descent, 0, 0.065, 21, -23, 0, bath), descent);
 const diveEye = new T.PerspectiveCamera();
 let checks = 0;
 for (let i = 0; i < 32; i++)
-  for (const pitch of [-0.5, 0.1, 0.4, 0.75]) {
+  for (const pitch of [-1.05, -0.5, 0.1, 0.4, 0.75]) {
     followDiver(
       diveEye,
       new T.Vector3(21, 0, -23),
@@ -652,7 +652,7 @@ import { distantInstances, mirroredView } from "./distant.ts";
   };
   for (const aspect of [390 / 844, 960 / 540]) {
     eye.aspect = aspect;
-    eye.updateProjectionMatrix();
+    project(eye);
     for (let j = 0; j < 24; j++) {
       const a = (j * Math.PI) / 12;
       eye.position.set(4 * Math.sin(a), 1 + (j % 6), 4 * Math.cos(a));
@@ -774,5 +774,185 @@ import { distantInstances, mirroredView } from "./distant.ts";
     "32,400 shade texels unchanged crossing x=48 with",
     dark,
     "nonzero",
+  );
+}
+
+import { rippleFields, ripplePixels, resolution } from "./ripples.mjs";
+import { wakeTrail } from "./shore.ts";
+import { shoals } from "./seabed.ts";
+
+{
+  const n = resolution;
+  const pixels = ripplePixels();
+  const png = await readFile(new URL("./ripples.png", import.meta.url));
+  const raw = inflateSync(png.subarray(41, 41 + png.readUInt32BE(33)));
+  for (let j = 0; j < n; j++) {
+    const k = j / n;
+    for (const [a, b] of [
+      [rippleFields(k, 0), rippleFields(k, 1)],
+      [rippleFields(0, k), rippleFields(1, k)],
+    ])
+      assert(a.every((v, i) => Math.abs(v - b[i]) < 1e-10));
+    const width = 3 * n + 1;
+    assert.equal(raw[j * width], 0);
+    assert.deepEqual(
+      raw.subarray(j * width + 1, (j + 1) * width),
+      Buffer.from(pixels.subarray(j * n * 3, (j + 1) * n * 3)),
+    );
+  }
+  console.log("Both periodic axes and", n * n, "baked ripple texels verified");
+}
+{
+  const wake = wakeTrail();
+  wake.update(4, 5, false, 1, 0.05);
+  assert(wake.rings.every((r) => !r.w));
+  wake.update(4, 5, true, 1, 0.05);
+  for (let i = 1; i <= 8; i++) wake.update(4 + 0.1 * i, 5, true, 1, 0.05);
+  const old = wake.rings[0];
+  assert.equal(old.x, 4);
+  assert(old.z > 0.39 && old.z < 0.41 && old.w > 0);
+  assert.equal(wake.rings.filter((r) => r.w > 0).length, 2);
+  for (let i = 1; i <= 80; i++) wake.update(5, 5 - 0.1 * i, true, 1, 0.05);
+  assert.equal(wake.rings.length, 5);
+  assert(wake.rings.every((r) => r.x === 5 && r.y < 1));
+  for (let i = 1; i <= 35; i++) wake.update(5, -3, false, 0, 0.05);
+  assert(wake.rings.every((r) => !r.w));
+  console.log("Wake placement, turn, fixed capacity and decay passed");
+}
+{
+  const bed = shoals(new T.Scene(), w, { value: 0 });
+  const eye = new T.Vector3(21, 0, -11);
+  // The default all-positive, parallel planes would cull negative coordinates.
+  const all = new T.Frustum();
+  for (const plane of all.planes) plane.constant = 10000;
+  function sample() {
+    const out = new Map(),
+      transform = new T.Matrix4(),
+      tint = new T.Color();
+    for (const mesh of [bed.weeds, bed.stones]) {
+      for (let i = 0; i < mesh.count; i++) {
+        mesh.getMatrixAt(i, transform);
+        mesh.getColorAt(i, tint);
+        const e = transform.elements;
+        const floor = w.floorAt(e[12], e[14]);
+        assert(Math.abs(floor - 0.035 - e[13]) < 0.0001);
+        assert(e[13] + e[5] < 0);
+        out.set([e[12], e[14]].join(), [
+          mesh === bed.weeds,
+          ...e,
+          tint.getHex(),
+        ]);
+      }
+    }
+    assert.equal(out.size, bed.loaded);
+    return out;
+  }
+  bed.update(eye, true, false, all);
+  const shallow = sample(),
+    version = bed.shade.version;
+  assert(shallow.size > 0);
+  bed.update(eye, true, false, all);
+  assert.equal(bed.shade.version, version);
+  bed.update(eye, true, true, all);
+  const deep = sample();
+  assert(deep.size > shallow.size);
+  for (const [k, v] of shallow) assert.deepEqual(deep.get(k), v);
+  const saved = bed.shade.image.data.slice();
+  assert(saved.some((v) => v > 100));
+  bed.update(eye.set(-63, 0, 9), true, true, all);
+  bed.update(eye.set(21, 0, -11), true, true, all);
+  assert.deepEqual(sample(), deep);
+  assert.deepEqual(bed.shade.image.data, saved);
+  bed.update(eye, false, false, all);
+  assert(!bed.weeds.visible && !bed.stones.visible);
+  console.log(
+    "Matched",
+    shallow.size,
+    "shallow objects across descent and",
+    deep.size,
+    "after returning to the site",
+  );
+}
+
+import { project, viewport } from "./viewport.ts";
+
+// Verify the CSS rotation and GL projection cancel exactly in screen space.
+// Adaptive drops must keep drawing into the same allocation after rotation.
+{
+  const canvas = { style: {}, width: 0, height: 0 };
+  let allocations = 0,
+    area,
+    scissor;
+  const renderer = {
+    domElement: canvas,
+    setViewport(...args) {
+      area = args;
+    },
+    setScissor(...args) {
+      scissor = args;
+    },
+    setScissorTest(enabled) {
+      assert(enabled);
+    },
+    setDrawingBufferSize(x, y, scale) {
+      allocations++;
+      assert.equal(scale, 1);
+      assert(x * y <= 1500000);
+      canvas.width = x;
+      canvas.height = y;
+    },
+  };
+  const actual = new T.PerspectiveCamera(58, 1, 0.08, 550);
+  const size = viewport(renderer, actual);
+  let samples = 0;
+  for (const [w, h, ratio] of [
+    [844, 390, 1.5],
+    [390, 844, 1.5],
+    [390, 844, 1.1],
+    [844, 390, 0.9],
+    [390, 844, 0.7],
+    [390, 844, 0.7],
+    [2048, 1536, 2],
+    [1536, 2048, 2],
+  ]) {
+    const scale = size(w, h, ratio);
+    const [x, y, width, height] = area;
+    assert.deepEqual(scissor, area);
+    assert.equal(x, 0);
+    assert.equal(y + height, canvas.height);
+    assert.equal(width, Math.floor(Math.max(w, h) * scale));
+    assert.equal(height, Math.floor(Math.min(w, h) * scale));
+    assert(width <= canvas.width && height <= canvas.height);
+    const portrait = canvas.style.transform.includes("rotate(90deg)");
+    assert.equal(portrait, w < h);
+    for (const far of [39, 550]) {
+      actual.far = far;
+      project(actual);
+      const reference = new T.PerspectiveCamera(58, w / h, 0.08, far);
+      for (const a of [-0.85, -0.41, 0.2, 0.91])
+        for (const b of [-0.91, -0.52, 0.1, 0.76]) {
+          const screen = new T.Vector3(a, b, 0.8);
+          const world = screen.clone().unproject(reference);
+          const projected = world.clone().project(actual);
+          assert(projected.clone().unproject(actual).distanceTo(world) < 1e-8);
+          const u =
+            ((projected.x + 1) * 0.5 * width * parseFloat(canvas.style.width)) /
+            canvas.width;
+          const v =
+            ((1 - projected.y) *
+              0.5 *
+              height *
+              parseFloat(canvas.style.height)) /
+            canvas.height;
+          assert(Math.abs((portrait ? w - v : u) - ((a + 1) * w) / 2) < 1e-6);
+          assert(Math.abs((portrait ? u : v) - ((1 - b) * h) / 2) < 1e-6);
+          samples++;
+        }
+    }
+    assert.equal(allocations, w > 1500 ? 2 : 1);
+  }
+  console.log(
+    samples,
+    "camera-to-screen samples, orientation changes, resolution drops and pixel cap passed",
   );
 }

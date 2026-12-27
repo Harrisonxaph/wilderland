@@ -1,4 +1,5 @@
 import * as T from "three";
+import { shoals } from "./seabed.ts";
 import type { World } from "./world.ts";
 
 export function submersion(
@@ -34,14 +35,14 @@ export function followDiver(
   world: World,
 ) {
   const aim = -depth + 0.31,
-    tilt = T.MathUtils.clamp(pitch + 0.18, -0.55, 0.8);
+    tilt = T.MathUtils.clamp(pitch + 0.18, -0.87, 0.8);
   const reach = (camera.aspect < 1 ? 4.7 : 3.85) * Math.cos(tilt);
   const ax = Math.sin(yaw) * reach,
     az = Math.cos(yaw) * reach;
   // Raise the eye or shorten the boom where it would emerge through a bank.
   let height = T.MathUtils.clamp(
     aim + reach * Math.tan(tilt),
-    -depth - 0.62,
+    -depth - 2.26,
     -0.19,
   );
   let length = 1;
@@ -60,16 +61,26 @@ export function followDiver(
     aim + (height - aim) * length,
     p.z + az * length,
   );
-  camera.lookAt(p.x, aim, p.z);
+  // Let an upward drag reveal the surface even when the seabed limits
+  // how far the camera can descend behind the swimmer.
+  const lift =
+    T.MathUtils.smoothstep(-pitch, 0.18, 1.05) *
+    Math.min(0.62, reach * length * 0.18);
+  camera.lookAt(p.x, aim + lift, p.z);
 }
 
-export function lagoon(scene: T.Scene, world: World, foam: T.Texture) {
+export function lagoon(
+  scene: T.Scene,
+  world: World,
+  ripples: T.Texture,
+  direction: { value: T.Vector3 },
+) {
   const time = { value: 0 },
     light = { value: 1 };
   const ceiling = new T.Mesh(
     new T.PlaneGeometry(90, 90).rotateX(Math.PI / 2),
     new T.ShaderMaterial({
-      uniforms: { time, light, foam: { value: foam } },
+      uniforms: { time, light, ripples: { value: ripples }, sunDir: direction },
       vertexShader: `
     varying vec3 v;
     void main(){
@@ -78,20 +89,25 @@ export function lagoon(scene: T.Scene, world: World, foam: T.Texture) {
     }`,
       fragmentShader: `
     varying vec3 v;
-    uniform sampler2D foam;
+    uniform sampler2D ripples; uniform vec3 sunDir;
     uniform float time,light;
     void main(){
-      vec2 uv=v.xz*vec2(.049,.115);
-      float a=texture2D(foam,uv+time*vec2(.014,.019)).r;
-      float b=texture2D(foam,uv*2.35-time*vec2(.021,.017)).r;
+      vec3 a=texture2D(ripples,v.xz*vec2(.115,.083)+time*vec2(.012,-.038)).rgb;
+      vec3 b=texture2D(ripples,mat2(.8,.6,-.6,.8)*v.xz*.267+time*vec2(-.025,.049)).rgb;
       vec3 ray=normalize(v-cameraPosition);
-      float glow=max(0.,dot(ray,normalize(vec3(.35,.68,-.58))));
-      float window=smoothstep(.22,.96,ray.y+.38*(a+b-1.));
-      vec3 colour=mix(vec3(.009,.17,.22),vec3(.55,.93,.91),window);
-      colour+=vec3(.66,.91,.81)*pow(glow,12.)*(.46+a);
-      colour*=.76+.74*a+.95*smoothstep(.48,.72,b);
+      vec2 slope=.23*(a.rg-.5)+.13*(b.rg-.5);
+      vec3 n=normalize(vec3(slope.x,1.,slope.y));
+      float angle=dot(n,ray);
+      // The sky is brightest inside Snell's window. Outside the cone the
+      // surface reflects light from the lakebed.
+      float window=smoothstep(.606,.72,angle);
+      vec3 lightDir=normalize(vec3(sunDir.x*.75,.67+.33*sunDir.y,sunDir.z*.75));
+      float glow=max(0.,dot(ray,lightDir)+.16*dot(slope,sunDir.xz));
+      vec3 colour=mix(vec3(.012,.153,.164)*(.6+.75*a.g+.65*b.g),vec3(.39,.85,.98)*(.75+.46*b.g),window);
+      colour+=vec3(.68,.89,.92)*pow(glow,18.)*(.46+a.g)*window;
+      colour+=vec3(.08,.26,.25)*a.b*max(0.,angle);
       float range=smoothstep(3.,21.,distance(v,cameraPosition));
-      gl_FragColor=vec4(mix(colour,vec3(.009,.145,.186),range)*(.11+light*.89),1.);
+      gl_FragColor=vec4(mix(colour,vec3(.009,.145,.186),range)*(.074+light*.926),1.);
       #include <colorspace_fragment>
     }`,
     }),
@@ -132,99 +148,12 @@ export function lagoon(scene: T.Scene, world: World, foam: T.Texture) {
   );
   motes.frustumCulled = false;
   group.add(motes);
-  const pos: number[] = [],
-    col: number[] = [];
-  for (let n = 0; n < 6; n++) {
-    const a = 2.4 * n;
-    function put(t: number, s: number) {
-      const offset = t * t * 0.32 + 0.115 * Math.sin(t * 7 + n) * t;
-      const w = 0.048 * (1 - t * t) * s;
-      pos.push(
-        Math.sin(a) * offset + w * Math.cos(a),
-        t * (0.68 + 0.21 * Math.cos(n * 4)),
-        Math.cos(a) * offset - w * Math.sin(a),
-      );
-      col.push(0.18 + t * 0.53, 0.32 + t * 0.94, 0.14 + t * 0.49);
-    }
-    for (let i = 0; i < 4; i++) {
-      const lo = i / 4,
-        hi = lo + 0.25;
-      put(lo, -1);
-      put(lo, 1);
-      put(hi, 1);
-      put(lo, -1);
-      put(hi, 1);
-      put(hi, -1);
-    }
-  }
-  const kelp = new T.BufferGeometry();
-  kelp.setAttribute("position", new T.Float32BufferAttribute(pos, 3));
-  kelp.setAttribute("color", new T.Float32BufferAttribute(col, 3));
-  kelp.computeVertexNormals();
-  const leaves = new T.MeshLambertMaterial({
-    vertexColors: true,
-    side: T.DoubleSide,
-  });
-  leaves.onBeforeCompile = (shader) => {
-    shader.uniforms.seconds = time;
-    shader.vertexShader =
-      "uniform float seconds;\n" +
-      shader.vertexShader.replace(
-        "#include <begin_vertex>",
-        `#include <begin_vertex>
-      transformed.x+=.2*position.y*position.y*sin(seconds*1.23+instanceMatrix[3].x+position.y*4.);
-    `,
-      );
-  };
-  const weeds = new T.InstancedMesh(kelp, leaves, 625),
-    stones = new T.InstancedMesh(
-      new T.DodecahedronGeometry(),
-      new T.MeshLambertMaterial({ flatShading: true }),
-      625,
-    );
-  group.add(weeds, stones);
-  const matrix = new T.Matrix4(),
-    scale = new T.Vector3(),
-    tint = new T.Color();
-  let cell = "";
+  const bed = shoals(scene, world, time);
   function update(p: T.Vector3, under: boolean, seconds: number, day: number) {
     group.visible = under;
-    if (!under) return;
     ceiling.position.set(p.x, 0, p.z);
     time.value = seconds;
     light.value = day;
-    const cx = Math.round(p.x / 4),
-      cz = Math.round(p.z / 4);
-    if (cell === cx + "," + cz) return;
-    cell = cx + "," + cz;
-    weeds.count = stones.count = 0;
-    for (let i = 2 * cx - 12; i <= 2 * cx + 12; i++)
-      for (let j = 2 * cz - 12; j <= 2 * cz + 12; j++) {
-        const x = 2 * (i + world.hash(i, j)),
-          z = 2 * (j + world.hash(j + 23, i)),
-          y = world.floorAt(x, z);
-        if (y > -0.76) continue;
-        const k = world.hash(i - 16, j + 3),
-          rock = k < 0.25;
-        if (!rock && world.noise(x / 6, z / 6) < 0.42) continue;
-        const batch = rock ? stones : weeds;
-        const r = rock ? 0.11 + 1.77 * k : 0.52 + k * 0.68;
-        scale.set(r, rock ? r * 0.73 : Math.min(-y * 0.82, r * 1.17), r * 0.79);
-        matrix
-          .makeRotationY(71 * k)
-          .scale(scale)
-          .setPosition(x, y - 0.05, z);
-        batch.setMatrixAt(batch.count, matrix);
-        batch.setColorAt(
-          batch.count++,
-          tint.set(rock ? 0x788780 : k > 0.64 ? 0x80b152 : 0x469553),
-        );
-      }
-    for (const batch of [weeds, stones]) {
-      batch.instanceMatrix.needsUpdate = true;
-      if (batch.instanceColor) batch.instanceColor.needsUpdate = true;
-      batch.computeBoundingSphere();
-    }
   }
-  return { update, weeds, stones };
+  return { update, bed };
 }
