@@ -23,7 +23,9 @@ def exercise(browser):
     def snapshot():
         page.wait_for_function("window.wilderland?.frames >= 3")
         state = page.evaluate("window.wilderland")
-        assert state["traces"] == ["gate"] and state["submerged"]
+        assert state["traces"] == ["gate", "crown"] and state["submerged"]
+        # The crown is in render range, but the diver has only visited the gate.
+        assert "gate" in state["notes"] and "crown" not in state["notes"]
         assert state["bedAtEye"] < state["cameraY"] < 0
         assert abs(state["depth"] - 8.15) < .02
         return state

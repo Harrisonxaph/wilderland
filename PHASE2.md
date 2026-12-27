@@ -15,6 +15,7 @@ There are 41 possible subjects. Repeated examples share a page. Previous explora
 - I compared the result with [the preceding release](https://github.com/Harrisonxaph/wilderland/commit/a692f9839776484d004acfa8f05ffa2039ed3a9a). The 22,395 tree and deposit records in 512 sampled chunks and 512 previous site records within 1,200 m of spawn matched across those seeds. Small plants can clear at new bases. Camps retain priority over the new sites.
 - The updated environment survey accepted 834 animal starts, 275 casts and 17,542 possible fire placements with zero sampled conflicts. The older survey below covers the preceding set of sites.
 - Run `python discovery_smoke.py` against the production build on port 3000 in Linux WebKit. It carries the pages between ten known locations on seed 732, uses touch to open entries and recall map locations, checks that pins are unchanged, reloads on land and underwater, and exercises category filtering and portrait rotation.
+- Linux WebKit passed the ten discovery views, including the field notes and returning to a first observation. After correcting the filter contrast I reran five of these views and checked landscape and portrait. The cave entrances, all five biomes, old stairs, crafting, combat, backup restore and underwater passage passed separately. The underwater check distinguishes render distance from discovery distance. The crown renders from the gateway, while only the gate is entered in the journal there.
 - Locations use proximity and immersion checks. Branches or a camera facing away from the subject can hide a find when it is recorded. Wildlife moves after a sighting. The map shows the surface above a cave and cannot give directions through it. The field notes depend on the same per-seed local save and backups as inventory and travel. No new physical iPhone or iPad timings were taken.
 
 <details>
@@ -63,7 +64,7 @@ A fresh character or an existing Phase 1 traveller receives a flint knife, hatch
 
 [Inventory](review/Satchel.jpg) · [Smithing at the forge](review/Smithing.jpg) · [Portrait view](review/Trail.jpg)
 
-At 932 × 430 in the Cloud WebKit run, the fishing capture reported 61 draw calls and 114,028 triangles, the camp 60 draw calls and 114,850 triangles and the wolf encounter 78 draw calls and 155,855 triangles. At 390 × 844 the portrait view reported 59 draw calls and 91,028 triangles. These individual samples reflect adaptive settings. They do not measure total GPU work, frame pacing or thermal stability.
+At 932 × 430 in the Cloud WebKit run, the fishing capture reported 73 draw calls and 129,254 triangles, the camp 60 draw calls and 114,850 triangles and the wolf encounter 79 draw calls and 156,863 triangles. At 390 × 844 the portrait view reported 45 draw calls and 70,806 triangles. These individual samples reflect adaptive settings. They do not measure total GPU work, frame pacing or thermal stability.
 
 ## Collision benchmark
 
