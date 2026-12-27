@@ -1,3 +1,4 @@
+import { canopyShade, canopyLights } from "./shade.ts";
 import * as T from "three";
 import {
   biomes,
@@ -53,8 +54,11 @@ export function stream(scene: T.Scene, world: World, map: T.Texture) {
   }
   const submerged = { value: 0 },
     seconds = { value: 0 };
+  const canopy = canopyShade();
   const contact = { value: new T.Vector3() };
   material.onBeforeCompile = (shader) => {
+    shader.uniforms.canopyMap = { value: canopy.map };
+    shader.uniforms.canopyOrigin = { value: canopy.origin };
     shader.uniforms.contact = contact;
     shader.uniforms.submerged = submerged;
     shader.uniforms.seconds = seconds;
@@ -67,15 +71,9 @@ export function stream(scene: T.Scene, world: World, map: T.Texture) {
     landPoint=(modelMatrix*vec4(position,1.)).xyz;`,
       );
     shader.fragmentShader =
-      "varying vec4 weights; varying vec3 landPoint; uniform vec3 contact; uniform float submerged,seconds;\n" +
+      "uniform sampler2D canopyMap; uniform vec2 canopyOrigin; varying vec4 weights; varying vec3 landPoint; uniform vec3 contact; uniform float submerged,seconds;\n" +
       shader.fragmentShader
-        .replace(
-          "#include <lights_fragment_begin>",
-          T.ShaderChunk.lights_fragment_begin.replace(
-            "directionalLightShadow.shadowIntensity,",
-            "directionalLightShadow.shadowIntensity*(1.-smoothstep(24.,33.,distance(landPoint,contact))),",
-          ),
-        )
+        .replace("#include <lights_fragment_begin>", canopyLights)
         .replace(
           "#include <map_fragment>",
           `
@@ -225,5 +223,5 @@ export function stream(scene: T.Scene, world: World, map: T.Texture) {
       }
     return Array.from(tiles.values()).flatMap((t) => t.nodes);
   }
-  return { load, tiles, contact, submerged, seconds };
+  return { load, tiles, contact, submerged, seconds, canopy };
 }

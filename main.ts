@@ -1,3 +1,5 @@
+import { distantInstances, mirroredView } from "./distant.ts";
+import { pine, broadleaf, foliageAtlas, bole } from "./forest.ts";
 import { lagoon, submersion, followDiver } from "./diving.ts";
 import { coverBatch } from "./cover.ts";
 import { distantTerrain } from "./horizon.ts";
@@ -12,13 +14,10 @@ import { stream } from "./stream.ts";
 import * as T from "three";
 import {
   paint,
-  pine,
   tuft,
   breeze,
   deposit,
-  broadleaf,
   bracken,
-  leafLitter,
   wildflower,
   flowerMaterial,
   wind,
@@ -133,18 +132,26 @@ scene.add(water);
 const depths = lagoon(scene, world, clouds);
 const grass: number[][] = [],
   flowers: number[][] = [];
-const capacity = 4900;
+// Each 4.8 m grid cell has at most one node. Even the full 122 m
+// radius fits in 52 cells per axis including both partial edge cells.
+const capacity = 52 * 52,
+  nearCapacity = 17 * 17;
 const trunks = batch(
-  new T.CylinderGeometry(0.08, 0.22, 6, 6).translate(0, 3, 0),
-  new T.MeshLambertMaterial({ color: 0x68422b, map: paint("bark") }),
+  bole(),
+  new T.MeshLambertMaterial({
+    vertexColors: true,
+    color: 0x755039,
+    map: paint("bark"),
+  }),
   [],
   true,
-  capacity,
+  nearCapacity,
 );
 const leaf = new T.MeshLambertMaterial({
   vertexColors: true,
   side: T.DoubleSide,
-  map: leafLitter(),
+  map: foliageAtlas(),
+  alphaTest: 0.37,
 });
 leaf.onBeforeCompile = (shader) => {
   shader.uniforms.gust = wind;
@@ -158,7 +165,10 @@ leaf.onBeforeCompile = (shader) => {
     transformed.x+=.0024*position.y*position.y*bend;`,
     );
 };
-const crowns = batch(pine(), leaf, [], true, capacity);
+const outerLeaves = leaf.clone();
+outerLeaves.alphaTest = 0;
+outerLeaves.onBeforeCompile = leaf.onBeforeCompile;
+const crowns = batch(pine(), leaf, [], true, nearCapacity);
 const stones = batch(
   deposit(),
   new T.MeshStandardMaterial({
@@ -168,19 +178,21 @@ const stones = batch(
   }),
   [],
   true,
-  capacity,
+  nearCapacity,
 );
-const distantPines = batch(pine(true), leaf, [], false, capacity);
-const oak = batch(broadleaf(false, false), leaf, [], true, capacity),
-  willow = batch(broadleaf(true, false), leaf, [], true, capacity),
-  farOak = batch(broadleaf(false, true), leaf, [], false, capacity);
+const distantPines = batch(pine(true), outerLeaves, [], false, capacity);
+const oak = batch(broadleaf(false, false), leaf, [], true, nearCapacity),
+  willow = batch(broadleaf(true, false), leaf, [], true, nearCapacity),
+  farWillow = batch(broadleaf(true, true), outerLeaves, [], false, capacity),
+  farOak = batch(broadleaf(false, true), outerLeaves, [], false, capacity);
 // Render cheap tree silhouettes through the shadow falloff even at low detail.
-const middleOak = batch(farOak.geometry, leaf, [], true, 512),
-  middleFir = batch(distantPines.geometry, leaf, [], true, 512),
+const middleOak = batch(farOak.geometry, outerLeaves, [], true, 512),
+  middleWillow = batch(farWillow.geometry, outerLeaves, [], true, 512),
+  middleFir = batch(distantPines.geometry, outerLeaves, [], true, 512),
   middleTrunk = batch(farTrunksGeo(), trunks.material, [], true, 512);
 function canopy(o: NodeData, near: boolean, middle = false) {
   if (o.region === "Marshlands")
-    return near ? willow : middle ? middleOak : farOak;
+    return near ? willow : middle ? middleWillow : farWillow;
   if (
     o.region === "Meadows" ||
     (o.region === "Woodland" &&
@@ -198,11 +210,19 @@ const distantRocks = batch(
   capacity,
 );
 function farTrunksGeo() {
-  return new T.CylinderGeometry(0.085, 0.24, 5.2, 4, 1, true).translate(
+  const g = new T.CylinderGeometry(0.085, 0.24, 5.2, 4, 1, true).translate(
     0,
     2.52,
     0,
   );
+  g.setAttribute(
+    "color",
+    new T.Float32BufferAttribute(
+      new Float32Array(g.attributes.position.count * 3).fill(1),
+      3,
+    ),
+  );
+  return g;
 }
 const farTrunks = batch(
   middleTrunk.geometry,
@@ -211,6 +231,12 @@ const farTrunks = batch(
   false,
   capacity,
 );
+const outer = distantInstances(
+  [distantPines, farOak, farWillow],
+  farTrunks,
+  distantRocks,
+);
+const reflectedView = mirroredView();
 function canopyScale(o: NodeData) {
   if (!o.tree) return 0.8;
   return {
@@ -245,31 +271,21 @@ function regroup() {
   const groups = [
     oak,
     willow,
-    farOak,
+    middleWillow,
     middleOak,
     middleFir,
     middleTrunk,
-    farTrunks,
     trunks,
     crowns,
     stones,
-    distantPines,
-    distantRocks,
   ];
+  outer.reset();
   trunkIndex.clear();
   for (const g of groups) g.count = 0;
   const color = new T.Color();
-  const backX = sin(yaw),
-    backZ = cos(yaw);
   for (const o of obstacles) {
     const distance = hypot(o.x - p.x, o.z - p.z);
     if (log.data.changes[o.id] || distance > 122) continue;
-    // Retain a margin for turns, camera offset and nearby shadow casters.
-    if (
-      distance > 42 &&
-      (o.x - p.x) * backX + (o.z - p.z) * backZ > 14 + distance * 0.22
-    )
-      continue;
     const near = distance < detailRange;
     const middle = distance < 44;
     const mesh = o.tree
@@ -277,10 +293,8 @@ function regroup() {
       : near
         ? stones
         : distantRocks;
-    o.slot = mesh.count++;
     o.hidden = false;
     place(o);
-    mesh.setMatrixAt(o.slot, matrix);
     const x = Math.floor(o.x),
       z = Math.floor(o.z);
     color.set(o.color).multiplyScalar(0.8 + world.hash(x, z) * 0.42);
@@ -290,9 +304,15 @@ function regroup() {
       color.g *= 0.94 + warmth * 0.27;
       color.b *= 1.14 - warmth * 0.58;
     }
+    if (!mesh.castShadow) {
+      outer.add(mesh, matrix, color);
+      continue;
+    }
+    o.slot = mesh.count++;
+    mesh.setMatrixAt(o.slot, matrix);
     mesh.setColorAt(o.slot, color);
     if (o.tree) {
-      const wood = near ? trunks : middle ? middleTrunk : farTrunks;
+      const wood = near ? trunks : middleTrunk;
       if (near) trunkIndex.set(o, wood.count);
       wood.setMatrixAt(wood.count++, matrix);
     }
@@ -301,7 +321,11 @@ function regroup() {
     g.instanceMatrix.clearUpdateRanges();
     g.instanceMatrix.addUpdateRange(0, g.count * 16);
     g.instanceMatrix.needsUpdate = true;
-    if (g.instanceColor) g.instanceColor.needsUpdate = true;
+    if (g.instanceColor && g.count) {
+      g.instanceColor.clearUpdateRanges();
+      g.instanceColor.addUpdateRange(0, g.count * 3);
+      g.instanceColor.needsUpdate = true;
+    }
     g.computeBoundingSphere();
   }
 }
@@ -723,8 +747,7 @@ renderer.setAnimationLoop((t) => {
     shore.rebuild(terrain.tiles.values());
     cell = "";
   }
-  const id =
-    Math.floor(p.x / 4) + "," + Math.floor(p.z / 4) + "," + Math.round(yaw * 4);
+  const id = Math.floor(p.x / 4) + "," + Math.floor(p.z / 4);
   if (id !== cell) {
     cell = id;
     regroup();
@@ -916,9 +939,11 @@ renderer.setAnimationLoop((t) => {
     });
   log.discover(p.x, p.z);
   Object.assign(log.data, { x: p.x, z: p.z, hour, yaw, depth });
+  let restored = false;
   if (t - saved > 3000) {
     saved = t;
     if (recover(log.data.changes)) {
+      restored = true;
       meadowX = Infinity;
       cell = "";
     }
@@ -942,6 +967,7 @@ renderer.setAnimationLoop((t) => {
   sun.position
     .set(0.22 * cos(a), max(0.15, sin(a)), -0.91 * cos(a))
     .normalize();
+  terrain.canopy.update(obstacles, log.data.changes, p, sun.position, restored);
   sky.material.uniforms.dir.value.copy(sun.position).multiplyScalar(day);
   sun.position.multiplyScalar(50).add(p);
   sun.intensity = day * 2.7;
@@ -1001,6 +1027,7 @@ renderer.setAnimationLoop((t) => {
       camera.matrixWorldInverse,
     ),
   );
+  outer.select(groundView, visibleWater ? reflectedView(camera) : undefined);
   for (const group of groundBatches) group.select(groundView);
   const reflectNow = mirror.due(camera, frameNo, compact, visibleWater);
   water.visible = visibleWater;
@@ -1027,7 +1054,7 @@ renderer.setAnimationLoop((t) => {
         [trunks, farTrunks.geometry],
         [crowns, distantPines.geometry],
         [oak, farOak.geometry],
-        [willow, farOak.geometry],
+        [willow, farWillow.geometry],
       ],
     );
   renderer.shadowMap.needsUpdate = frameNo++ % 2 === 0;
@@ -1058,6 +1085,9 @@ renderer.setAnimationLoop((t) => {
       oak: oak.count,
       willow: willow.count,
       conifers: crowns.count,
+      shadeVersion: terrain.canopy.map.version,
+      outerLoaded: outer.total,
+      outerSubmitted: farTrunks.count + distantRocks.count,
       grass: blades.count,
       loadedGrass: turf.total,
       flowers: blooms.count,

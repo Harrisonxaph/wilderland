@@ -572,3 +572,207 @@ console.log(
   checks,
   "camera samples",
 );
+
+import { pine, broadleaf, bole } from "./forest.ts";
+import { canopyShade, canopyLights } from "./shade.ts";
+import { distantInstances, mirroredView } from "./distant.ts";
+
+// Keep opaque proxies inside the dense tile and near foliage in the atlas.
+{
+  const geo = [pine(true), broadleaf(false, true), broadleaf(true, true)];
+  for (const g of [
+    ...geo,
+    pine(),
+    broadleaf(false, false),
+    broadleaf(true, false),
+    bole(),
+  ]) {
+    for (const attr of Object.values(g.attributes))
+      assert(attr.array.every(Number.isFinite));
+    assert(g.attributes.uv.array.every((v) => v >= -1e-7 && v <= 1 + 1e-7));
+    if (geo.includes(g)) {
+      assert(g.attributes.uv.array.every((v) => v < 0.5));
+      assert(g.attributes.position.count <= 300);
+    }
+  }
+  assert(
+    !geo[1].attributes.position.array.every(
+      (v, i) => v === geo[2].attributes.position.array[i],
+    ),
+  );
+  const group = geo.map((g) => new T.InstancedMesh(g, undefined, 48));
+  const trunk = new T.InstancedMesh(bole(), undefined, 48);
+  const rock = new T.InstancedMesh(new T.IcosahedronGeometry(), undefined, 48);
+  const batch = distantInstances(group, trunk, rock);
+  const place = new T.Matrix4(),
+    rgb = new T.Color(),
+    samples = [];
+  const point = new T.Vector3(),
+    vp = new T.Matrix4(),
+    mainView = new T.Frustum();
+  const eye = new T.PerspectiveCamera(58, 1, 0.08, 550),
+    reflected = mirroredView();
+  for (let i = 0; i < 48; i++) {
+    const angle = (Math.PI * i) / 24;
+    const obj = i % 4 === 3 ? rock : group[i % 4];
+    place
+      .makeRotationY(i)
+      .scale(new T.Vector3(0.7 + i / 64, 1 + i / 48, 0.89))
+      .setPosition(
+        67 * Math.cos(angle),
+        0.1 + 3 * (i % 4),
+        67 * Math.sin(angle),
+      );
+    batch.add(obj, place, rgb.setRGB(i / 64, 0.5, 0.75));
+    const positions = [];
+    for (const geometry of obj === rock
+      ? [obj.geometry]
+      : [obj.geometry, trunk.geometry]) {
+      const p = geometry.attributes.position;
+      for (let k = 0; k < p.count; k += 4) {
+        for (const wind of [-1, 1]) {
+          point.fromBufferAttribute(p, k);
+          if (geometry !== trunk.geometry && obj !== rock)
+            point.x += wind * 0.0024 * point.y ** 2;
+          positions.push(point.clone().applyMatrix4(place));
+        }
+      }
+    }
+    samples.push({ positions, obj });
+  }
+  let visible = 0,
+    mirrorOnly = 0,
+    skipped = 0;
+  const waterVP = new T.Matrix4();
+  const capture = {
+    ...fakeRenderer,
+    render(scene, cam) {
+      waterVP.multiplyMatrices(cam.projectionMatrix, cam.matrixWorldInverse);
+    },
+  };
+  for (const aspect of [390 / 844, 960 / 540]) {
+    eye.aspect = aspect;
+    eye.updateProjectionMatrix();
+    for (let j = 0; j < 24; j++) {
+      const a = (j * Math.PI) / 12;
+      eye.position.set(4 * Math.sin(a), 1 + (j % 6), 4 * Math.cos(a));
+      eye.lookAt(0, 1.3, 0);
+      lake.render(capture, scene, eye, [], false, sky, []);
+      mainView.setFromProjectionMatrix(
+        vp.multiplyMatrices(eye.projectionMatrix, eye.matrixWorldInverse),
+      );
+      const mirror = reflected(eye);
+      batch.select(mainView, mirror);
+      const version = trunk.instanceMatrix.version;
+      batch.select(mainView, mirror);
+      assert.equal(version, trunk.instanceMatrix.version);
+      assert.equal(
+        trunk.count,
+        group.reduce((n, g) => n + g.count, 0),
+      );
+      const shown = new Set();
+      for (const g of [...group, rock]) {
+        for (let n = 0; n < g.count; n++) {
+          const id = g.instanceColor.getX(n) * 64;
+          assert.equal(samples[id].obj, g);
+          g.getMatrixAt(n, place);
+          assert(
+            Math.abs(place.elements[12] - 67 * Math.cos((id * Math.PI) / 24)) <
+              1e-5,
+          );
+          shown.add(id);
+        }
+      }
+      skipped += 48 - shown.size;
+      for (const [id, { positions, obj }] of samples.entries()) {
+        const seen = positions.some((v) => mainView.containsPoint(v));
+        const reflectedOnly =
+          !seen &&
+          obj !== rock &&
+          positions.some((v) => {
+            point.copy(v).applyMatrix4(waterVP);
+            return (
+              Math.max(
+                Math.abs(point.x),
+                Math.abs(point.y),
+                Math.abs(point.z),
+              ) <= 1
+            );
+          });
+        if (seen || reflectedOnly) {
+          assert(shown.has(id), "lost distant object " + id);
+          visible++;
+          if (reflectedOnly) mirrorOnly++;
+        }
+      }
+    }
+  }
+  assert(mirrorOnly > 0 && skipped > 0);
+  batch.reset();
+  batch.select(mainView);
+  assert(!trunk.count && !rock.count);
+  console.log({ visible, mirrorOnly, skipped });
+}
+
+{
+  assert(canopyLights.includes("texture2D(canopyMap"));
+  const shade = canopyShade(),
+    eye = new T.Vector3(),
+    sun = new T.Vector3(1, 0.5, 0).normalize();
+  const trees = [
+    { id: "fir", tree: true, x: 48, z: 3, s: 1.75 },
+    { id: "rock", tree: false, x: -20, z: 0, s: 1 },
+  ];
+  shade.update(trees, {}, eye, sun);
+  const pixels = shade.map.image.data;
+  function at(x, z) {
+    return pixels[(z - shade.origin.y) * 256 + x - shade.origin.x];
+  }
+  assert(at(36, 3) > 210 && at(60, 3) === 0);
+  const version = shade.map.version;
+  shade.update(trees, {}, eye, sun);
+  assert.equal(version, shade.map.version);
+  const old = pixels.slice();
+  eye.set(17, 0, -13);
+  shade.update(trees, {}, eye, sun);
+  for (let z = -100; z < 100; z++)
+    for (let x = -100; x < 100; x++)
+      assert.equal(at(x, z), old[(z + 128) * 256 + x + 128]);
+  sun.x *= -1;
+  shade.update(trees, {}, eye, sun);
+  assert(at(36, 3) === 0 && at(60, 3) > 210);
+  shade.update(trees, { fir: Infinity }, eye, sun, true);
+  assert(pixels.every((v) => !v));
+  console.log(
+    "40,000 shade texels stable after recentering, sun reversal and tree removal passed",
+  );
+}
+
+// Cross an actual streaming boundary. The inner 180 metres are covered on
+// both sides even with crowns that cast long sunrise shadows.
+{
+  const shade = canopyShade(),
+    tiles = stream(new T.Scene(), w, new T.Texture());
+  const eye = new T.Vector3(47.8, 0, -12),
+    light = new T.Vector3(0.22, 0.15, -0.91).normalize();
+  const first = tiles.load(eye.x, eye.z);
+  shade.update(first, {}, eye, light);
+  const before = shade.map.image.data.slice();
+  eye.x = 48.2;
+  const second = tiles.load(eye.x, eye.z);
+  assert.notEqual(first, second);
+  shade.update(second, {}, eye, light);
+  let dark = 0;
+  for (let j = 38; j < 218; j++)
+    for (let i = 38; i < 218; i++) {
+      const index = j * 256 + i;
+      assert.equal(shade.map.image.data[index], before[index]);
+      if (before[index] > 0) dark++;
+    }
+  assert(dark > 500);
+  console.log(
+    "32,400 shade texels unchanged crossing x=48 with",
+    dark,
+    "nonzero",
+  );
+}

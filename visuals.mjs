@@ -101,6 +101,8 @@ try {
       }
     }
     const state = await page.evaluate(() => window.wilderland);
+    assert(state.shadeVersion > 0);
+    assert(state.outerSubmitted < state.outerLoaded);
     assert.equal(state.region, region);
     assert.equal(state.bones, 13);
     assert.equal(state.packedGround, true);
@@ -173,6 +175,8 @@ try {
       draws: state.draws,
       grass: state.grass,
       loadedGrass: state.loadedGrass,
+      outerSubmitted: state.outerSubmitted,
+      outerLoaded: state.outerLoaded,
       waterTriangles: state.waterTriangles,
       wetTriangles: state.wetTriangles,
       reflection: state.reflection,

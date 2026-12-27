@@ -1,5 +1,7 @@
 import * as T from "three";
 
+export const mirrorZoom = 0.86;
+
 // Aim for a steady cadence while allowing a faster response during turns.
 // Frame zero, orientation changes and water re-entry need a valid texture now.
 export function reflectionSchedule() {
@@ -78,7 +80,7 @@ export function reflection() {
     );
     mirror.copy(camera);
     // Leave room around the image for reprojection and wave distortion.
-    mirror.zoom *= 0.86;
+    mirror.zoom *= mirrorZoom;
     mirror.updateProjectionMatrix();
     mirror.position.y *= -1;
     camera.getWorldDirection(dir);
