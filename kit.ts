@@ -1,4 +1,16 @@
 import {
+  ammunition,
+  effects,
+  fitting,
+  fittings,
+  quiver,
+  remaining,
+  serviceLife,
+  type Ammo,
+  type Improved,
+  type Effect,
+} from "./equipment.ts";
+import {
   distance,
   items,
   info,
@@ -7,13 +19,24 @@ import {
   use,
   near,
   requirement,
+  repair,
+  repairCost,
+  fit,
+  stationPiece,
   type Item,
   type Station,
   type Position,
   type Survival,
   type Craft,
 } from "./provisions.ts";
-import { actionName, fishing, type Work, type Target } from "./activities.ts";
+import {
+  lineLabel,
+  type Conditions,
+  actionName,
+  fishing,
+  type Work,
+  type Target,
+} from "./activities.ts";
 import { ranged, type Beast, maximum } from "./encounters.ts";
 const paths: Record<string, string> = {
   bag: "M8 7V5q0-5 8 0v2 M6 6h12l3 5v9l-3 2H6l-3-2v-9z M4 10l8 3 8-3 M11 12h2v4h-2z M7 17v2h10v-2",
@@ -62,6 +85,7 @@ export function interfaceKit(
     land: () => boolean;
     pause: () => void;
     save: () => void;
+    stationChanged: () => void;
     station: (kind: Station, packed: boolean, index?: number) => boolean;
     preview: (kind?: Station, index?: number) => number;
     respawn: () => void;
@@ -109,6 +133,7 @@ export function interfaceKit(
     "Smithing",
     "Alchemy",
     "Fletching",
+    "Fishing",
   ];
   function notice(msg: string) {
     text(get("feedback"), msg);
@@ -138,35 +163,66 @@ export function interfaceKit(
         return order(a) - order(b);
       });
       html = `<div class="kitBar"><select aria-label="Filter inventory" id="category">${["All", "Gear", "Provisions", "Materials", "Stations"].map((f) => `<option ${f === filter ? "selected" : ""}>${f}</option>`).join("")}</select><span class="packVitals" aria-label="Health ${Math.ceil(l.hp)}, stamina ${Math.ceil(l.energy)}, food ${Math.ceil(l.food)}">${icon("heart")}${Math.ceil(l.hp)}${icon("bolt")}${Math.ceil(l.energy)}${icon("bread")}${Math.ceil(l.food)}</span></div>`;
+      if (l.effects)
+        html +=
+          '<div class="boons">' +
+          Object.entries(l.effects)
+            .map(([k, n]) => effects[k as Effect] + " " + Math.ceil(n) + "s")
+            .join(" · ") +
+          "</div>";
       const bar = html;
       for (const id of inventory) {
         const def = info(id),
-          equipped = def.slot && l.gear[def.slot] === id;
+          ammo = ammunition.includes(id as Ammo),
+          addon = fitting(id),
+          equipped = ammo
+            ? quiver(l) === id
+            : def.slot && l.gear[def.slot] === id;
         const category = def.station
           ? "Stations"
           : def.use
             ? "Provisions"
-            : def.slot
+            : def.slot || ammo || id === "bait" || addon
               ? "Gear"
               : "Materials";
         if (filter !== "All" && category !== filter) continue;
         html += row(
           id,
           l.bag[id]!,
-          def.hint,
-          equipped
-            ? "Ready"
-            : def.slot
-              ? "Equip"
-              : def.station
-                ? "Place"
-                : def.use
-                  ? def.icon === "flask"
-                    ? "Drink"
-                    : "Eat"
-                  : "",
+          def.hint +
+            (serviceLife[id]
+              ? "<br>" +
+                remaining(l, id) +
+                "/" +
+                serviceLife[id] +
+                " uses · Repair in Smithing"
+              : "") +
+            (addon ? "<br>Nearest unmodified station within 4 m" : ""),
+          addon
+            ? "Fit"
+            : id === "bait"
+              ? l.baited
+                ? "Unbait"
+                : "Bait"
+              : !remaining(l, id)
+                ? "Worn"
+                : ammo
+                  ? equipped
+                    ? "Loaded"
+                    : "Load"
+                  : equipped
+                    ? "Ready"
+                    : def.slot
+                      ? "Equip"
+                      : def.station
+                        ? "Place"
+                        : def.use
+                          ? def.icon === "flask"
+                            ? "Drink"
+                            : "Eat"
+                          : "",
           id,
-          !!equipped || (!!def.station && !land),
+          !!equipped || !remaining(l, id) || (!!def.station && !land),
         );
       }
       if (filter === "All" || filter === "Stations")
@@ -185,11 +241,38 @@ export function interfaceKit(
     } else if (tab === 1) {
       const work = (["fire", "bench", "still", "forge"] as Station[])
         .filter((k) => land && near(l, p, k))
-        .map((id) => items[id].name);
+        .map(
+          (id) => items[id].name + (stationPiece(l, p, id, true) ? " ✦" : ""),
+        );
       html = `<div class="kitBar"><select aria-label="Craft type" id="discipline">${jobs.map((j) => `<option ${j === discipline ? "selected" : ""}>${j}</option>`).join("")}</select><span>${work.join(" · ") || "By hand"}</span></div>`;
+      if (discipline === "Smithing" && l.wear) {
+        html +=
+          '<div class="boons">Forge repairs · restores full condition</div>';
+        for (const id of Object.keys(l.wear) as Item[]) {
+          const input = repairCost(id);
+          html += row(
+            id,
+            1,
+            remaining(l, id) +
+              "/" +
+              serviceLife[id] +
+              " uses · " +
+              items[input].name +
+              " " +
+              (l.bag[input] ?? 0) +
+              "/1",
+            "Repair",
+            "repair-" + id,
+            !l.bag[input] || !land || !near(l, p, "forge"),
+          );
+        }
+      }
       recipes.forEach((r, i) => {
         if (r.craft !== discipline) return;
         const reason = requirement(l, r, p, land);
+        const upgrade =
+          r.improved && r.at ? items[fittings[r.at as Improved]].name : "";
+        const installed = upgrade && stationPiece(l, p, r.at!, true);
         const needs = Object.entries(r.inputs)
           .map(([key, n]) => {
             const id = key as Item,
@@ -200,7 +283,7 @@ export function interfaceKit(
         html += row(
           r.out,
           r.amount,
-          `${info(r.out).hint}<br>${r.at ? items[r.at].name + " · " : ""}${needs}`,
+          `${info(r.out).hint}<br>${r.at ? '<em class="' + (land && near(l, p, r.at) ? "have" : "lack") + '">' + items[r.at].name + "</em> · " : ""}${needs}${upgrade ? '<br><em class="' + (installed ? "have" : "lack") + '">' + (installed ? upgrade + " fitted" : "Fit " + upgrade) + "</em>" : ""}`,
           reason === "Owned" || reason === "Placed" || reason === "Packed"
             ? reason
             : "Make",
@@ -209,7 +292,7 @@ export function interfaceKit(
         );
       });
     } else
-      html = `<article><h3>Settlement</h3>Choose Build or press G on dry land. Tap the terrain to aim. Place a foundation, rotate the walls onto its edges and roof two opposite sides. Close all four sides to keep out the cold. Use the chevrons to switch between nearby doors, beds, chests and garden plots. Permanent stations use the same materials as portable ones.<br><h3>First camp</h3>Walk up to a tree or a deposit. Tap the named action or press F and stay close. Use the chevrons or Tab to change targets. Tools switch automatically. One tree and one deposit give enough for a campfire.<h3>Work with your hands</h3>Choose Craft, then Fieldcraft. Choose Place in Inventory. Use the arrows to preview clear spots and confirm with Place here. Work within 4 m. Pack it up nearby. Placed stations appear on the map. A bench opens up the forge and herbal still.<h3>Find materials</h3>Meadow rocks hold quartz. Find copper in woodland, iron in mountains and bogs, and salt on the coast. Trees and cattails yield fibre. Pick berries for food and flowers for remedies.<h3>Fish from shore</h3>Face deep water. Choose Cast and wait for the float to dip. Tap Reel when a fish bites. Give a depleted spot time to recover.<h3>Hunt and defend</h3>Tap or hold the weapon, or press R. Face the target with your bow. Arrows fly toward the highlighted animal. Approach for a knife strike. Back away at the dodge warning. A campfire repels wolves. Animals yield meat and hides.<h3>Stay warm</h3>Cold builds on peaks and in bad weather. A coat or nearby campfire helps. Eat to recover and keep your stamina up. If you fall, you keep your gear. Open your pack with B or the bag icon.</article>`;
+      html = `<article><h3>From flint to metal</h3>Start with ordinary iron or bog iron. Mix bog tin with woodland copper bars for bronze. Iron tools work fast and give bulk supplies. Bronze costs less stamina and preserves crystals and special wood. Both can work magnetite, amethyst, woodland oak and dwarf spruce. Repair worn equipment in Smithing near any forge.<h3>Improve your workshop</h3>Build permanent stations in Build. Craft fittings in Fieldcraft at a bench. In Inventory choose Fit near the permanent station. Bellows allow spring steel, a jig enables recurves and bodkins, and a condenser strengthens potions. Salvage returns fittings.<h3>Prepare for the bank</h3>In Craft → Fishing make a copper reel or berry bait. Choose Bait in Inventory. One is spent per cast. The spinner catches regional fish without bait. A star means a quicker bite and a bonus regional fish. Fish meadow and mountain banks by day, forests and coasts in rain and marshes at night.<h3>Gather with care</h3>Water iris sap poisons for 40 seconds. Take an antidote, wear bronze scales or cultivate the iris safely. Plots in a plant’s native landscape give a bonus. Timed benefits appear in Inventory and pause in menus. Eating or drinking the same benefit refreshes the timer. Hearth warmth reduces cold, Steady breath restores stamina faster and Well fed halves hunger. Sure hands shortens gathering time. Barkskin softens bites and Frost ward protects in snowstorms.<h3>Archery</h3>Use Load in Inventory to change arrows. A ring marks shell arrows and a diamond marks steel. Empty stacks switch automatically. The recurve draws quickly at short range. Heavy bodkins reduce range but hit hard.<h3>Settlement</h3>Choose Build or press G on dry land. Tap the terrain to aim. Place a foundation, rotate the walls onto its edges and roof two opposite sides. Close all four sides to keep out the cold. Use the chevrons to switch between nearby doors, beds, chests and garden plots. Permanent stations use the same materials as portable ones.<br><h3>First camp</h3>Walk up to a tree or a deposit. Tap the named action or press F and stay close. Use the chevrons or Tab to change targets. Tools switch automatically. One tree and one deposit give enough for a campfire.<h3>Work with your hands</h3>Choose Craft, then Fieldcraft. Choose Place in Inventory. Use the arrows to preview clear spots and confirm with Place here. Work within 4 m. Pack it up nearby. Placed stations appear on the map. A bench opens up the forge and herbal still.<h3>Find materials</h3>Meadow rocks hold quartz. Find copper in woodland, iron in mountains and bogs, and salt on the coast. Trees and cattails yield fibre. Pick berries for food and flowers for remedies.<h3>Fish from shore</h3>Face deep water. Choose Cast and wait for the float to dip. Tap Reel when a fish bites. Give a depleted spot time to recover.<h3>Hunt and defend</h3>Tap or hold the weapon, or press R. Face the target with your bow. Arrows fly toward the highlighted animal. Approach for a knife strike. Back away at the dodge warning. A campfire repels wolves. Animals yield meat and hides.<h3>Stay warm</h3>Cold builds on peaks and in bad weather. A coat or nearby campfire helps. Eat to recover and keep your stamina up. If you fall, you keep your gear. Open your pack with B or the bag icon.</article>`;
     pane.innerHTML = html;
     pane.scrollTop = scroll;
     const category = get("category") as HTMLSelectElement | null;
@@ -315,7 +398,11 @@ export function interfaceKit(
     const key = (e.target as HTMLElement).closest("button")?.dataset.id;
     if (!key) return;
     let msg = "";
-    if (tab === 1) {
+    if (key.startsWith("repair-")) {
+      const id = key.slice(7) as Item;
+      if (!repair(l, id, p, actions.land())) return;
+      msg = items[id].name + " repaired";
+    } else if (tab === 1) {
       const r = recipes[Number(key)];
       if (!craft(l, r, p, actions.land())) return;
       const def = info(r.out);
@@ -330,7 +417,15 @@ export function interfaceKit(
       const pack = key.startsWith("pack-"),
         id = key.replace("pack-", "") as Item,
         def = info(id);
-      if (def.station) {
+      if (fitting(id)) {
+        if (fit(l, id, p, actions.land())) {
+          actions.stationChanged();
+          msg = def.name + " fitted";
+        } else
+          msg =
+            "Stand by an unmodified permanent " +
+            items[fitting(id)!].name.toLowerCase();
+      } else if (def.station) {
         if (!pack) {
           choose(def.station, 0);
           return;
@@ -340,7 +435,16 @@ export function interfaceKit(
           : "Find open, flatter ground";
       } else
         msg = use(l, id)
-          ? def.name + (def.slot ? " equipped" : " used")
+          ? id === "bait"
+            ? l.baited
+              ? "Bait ready · one per cast"
+              : "Bait removed"
+            : def.name +
+              (def.slot
+                ? " equipped"
+                : ammunition.includes(id as Ammo)
+                  ? " loaded"
+                  : " used")
           : "Already replenished";
     }
     text(note, msg);
@@ -371,6 +475,7 @@ export function interfaceKit(
     safe: boolean,
     homeLabel: string,
     protectedHome: boolean,
+    weather: Conditions,
   ) {
     if (!l.hp && !fallen.open) {
       actions.pause();
@@ -394,25 +499,34 @@ export function interfaceKit(
     }
     text(
       get("climate"),
-      protectedHome
-        ? "Sheltered"
-        : warm
-          ? "Fireside"
-          : l.chill > 16
-            ? "Cold · " + Math.ceil(l.chill) + "%"
-            : l.food < 20
-              ? "Hungry"
-              : "",
+      l.effects?.poison
+        ? "Poison · " + Math.ceil(l.effects.poison) + "s"
+        : protectedHome
+          ? "Sheltered"
+          : warm
+            ? "Fireside"
+            : l.chill > 16
+              ? "Cold · " + Math.ceil(l.chill) + "%"
+              : l.food < 20
+                ? "Hungry"
+                : "",
     );
     get("injury").style.opacity = String(Math.max(0, hurt - 0.31));
     const weapon = l.gear.weapon!,
       bow = ranged(weapon),
-      key = weapon + (bow ? (l.bag.arrow ?? 0) : "");
+      ammo = bow ? quiver(l) : undefined,
+      amount = ammo ? l.bag[ammo] : 0,
+      key = weapon + (bow ? ammo + String(amount) : "");
     strike.hidden = safe;
     if (lastHand !== key) {
       strike.innerHTML =
         icon(info(weapon).icon) +
-        (bow ? "<small>" + (l.bag.arrow ?? 0) + "</small>" : "");
+        (bow
+          ? "<small>" +
+            (ammo === "bodkin" ? "◆ " : ammo === "shellArrow" ? "◌ " : "") +
+            amount +
+            "</small>"
+          : "");
       lastHand = key;
     }
     prey.hidden = !victim;
@@ -447,7 +561,13 @@ export function interfaceKit(
           ? fishing(site)
             ? "Wait for a bite…"
             : site.label
-          : actionName(site) + " · " + (fishing(site) ? "Fish" : site.label);
+          : actionName(site) +
+            " · " +
+            (fishing(site)
+              ? lineLabel(site, l, weather)
+              : site.label === "Water iris"
+                ? "Water iris ⚠"
+                : site.label);
       if (label !== lastTarget) {
         text(prompt, label);
         lastTarget = label;

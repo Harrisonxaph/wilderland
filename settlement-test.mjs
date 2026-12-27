@@ -167,6 +167,7 @@ assert(demolish(l, chest));
 assert.equal(chest.store.log, 7);
 const plot = add("plot", 2, 1);
 for (const id of Object.keys(crops)) {
+  if (!l.bag[id]) give(l, { [id]: 1 });
   const start = Date.now(),
     before = l.bag[id];
   assert(tend(l, plot, id, start));

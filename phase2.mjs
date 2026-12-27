@@ -160,6 +160,15 @@ for (const r of recipes) {
   assert(!craft(life, r, origin, false));
   assert.deepEqual(life, snapshot);
   if (r.at) life.stations[r.at] = origin;
+  if (r.improved) {
+    assert(!craft(life, r, origin, true));
+    life.home = {
+      serial: 1,
+      pieces: [
+        { ...origin, kind: r.at, dir: 0, id: 1, fitted: true, mat: "timber" },
+      ],
+    };
+  }
   assert(craft(life, r, origin, true), r.out);
   assert.equal(life.bag[r.out], r.amount);
   for (const key of Object.keys(r.inputs)) assert(!life.bag[key]);
@@ -409,12 +418,19 @@ console.log(
     }
     give(fresh, { hide: life.bag.hide, meat: life.bag.meat });
   }
-  const tally = recipes.reduce((n, r) => n + (r.inputs.ingot || 0), 0);
+  // Preserve the original portable-station route. The broader expedition
+  // test in professions.mjs covers the fitted and specialty recipes.
+  const classic = recipes.slice(
+    0,
+    recipes.findIndex((r) => r.out === "copperBar"),
+  );
+  assert.equal(classic.length, 22);
+  const tally = classic.reduce((n, r) => n + (r.inputs.ingot || 0), 0);
   const ingot = recipes.find((r) => r.out === "ingot");
   const order = [
-    ...recipes.filter((r) => info(r.out).station),
+    ...classic.filter((r) => info(r.out).station),
     ...Array(tally).fill(ingot),
-    ...recipes.filter((r) => !info(r.out).station && r !== ingot),
+    ...classic.filter((r) => !info(r.out).station && r !== ingot),
   ];
   for (const r of order) {
     assert(craft(fresh, r, origin, true), r.out);
@@ -423,7 +439,7 @@ console.log(
   }
   assert.deepEqual(reload(fresh), fresh);
   console.log(
-    "Seed 732 supports every recipe, starting tools through forged gear across",
+    "Seed 732 supports the 22 original routes, starting tools through forged gear across",
     region.size,
     "biomes",
   );

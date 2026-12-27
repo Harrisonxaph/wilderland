@@ -1,3 +1,4 @@
+import { bowStats, quiver } from "./equipment.ts";
 import { builder } from "./builder.ts";
 import type { Piece } from "./settlement.ts";
 import type { Cue } from "./ambience.ts";
@@ -6,6 +7,7 @@ import {
   advance,
   begin,
   catchSpot,
+  requirementFor,
   deploy,
   sites,
   fishing,
@@ -78,6 +80,7 @@ export function campaign(
     land: () => !!env?.land,
     pause,
     build: () => home.open(),
+    stationChanged: () => home.refresh(),
     save,
     preview: (id, index = 0) => {
       if (!id || !env?.land) {
@@ -214,7 +217,12 @@ export function campaign(
       ui.notice("Path blocked · Move closer");
       return;
     }
-    job = begin(t, life, p, Math.random());
+    const need = requirementFor(t, life);
+    if (need) {
+      ui.notice(need);
+      return;
+    }
+    job = begin(t, life, p, Math.random(), env);
     if (job && fishing(t)) play("cast");
     if (!job) ui.notice("Catch your breath");
   }
@@ -307,7 +315,12 @@ export function campaign(
       arm.arm.rotation.z = bow ? 0.38 : 0.24;
       const phase = Math.min(
         1,
-        foes.cooldown / (bow ? 0.76 : weapon === "sword" ? 0.59 : 0.39),
+        foes.cooldown /
+          (bow
+            ? bowStats(weapon, quiver(life)).delay
+            : weapon === "sword"
+              ? 0.59
+              : 0.39),
       );
       arm.arm.rotation.x = bow
         ? swing
@@ -364,6 +377,7 @@ export function campaign(
       e.swimming || e.cave,
       e.land && props[propIndex] ? home.describe(props[propIndex]) : "",
       home.protected,
+      e,
     );
   }
   return {

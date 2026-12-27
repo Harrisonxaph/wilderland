@@ -1,3 +1,4 @@
+import { grant, wear } from "./equipment.ts";
 import { occupies } from "./settlement.ts";
 import {
   distance,
@@ -10,10 +11,17 @@ import {
   type Survival,
   type Item,
 } from "./provisions.ts";
-import { disturb, type Changes, type World, type NodeData } from "./world.ts";
+import {
+  disturb,
+  type Changes,
+  type World,
+  type Zone,
+  type NodeData,
+} from "./world.ts";
 import type { ResourceSite } from "./resources.ts";
 export type Target =
-  ResourceSite | ({ tag: "water"; label: string; id: string } & Position);
+  | ResourceSite
+  | ({ tag: "water"; region: Zone; label: string; id: string } & Position);
 export const fishing = (s: Target) => s.tag === "water";
 export function actionName(s: Target) {
   switch (s.tag) {
@@ -46,7 +54,12 @@ export function catchSpot(
       const x = p.x - Math.sin(yaw + a) * d,
         z = p.z - Math.cos(yaw + a) * d;
       const y = w.surfaceAt(x, z);
-      if (p.y - y > 2.6 || w.floorAt(x, z) > y - 0.8) continue;
+      // Elevated channels run shallower than the ocean and the lowland pools.
+      if (
+        p.y - y > 2.6 ||
+        w.floorAt(x, z) > y - (y > 0 && w.rivers.section(x, z) ? 0.38 : 0.8)
+      )
+        continue;
       const id = "shoal:" + Math.floor(x / 7) + "," + Math.floor(z / 7);
       if (changes[id]) continue;
       // The line from the raised hand must clear the bank, rocks and camp.
@@ -61,40 +74,141 @@ export function catchSpot(
           break;
         }
       }
-      if (clear) return { tag: "water", x, y, z, id, label: "Fishing spot" };
+      if (clear)
+        return {
+          tag: "water",
+          region: w.zone(p.x, p.z, p.y),
+          x,
+          y,
+          z,
+          id,
+          label: "Fishing spot",
+        };
     }
 }
-export function yieldFor(t: Target, l: Survival): Stacks {
+export const shoals = {
+  Meadows: { id: "dace", best: "day" },
+  Woodland: { id: "trout", best: "rain" },
+  Mountains: { id: "char", best: "day" },
+  Marshlands: { id: "eel", best: "night" },
+  Coastlands: { id: "bass", best: "rain" },
+} as const;
+export type Conditions = { night: boolean; rain: number };
+const fair = { night: false, rain: 0 };
+function fishingPlan(
+  t: Extract<Target, { tag: "water" }>,
+  l: Survival,
+  weather: Conditions,
+) {
+  const { id, best } = shoals[t.region];
+  const spinner = l.gear.rod === "spinner",
+    reel = l.gear.rod === "reel";
+  const bait = !spinner && !!l.baited && !!l.bag.bait;
+  const match =
+    best === "rain"
+      ? weather.rain > 0.25
+      : best === "night"
+        ? weather.night
+        : !weather.night;
+  const loot: Stacks =
+    bait || spinner
+      ? { [id]: match ? 2 : 1, ...(reel ? { fish: 1 } : {}) }
+      : { fish: reel ? 2 : 1 };
+  return {
+    bait,
+    match,
+    loot,
+    species: bait || spinner ? items[id].name : "Fish",
+  };
+}
+export function lineLabel(t: Target, l: Survival, weather: Conditions) {
+  if (t.tag !== "water") return "Fish";
+  const { species, bait, match } = fishingPlan(t, l, weather);
+  return species + (bait ? " · bait" : "") + (match ? " ✦" : "");
+}
+// The source labels correspond to the existing deterministic regional meshes.
+export function requirementFor(t: Target, l: Survival) {
+  const id = tool(l, t);
+  if (t.tag === "water" && !id) return "Equip a rod";
+  if (t.tag === "wood" && !id) return "Equip a hatchet";
+  if ((t.tag === "ore" || t.tag === "crystal") && !id) return "Equip a pick";
+  if ((t.label === "Oak" || t.label === "Dwarf spruce") && id === "axe")
+    return "Needs an iron or bronze axe";
+  if ((t.tag === "crystal" || t.label === "Magnetite") && id === "pick")
+    return "Needs an iron or bronze pick";
+  return "";
+}
+export function yieldFor(
+  t: Target,
+  l: Survival,
+  weather: Conditions = fair,
+): Stacks {
   const rich = l.gear.pick === "steelpick",
-    n = rich ? 4 : 2;
+    fine = l.gear.pick === "bronzePick";
+  const bulk = rich ? 4 : 2,
+    delicate = fine ? 5 : bulk;
   switch (t.tag) {
     case "water":
-      return { fish: l.gear.rod === "reel" ? 2 : 1 };
-    case "wood":
-      return { log: l.gear.axe === "steelaxe" ? 7 : 4, fiber: 2 };
+      return fishingPlan(t, l, weather).loot;
+    case "wood": {
+      const axe = l.gear.axe;
+      const wood: Item =
+        t.label === "Willow"
+          ? "willow"
+          : t.label === "Dwarf spruce"
+            ? "spruce"
+            : t.label === "Oak" || t.label === "Field oak"
+              ? "oakHeart"
+              : "pitch";
+      const extra = axe === "bronzeAxe" ? 2 : 0;
+      return {
+        log: axe === "steelaxe" ? 7 : axe === "bronzeAxe" ? 5 : 4,
+        fiber: 2,
+        [wood]: (t.label === "Oak" || t.label === "Shore pine" ? 2 : 1) + extra,
+      };
+    }
     case "ore": {
-      const ore: Item =
-        t.label === "Quartz"
-          ? "quartz"
-          : t.label === "Copper"
-            ? "copper"
-            : t.label === "Salt"
-              ? "salt"
-              : "iron";
-      return { stone: rich ? 5 : 3, [ore]: n };
+      const stone = rich ? 5 : fine ? 2 : 3;
+      switch (t.label) {
+        case "Quartz":
+          return { stone, quartz: delicate };
+        case "Salt":
+          return { stone, salt: delicate };
+        case "Copper":
+          return { stone, copper: bulk };
+        case "Bog iron":
+          return { stone, iron: bulk, tin: fine ? 3 : 2 };
+        case "Magnetite":
+          return { stone, iron: rich ? 7 : 4 };
+        default:
+          return { stone, iron: bulk + 1 };
+      }
     }
     case "crystal":
-      return { crystal: rich ? 3 : 1, stone: 2 };
+      return { crystal: fine ? 5 : rich ? 3 : 1, stone: 2 };
     case "fruit":
       return { berry: 3 };
     case "fungus":
-      return { cap: 2 };
+      return t.label === "Honey morel" ? { morel: 2 } : { cap: 2 };
     case "fibre":
       return { fiber: 3 };
     case "shell":
       return { shell: 2 };
     default:
-      return t.label === "Cattail" ? { fiber: 2, leaf: 1 } : { leaf: 2 };
+      switch (t.label) {
+        case "Field poppy":
+          return { poppy: 2, leaf: 1 };
+        case "Golden saxifrage":
+          return { frostleaf: 2, leaf: 1 };
+        case "Water iris":
+          return { iris: 2, leaf: 1 };
+        case "Sea holly":
+          return { holly: 2, leaf: 1 };
+        case "Cattail":
+          return { fiber: 2, leaf: 1 };
+        default:
+          return { leaf: 2 };
+      }
   }
 }
 export const describe = (s: Stacks) =>
@@ -107,32 +221,44 @@ export type Work = {
   elapsed: number;
   duration: number;
   window: number;
+  loot: Stacks;
+  implement?: Item;
 };
 export function begin(
   t: Target,
   l: Survival,
   p: Position,
   roll: number,
+  weather: Conditions = fair,
 ): Work | undefined {
+  if (requirementFor(t, l) || !l.hp) return;
   const id = tool(l, t),
     cast = fishing(t),
     heavy = id && !cast;
-  const energy = cast ? 8 : heavy ? 15 : 4;
+  const bronze = id === "bronzePick" || id === "bronzeAxe";
+  const energy = cast ? 8 : heavy ? (bronze ? 10 : 15) : 4;
   if (l.energy < energy) return;
+  const line = t.tag === "water" ? fishingPlan(t, l, weather) : undefined;
+  const loot = line?.loot ?? yieldFor(t, l);
   l.energy -= energy;
-  const duration = cast
-    ? 1.6 + roll * 1.9
-    : heavy
-      ? id === "steelpick" || id === "steelaxe"
-        ? 0.81
-        : 1.55
-      : 0.46;
+  if (line?.bait) give(l, { bait: -1 });
+  const duration = line
+    ? 1.6 + roll * 1.9 * (line.match ? 0.55 : 1) * (line.bait ? 0.7 : 1)
+    : (heavy
+        ? id === "steelpick" || id === "steelaxe"
+          ? 0.81
+          : bronze
+            ? 1.1
+            : 1.55
+        : 0.46) * (l.effects?.focus ? 0.65 : 1);
   return {
     target: t,
+    loot,
+    implement: id,
     start: { x: p.x, y: p.y, z: p.z },
     elapsed: 0,
     duration,
-    window: id === "reel" ? 3.2 : 1.95,
+    window: id === "reel" ? 3.2 : id === "spinner" ? 1.5 : 1.95,
   };
 }
 export function advance(
@@ -161,10 +287,19 @@ export function advance(
     if (!reel) return;
     changes[t.id] = now + 45000;
   } else if ("timer" in t) disturb(changes, t.id, t.timer, now);
-  const loot = yieldFor(t, l);
+  const loot = job.loot;
+  const broken = wear(l, job.implement);
+  if (loot.iris) grant(l, "poison", 40);
   give(l, loot);
   l.harvests++;
-  return describe(loot);
+  return (
+    describe(loot) +
+    (broken
+      ? " · Worn out · Repair at forge"
+      : loot.iris && l.effects?.poison
+        ? " · Poisoned!"
+        : "")
+  );
 }
 // Check underlying nodes even during their cooldown. The station must
 // remain usable when the tree or mineral grows back.

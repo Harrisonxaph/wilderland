@@ -1,3 +1,4 @@
+import { validTrades } from "./equipment.ts";
 import { validHome } from "./settlement.ts";
 import { validNotes } from "./observations.ts";
 import { info, items, restore, type Item } from "./provisions.ts";
@@ -118,6 +119,7 @@ export function readWorld(source: string): Save {
       );
       check(plain(p) && coordinate(p.x) && coordinate(p.z) && coordinate(p.y));
     }
+    check(validTrades(l));
     if (l.home !== undefined) check(validHome(l.home));
     s.life = restore(l);
   }

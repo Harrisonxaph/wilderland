@@ -357,7 +357,11 @@ export function generate(
       s,
       tree,
       region,
-      color: tree ? profile.leaf : profile.ore,
+      color: tree
+        ? profile.leaf
+        : region === "Mountains" && s > 1.04
+          ? 0x304657
+          : profile.ore,
       young,
       slot: 0,
       form: tree ? treeForm(x, z, region) : null,

@@ -463,7 +463,11 @@ const patchMaterial = (fixed: boolean) =>
 const pliant = patchMaterial(false),
   rigid = patchMaterial(true);
 const patchGroups = (Object.keys(varieties) as Variety[]).map((kind) => {
-  const solid = kind === "amethyst" || kind === "shell" || kind === "bolete";
+  const solid =
+    kind === "amethyst" ||
+    kind === "shell" ||
+    kind === "bolete" ||
+    kind === "morel";
   const mesh = batch(
     patchGeometry(kind),
     solid ? rigid : pliant,

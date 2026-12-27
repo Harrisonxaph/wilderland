@@ -11,6 +11,8 @@ import {
   build,
   canReach,
   crops,
+  habitat,
+  cropYield,
   demolish,
   grow,
   local,
@@ -334,12 +336,12 @@ export function builder(
     } else if (q.kind === "plot") {
       if (q.crop) {
         const left = Math.ceil((1 - grow(q)) * crops[q.crop].minutes * 60);
-        html = `<p>${crops[q.crop].name} · ${left ? Math.floor(left / 60) + "m " + (left % 60) + "s to harvest" : "Ready to harvest"}</p><button data-crop="${q.crop}" ${left ? "disabled" : ""}>Harvest × ${crops[q.crop].yield}</button>`;
+        html = `<p>${crops[q.crop].name} · ${left ? Math.floor(left / 60) + "m " + (left % 60) + "s to harvest" : "Ready to harvest"}</p><button data-crop="${q.crop}" ${left ? "disabled" : ""}>Harvest × ${cropYield(q)}</button>`;
       } else {
         html =
-          "<p>Plant one from your pack. The crop grows while you’re away.</p>";
+          "<p>Plant one from your pack. Crops grow while away. Native plants yield one extra.</p>";
         for (const id of Object.keys(crops) as Crop[])
-          html += `<div class="stock"><span>${crops[id].name} × ${l.bag[id] ?? 0}<small>${crops[id].minutes} min · yields ${crops[id].yield}</small></span><button data-crop="${id}" ${l.bag[id] ? "" : "disabled"}>Plant</button></div>`;
+          html += `<div class="stock"><span>${crops[id].name} × ${l.bag[id] ?? 0}<small>${crops[id].minutes} min · yields ${crops[id].yield}${habitat[id] ? " · +1 in " + habitat[id] : ""}</small></span><button data-crop="${id}" ${l.bag[id] ? "" : "disabled"}>Plant</button></div>`;
       }
     }
     houseList.innerHTML = html;
@@ -369,7 +371,7 @@ export function builder(
         (deposit ? "Stored " : "Took ") + items[id].name + " × " + n;
     } else if (crop) {
       const harvest = !!q.crop;
-      if (!tend(l, q, crop)) return;
+      if (!tend(l, q, crop, Date.now(), world.zone(q.x, q.z, q.y))) return;
       note.textContent =
         (harvest ? "Harvested " : "Planted ") +
         crops[crop].name.toLowerCase() +
@@ -432,6 +434,7 @@ export function builder(
   return {
     open,
     describe,
+    refresh: view.refresh,
     use,
     targets,
     drawPlan,

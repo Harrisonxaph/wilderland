@@ -169,3 +169,9 @@ One static vertex-coloured mesh per skeleton uses the existing stone and bone sh
 The MIT-licensed original procedural models in `buildingArt.ts` share the existing field art tools and workstation designs. Timber uses individual boards in warm tones, posts, braces and iron fittings. Stone uses staggered courses of varied widths. Overlapping golden thatch and blue slate courses share a crossed ridge and a gold gable ornament. The travel cloak's red appears again in the bed blanket. No imported meshes, new image downloads or external asset licences are required.
 
 The settlement shader samples the existing ground texture in world space at two scales. Vertex colours, Lambert lighting, fog and near shadows tie buildings to the landscape. An indoor cutaway reveals the room under the camera. Distant tiles omit small trim, switch to larger roof surfaces and simplify stems and fruit. See [Phase 3](PHASE3.md) for measurements and review shots.
+
+## Phase 4 professions
+
+The honey morel uses an original, tapered banded cap and a separate instance batch. Large mountain iron nodes use blue-grey magnetite colours. The same seeded positions, mesh families, culling and shadows remain in use. Stocking a garden with herbs or fungi changes the geometry inside its existing tile.
+
+The new recurve has swept tips, bronze tools have warm metal heads, and bronze scales use the traveller’s original spine attachment. The forge bellows, bowyer’s jig and condenser coil appear on the existing permanent workstations and share their batch. All artwork, including the morel field sketch, is original MIT-licensed project work. No additional image or model downloads are required.

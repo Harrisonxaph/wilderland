@@ -1,3 +1,5 @@
+import { quiver as loadedAmmo } from "./equipment.ts";
+import { ranged } from "./encounters.ts";
 import * as T from "three";
 import {
   distance,
@@ -254,8 +256,36 @@ export function animal(wolf: boolean) {
     rod([0, h - 0.23, -1.17], [0.04, h - 0.23, -1.38], 0.072, pale, 0.012);
   return finish();
 }
-export function workstation(id: Station) {
+export function workstation(id: Station, fitted = false) {
   const { rod, block, shape, finish } = model();
+  if (fitted) {
+    if (id === "forge") {
+      for (const i of [0, 1, 2])
+        block(
+          0.43,
+          0.97 + i * 0.092,
+          0.18,
+          0.33,
+          0.09,
+          0.55,
+          i === 1 ? band : oak,
+        );
+      rod([0.43, 1.12, 0.1], [0.54, 1.34, 0.61], 0.04, brass);
+    } else if (id === "bench") {
+      for (const side of [-1, 1])
+        rod([side * 0.65, 0.84, 0.16], [side * 0.65, 1.32, 0.16], 0.06, brass);
+      rod([-0.65, 1.27, 0.16], [0.65, 1.27, 0.16], 0.035, iron);
+    } else if (id === "still") {
+      for (let i = 0; i < 32; i++) {
+        const point = (j: number): P => [
+          0.33 + 0.14 * cos(j * 0.69),
+          1.28 + j * 0.014,
+          0.14 * sin(j * 0.69),
+        ];
+        rod(point(i), point(i + 1), 0.027, 0xe68c47, 0.027, 4);
+      }
+    }
+  }
   if (id === "fire" || id === "forge") {
     const forge = id === "forge",
       courses = forge ? 4 : 1;
@@ -370,7 +400,7 @@ export function workstation(id: Station) {
   return finish();
 }
 // Mantle, layered pauldrons and quiver use spine-local coordinates.
-export function protection(mail: boolean) {
+export function protection(mail: boolean, bronze = false) {
   const { shape, rod, block, finish } = model();
   for (const side of [-1, 1]) {
     const x = side * 0.37;
@@ -384,7 +414,13 @@ export function protection(mail: boolean) {
             [x, y + 0.033, 0, rx + 0.005, 0.218],
             [x, y + 0.11, 0, rx - 0.01, 0.198],
           ],
-          i === 1 ? 0x43576d : 0x627893,
+          bronze
+            ? i === 1
+              ? 0x755032
+              : 0xb8834e
+            : i === 1
+              ? 0x43576d
+              : 0x627893,
           10,
         );
         shape(
@@ -488,16 +524,22 @@ export function backQuiver() {
 }
 export function implement(id: Item) {
   const { rod, block, shape, finish } = model();
-  const metal = id.startsWith("steel") ? iron : 0x736962;
+  const metal = id.startsWith("bronze")
+    ? 0xc88641
+    : id.startsWith("steel")
+      ? iron
+      : 0x736962;
   if (id === "arrow") {
     rod([0, 0, -0.52], [0, 0, 0.18], 0.019, oak);
     rod([0, 0, 0.14], [0, 0, 0.32], 0.055, iron, 0.001);
     block(0, 0, -0.46, 0.016, 0.105, 0.15, 0xecc675);
-  } else if (id === "bow" || id === "longbow") {
-    const s = id === "bow" ? 0.7 : 0.93;
+  } else if (ranged(id)) {
+    const s = id === "recurve" ? 0.57 : id === "bow" ? 0.7 : 0.93;
     for (const k of [-s, s]) {
       rod([0, 0, 0], [0, k * 0.46, 0.05], 0.046, wood, 0.04);
       rod([0, k * 0.46, 0.05], [0, k * 0.9, 0.27], 0.041, oak, 0.025);
+      if (id === "recurve")
+        rod([0, k, 0.25], [0, k * 1.22, 0.075], 0.037, 0x68b4ae, 0.017);
       rod([0, k * 0.9, 0.27], [0, k, 0.25], 0.03, brass, 0.012);
     }
     rod([0, s, 0.25], [0, -s, 0.25], 0.006, edge);
@@ -513,13 +555,18 @@ export function implement(id: Item) {
       edge,
       5,
     );
-  } else if (id === "rod" || id === "reel") {
+  } else if (id === "rod" || id === "reel" || id === "spinner") {
     rod([0, -0.23, 0], [0, 2.4, 0.11], 0.036, oak, 0.008);
-    rod([-0.05, 0.14, 0], [0.05, 0.14, 0], 0.082, id === "reel" ? brass : band);
+    rod(
+      [-0.05, 0.14, 0],
+      [0.05, 0.14, 0],
+      0.082,
+      id === "spinner" ? 0x68b4ae : id === "reel" ? brass : band,
+    );
   } else {
     rod([0, -0.24, 0], [0, 0.77, 0], 0.035, wood, 0.044);
     block(0, 0.69, 0, 0.13, 0.14, 0.192, metal);
-    if (id === "axe" || id === "steelaxe")
+    if (id === "axe" || id === "steelaxe" || id === "bronzeAxe")
       shape(
         [
           [0, 0.697, 0.07, 0.065, 0.09],
@@ -546,7 +593,7 @@ export function implement(id: Item) {
       rod([-0.063, 0.119, 0], [0.063, 0.119, 0], 0.049, 0x33b6a1);
     }
   }
-  if (id === "longbow" || id === "bow") {
+  if (ranged(id)) {
     for (const side of [-1, 1])
       for (let i = 0; i < 3; i++)
         rod(
@@ -758,25 +805,26 @@ export function fieldArt(
     group.visible = !hidden;
     const coat = l.gear.coat;
     if (coat && !armour.has(coat)) {
-      const mesh = new T.Mesh(protection(coat === "mail"), ground);
+      const mesh = new T.Mesh(
+        protection(coat !== "coat", coat === "scale"),
+        ground,
+      );
       armour.set(coat, mesh);
       spine.add(mesh);
     }
     for (const [id, m] of armour) m.visible = id === coat;
-    quiver.visible =
-      (l.gear.weapon === "bow" || l.gear.weapon === "longbow") && !!l.bag.arrow;
+    quiver.visible = ranged(l.gear.weapon) && !!loadedAmmo(l);
     for (const [id, m] of gear) m.visible = id === held;
     if (held && !gear.has(held)) {
       const m = new T.Mesh(implement(held), ground);
       gear.set(held, m);
       hand.add(m);
       m.position.set(0, -0.294, 0);
-      m.rotation.x =
-        held === "bow" || held === "longbow"
-          ? -1.42
-          : held === "rod" || held === "reel"
-            ? -1.57
-            : -2.02;
+      m.rotation.x = ranged(held)
+        ? -1.42
+        : held === "rod" || held === "reel" || held === "spinner"
+          ? -1.57
+          : -2.02;
       m.rotation.z = -0.22;
     }
     heat.value = time;

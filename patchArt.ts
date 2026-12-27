@@ -87,6 +87,26 @@ export function patchGeometry(kind: Variety) {
         tri(l, m, offset(p, 0, 0, -0.11), 0xad6951);
       }
     }
+  } else if (kind === "morel") {
+    for (let i = 0; i < 4; i++) {
+      const a = i * 2.4,
+        k = 1 - i * 0.09,
+        p = offset(origin, a, i ? 0.29 : 0, 0);
+      let ring = offset(p, a, 0.015, 0.24 * k);
+      band(offset(p, 0, 0, -0.12), 0.08 * k, ring, 0.06 * k, 6, 0xffe6ae);
+      for (const [h, r, s, tone] of [
+        [0.28, 0.06, 0.148, 0x855425],
+        [0.38, 0.148, 0.154, 0xedb442],
+        [0.415, 0.154, 0.132, 0x9c5e1a],
+        [0.51, 0.132, 0.102, 0xffca61],
+        [0.55, 0.102, 0.085, 0x976327],
+        [0.66, 0.085, 0, 0xe9a33b],
+      ]) {
+        const end = offset(p, a, 0.08 * h, h * k);
+        band(ring, r * k, end, s * k, 7, tone);
+        ring = end;
+      }
+    }
   } else if (kind === "bolete") {
     for (let i = 0; i < 5; i++) {
       const a = i * 2.4,

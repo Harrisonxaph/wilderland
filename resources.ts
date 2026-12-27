@@ -12,6 +12,7 @@ import type { floraWindow } from "./flora.ts";
 export const varieties = {
   poppy: { label: "Field poppy", tag: "herb", size: 1 },
   bramble: { label: "Blackberry", tag: "fruit", size: 1.15 },
+  morel: { label: "Honey morel", tag: "fungus", size: 0.92 },
   bolete: { label: "Copper cap", tag: "fungus", size: 0.83 },
   bilberry: { label: "Bilberry", tag: "fruit", size: 0.98 },
   amethyst: { label: "Amethyst", tag: "crystal", size: 1 },
@@ -80,7 +81,10 @@ export function patchAt(
           : region === "Woodland"
             ? moisture > 0.48
             : moisture < 0.61;
-  const kind = pairs[region][first ? 0 : 1];
+  const kind =
+    region === "Woodland" && first && moisture > 0.6
+      ? "morel"
+      : pairs[region][first ? 0 : 1];
   if (kind === "amethyst" && roll(7) > 0.24) return;
   const scale = varieties[kind].size * (0.84 + 0.42 * roll(4));
   return {
@@ -108,7 +112,7 @@ export type ResourceSite = {
   y: number;
   z: number;
   label: string;
-  tag: string;
+  tag: (typeof varieties)[Variety]["tag"] | "wood" | "ore";
   timer: keyof typeof regen;
 };
 
@@ -138,7 +142,9 @@ export function resourceWindow(
             ? "Oak"
             : "Fir"
           : b.tree
-        : b.mineral,
+        : n.region === "Mountains" && n.s > 1.04
+          ? "Magnetite"
+          : b.mineral,
       tag: n.tree ? "wood" : "ore",
       timer: n.tree ? "tree" : "mineral",
     });

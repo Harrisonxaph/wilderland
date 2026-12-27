@@ -1,3 +1,4 @@
+import { bowStats, quiver, wear } from "./equipment.ts";
 import { local as settlementPieces } from "./settlement.ts";
 import { obstacles } from "./obstacles.ts";
 import type { Cue } from "./ambience.ts";
@@ -47,7 +48,7 @@ export type Arrow = Position & {
   damage: number;
 };
 export const ranged = (id: Item | undefined) =>
-  id === "bow" || id === "longbow";
+  id === "bow" || id === "longbow" || id === "recurve";
 export function creature(
   w: World,
   i: number,
@@ -149,11 +150,16 @@ export function encounters(
     notice("Hide +1 · Game meat +" + (c.wolf ? 1 : 2));
   }
   function target(p: Position, yaw: number, bow: boolean) {
+    const reach = bow
+      ? bowStats(l.gear.weapon, quiver(l)).range
+      : l.gear.weapon === "sword"
+        ? 3.15
+        : 2.55;
     let best: Beast | undefined,
       score = Infinity;
     for (const c of herd.values()) {
       const d = distance(c, p);
-      if (d > (bow ? 24 : l.gear.weapon === "sword" ? 3.15 : 2.55)) continue;
+      if (d > reach) continue;
       const dot =
         ((p.x - c.x) * Math.sin(yaw) + (p.z - c.z) * Math.cos(yaw)) /
         Math.max(0.001, Math.hypot(c.x - p.x, c.z - p.z));
@@ -171,8 +177,10 @@ export function encounters(
     if (cooldown > 0) return;
     const weapon = l.gear.weapon,
       bow = ranged(weapon),
-      cost = bow ? 12 : weapon === "sword" ? 14 : 8;
-    if (bow && !l.bag.arrow) {
+      ammo = quiver(l),
+      stats = bowStats(weapon, ammo),
+      cost = bow ? stats.energy : weapon === "sword" ? 14 : 8;
+    if (bow && !ammo) {
       notice("Out of arrows · Open Fletching");
       return;
     }
@@ -189,10 +197,10 @@ export function encounters(
     }
     play(bow ? "bow" : "swipe");
     l.energy -= cost;
-    cooldown = bow ? 0.76 : weapon === "sword" ? 0.59 : 0.39;
+    cooldown = bow ? stats.delay : weapon === "sword" ? 0.59 : 0.39;
     const angle = c ? Math.atan2(p.x - c.x, p.z - c.z) : yaw;
     if (bow) {
-      give(l, { arrow: -1 });
+      give(l, { [ammo!]: -1 });
       const seconds = c
         ? Math.max(0.06, Math.hypot(p.x - c.x, p.z - c.z) / 28)
         : 1;
@@ -203,10 +211,14 @@ export function encounters(
         vx: -Math.sin(angle) * 28,
         vz: -Math.cos(angle) * 28,
         vy: c ? (c.y - p.y - 0.51) / seconds + 2.6 * seconds : 0,
-        life: 1.04,
-        damage: weapon === "longbow" ? 44 : 26,
+        life: (stats.range + 0.2) / 28,
+        damage: stats.damage,
       });
-    } else if (c) hit(c, weapon === "sword" ? 33 : 14);
+    } else if (c) {
+      const worn = wear(l, weapon);
+      hit(c, weapon === "sword" ? 33 : 14);
+      if (worn) notice("Sword worn · Repair at a forge");
+    }
     return angle;
   }
   function step(
@@ -261,10 +273,17 @@ export function encounters(
         ) {
           play("bite");
           const damage =
-            l.gear.coat === "mail" ? 7 : l.gear.coat === "coat" ? 10 : 14;
+            (l.gear.coat === "mail"
+              ? 7
+              : l.gear.coat === "scale"
+                ? 9
+                : l.gear.coat === "coat"
+                  ? 10
+                  : 14) - (l.effects?.guard ? 4 : 0);
+          const worn = wear(l, l.gear.coat);
           l.hp = Math.max(0, l.hp - damage);
           hurt = 0.78;
-          notice("Wolf bite · −" + damage);
+          notice("Wolf bite · −" + damage + (worn ? " · Armour worn" : ""));
         }
         continue;
       }

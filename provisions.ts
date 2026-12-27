@@ -1,3 +1,17 @@
+import {
+  ammunition,
+  effects,
+  grant,
+  remaining,
+  tickEffects,
+  validTrades,
+  fittings,
+  fitting,
+  type Ammo,
+  type Effect,
+  type Improved,
+  type TradeState,
+} from "./equipment.ts";
 import { local, validHome, type Home } from "./settlement.ts";
 import type { Zone } from "./world.ts";
 
@@ -9,6 +23,7 @@ type Definition = {
   icon: string;
   hint: string;
   slot?: Slot;
+  boon?: [Effect, number];
   use?: [number, number, number];
   station?: Station;
 };
@@ -26,10 +41,12 @@ function meal(
   food: number,
   hp: number,
   energy: number,
+  boon?: [Effect, number],
 ): Definition {
   return {
     name,
     icon,
+    boon,
     hint: [
       [food, "food"],
       [hp, "health"],
@@ -37,6 +54,7 @@ function meal(
     ]
       .filter(([n]) => n)
       .map(([n, k]) => "+" + n + " " + k)
+      .concat(boon ? [effects[boon[0]] + " " + boon[1] + "s"] : [])
       .join(" · "),
     use: [food, hp, energy],
   };
@@ -45,10 +63,143 @@ function kit(name: string, station: Station, hint: string): Definition {
   return { name, station, icon: station, hint };
 }
 export const items = {
+  tin: item("Tin sand", "ore", "Washed from bog iron · alloy with copper"),
+  copperBar: item("Copper bar", "bar", "Conductive · coils and bronze"),
+  bronze: item(
+    "Bronze",
+    "bar",
+    "Springy, wear-resistant alloy · light tools and fittings",
+  ),
+  carbonSteel: item(
+    "Spring steel",
+    "bar",
+    "Iron hardened with charcoal in a bellows forge",
+  ),
+  oakHeart: item(
+    "Oak heartwood",
+    "log",
+    "Tough hardwood · woodland oak and field oak",
+  ),
+  willow: item(
+    "Willow stave",
+    "log",
+    "Flexible marsh wood · tackle and recurve limbs",
+  ),
+  pitch: item(
+    "Pine resin",
+    "bowl",
+    "Shore pine or woodland fir · seal arrows and armour",
+  ),
+  spruce: item(
+    "Spruce billet",
+    "log",
+    "Straight mountain grain · precision bow jig",
+  ),
+  charcoal: item(
+    "Charcoal",
+    "rock",
+    "Carbon for steel and filtering antidotes",
+  ),
+  poppy: item("Field poppy", "leaf", "Sunny meadows · a warming infusion"),
+  frostleaf: item(
+    "Golden saxifrage",
+    "leaf",
+    "Mountain slopes · frost resistance",
+  ),
+  iris: item(
+    "Water iris",
+    "leaf",
+    "Wet marshes · wild sap is poisonous for 40s",
+  ),
+  holly: item(
+    "Sea holly",
+    "leaf",
+    "Upper shore · salt-tolerant leaves for broth and antidote",
+  ),
+  morel: item("Honey morel", "cap", "Moist woodland · bait and barkskin"),
+  dace: item("Silver dace", "fish", "Meadow banks · best by day"),
+  trout: item("Speckled trout", "fish", "Woodland pools · best in rain"),
+  char: item("Ice char", "fish", "Mountain rivers · best by day"),
+  eel: item("Reed eel", "fish", "Marsh banks · best at night"),
+  bass: item("Tide bass", "fish", "Coastal banks · best in rain"),
+  bait: item(
+    "Berry bait",
+    "berry",
+    "Bait a rod for regional fish · one per cast",
+  ),
+  spinner: item(
+    "Willow spinner",
+    "rod",
+    "Regional catch without bait · short bite window",
+    "rod",
+  ),
+  recurve: item(
+    "Willow recurve",
+    "bow",
+    "Fast draw · 22 damage · 8 stamina · 17 m",
+    "weapon",
+  ),
+  shellArrow: item(
+    "Shell arrows",
+    "arrow",
+    "Light · −3 stamina and −2 damage per shot",
+  ),
+  bodkin: item(
+    "Steel bodkins",
+    "arrow",
+    "Heavy · +10 damage, +3 stamina, −4 m range",
+  ),
+  bronzePick: item(
+    "Bronze pick",
+    "pick",
+    "Gentle on gems and salt · low stamina · less bulk ore",
+    "pick",
+  ),
+  bronzeAxe: item(
+    "Bronze draw axe",
+    "axe",
+    "Extra specialty wood · 5 timber · low stamina",
+    "axe",
+  ),
+  scale: item(
+    "Bronze scale coat",
+    "hide",
+    "Seals out iris sap · 9 bite damage · light insulation",
+    "coat",
+  ),
+  bellows: item(
+    "Forge bellows",
+    "forge",
+    "Fit to a permanent forge for spring steel",
+  ),
+  jig: item(
+    "Bowyer’s jig",
+    "bench",
+    "Fit to a permanent bench for recurves and bodkins",
+  ),
+  coilKit: item(
+    "Copper condenser",
+    "still",
+    "Fit to a permanent still for barkskin and focus",
+  ),
+  bake: meal("Dace and berry bake", "bowl", 46, 15, 12, ["thrift", 240]),
+  chowder: meal("Coastal chowder", "bowl", 52, 14, 18, ["warmth", 240]),
+  parcel: meal("Herb-wrapped trout", "fish", 45, 22, 25, ["endurance", 210]),
+  smoke: meal("Smoked char", "fish", 58, 20, 20, ["warmth", 360]),
+  skewers: meal("Reed eel skewers", "fish", 48, 10, 24, ["focus", 150]),
+  tea: meal("Poppy tea", "bowl", 8, 5, 14, ["warmth", 120]),
+  antidote: meal("Iris antidote", "flask", 0, 15, 0, ["immunity", 300]),
+  ward: meal("Frost ward", "flask", 0, 0, 10, ["resistance", 240]),
+  barkskin: meal("Barkskin tincture", "flask", 0, 0, 0, ["guard", 180]),
+  focus: meal("Quarry draught", "flask", 0, 0, 20, ["focus", 300]),
   log: item("Timber", "log", "Cut trees with a hatchet."),
   stone: item("Stone", "rock", "Mine any deposit."),
   quartz: item("Quartz", "gem", "Meadow deposits · alchemy"),
-  copper: item("Copper", "ore", "Woodland deposits · crafting"),
+  copper: item(
+    "Copper",
+    "ore",
+    "Woodland deposits · smelting, tackle and bronze repairs",
+  ),
   iron: item("Iron ore", "ore", "Mountain or marsh deposits · smelting"),
   salt: item("Sea salt", "gem", "Shore deposits · cooking"),
   crystal: item("Amethyst", "gem", "Mountain outcrops · alchemy"),
@@ -72,11 +223,11 @@ export const items = {
   elixir: meal("Mountain elixir", "flask", 0, 80, 70),
   knife: item("Flint knife", "sword", "Quick strikes · 14 damage", "weapon"),
   sword: item("Iron sword", "sword", "Longer reach · 33 damage", "weapon"),
-  bow: item("Hunting bow", "bow", "Ranged · 26 damage · uses arrows", "weapon"),
+  bow: item("Hunting bow", "bow", "26 damage · 12 stamina · 24 m", "weapon"),
   longbow: item(
-    "Ash longbow",
+    "Oak longbow",
     "bow",
-    "Ranged · 44 damage · uses arrows",
+    "Slow draw · 44 damage · 19 stamina · 28 m",
     "weapon",
   ),
   coat: item(
@@ -88,29 +239,39 @@ export const items = {
   mail: item(
     "Iron brigandine",
     "hide",
-    "Lined armour · halves bite damage",
+    "Halves bite damage · less warm than hide",
     "coat",
   ),
-  axe: item("Flint hatchet", "axe", "Cut timber · 4 per tree", "axe"),
+  axe: item("Flint hatchet", "axe", "Common trees · 4 timber", "axe"),
   steelaxe: item("Iron hatchet", "axe", "Faster cuts · 7 per tree", "axe"),
-  pick: item("Stone pick", "pick", "Break mineral deposits", "pick"),
+  pick: item(
+    "Stone pick",
+    "pick",
+    "Soft ore and stone · upgrade for hard veins",
+    "pick",
+  ),
   steelpick: item("Iron pick", "pick", "Faster mining · extra ore", "pick"),
   rod: item(
     "Willow rod",
     "rod",
-    "Cast towards deep water from dry land.",
+    "Fish from dry land · accepts berry bait",
     "rod",
   ),
-  reel: item("Copper reel", "rod", "Longer bite window · two fish", "rod"),
+  reel: item(
+    "Copper reel",
+    "rod",
+    "Long bite window · two fish · accepts bait",
+    "rod",
+  ),
   fire: kit("Campfire", "fire", "Cook meals and warm up within 4 m."),
   bench: kit("Workbench", "bench", "Make bows, tackle and clothing."),
-  forge: kit("Stone forge", "forge", "Smelt iron and forge equipment."),
+  forge: kit("Stone forge", "forge", "Smelt metals and repair worn gear."),
   still: kit("Herbal still", "still", "Brew herbs into medicine and cordials."),
 } satisfies Record<string, Definition>;
 export type Item = keyof typeof items;
 export const info = (id: Item): Definition => items[id];
 export type Stacks = Partial<Record<Item, number>>;
-export type Survival = {
+export type Survival = TradeState & {
   bag: Stacks;
   gear: Partial<Record<Slot, Item>>;
   hp: number;
@@ -150,6 +311,12 @@ export function restore(raw?: Survival): Survival {
       } else if (life.bag[id]) life.bag[id] = 1;
     }
   }
+  if (validTrades(raw)) {
+    if (raw.baited !== undefined) life.baited = raw.baited;
+    if (raw.ammo) life.ammo = raw.ammo;
+    if (raw.effects) life.effects = { ...raw.effects };
+    if (raw.wear) life.wear = { ...raw.wear };
+  }
   for (const k of ["hp", "food", "energy", "chill"] as const)
     if (Number.isFinite(raw[k])) life[k] = clamp(raw[k]);
   if (Number.isSafeInteger(raw.harvests) && raw.harvests >= 0)
@@ -166,12 +333,13 @@ export function give(l: Survival, stacks: Stacks) {
 export const distance = (a: Position, b: Position) =>
   Math.hypot(a.x - b.x, a.z - b.z, a.y - b.y);
 export type Craft =
-  "Fieldcraft" | "Smithing" | "Cooking" | "Alchemy" | "Fletching";
+  "Fieldcraft" | "Smithing" | "Cooking" | "Alchemy" | "Fletching" | "Fishing";
 export type Recipe = {
   out: Item;
   inputs: Stacks;
   craft: Craft;
   at?: Station;
+  improved?: boolean;
   amount: number;
 };
 function make(
@@ -180,8 +348,9 @@ function make(
   inputs: Stacks,
   at?: Station,
   amount = 1,
+  improved = false,
 ): Recipe {
-  return { craft, out, inputs, at, amount };
+  return { craft, out, inputs, at, amount, improved };
 }
 export const recipes: Recipe[] = [
   make("Fieldcraft", "fire", { log: 2, stone: 2 }),
@@ -189,18 +358,18 @@ export const recipes: Recipe[] = [
   make("Fieldcraft", "forge", { stone: 5, log: 3 }, "bench"),
   make("Fieldcraft", "still", { stone: 2, log: 2, quartz: 1 }, "bench"),
   make("Fieldcraft", "coat", { hide: 2, fiber: 3 }, "bench"),
-  make("Fieldcraft", "reel", { copper: 2, fiber: 2, log: 1 }, "bench"),
+  make("Fishing", "reel", { copper: 2, fiber: 2, log: 1 }, "bench"),
   make("Cooking", "grilled", { fish: 1 }, "fire"),
   make("Cooking", "roast", { meat: 1 }, "fire"),
   make("Cooking", "stew", { cap: 1, leaf: 2 }, "fire"),
   make("Cooking", "ration", { fish: 1, salt: 1 }, "fire"),
   make("Fletching", "arrow", { log: 1, stone: 1 }, undefined, 8),
-  make("Fletching", "arrow", { log: 1, shell: 1 }, undefined, 12),
+  make("Fletching", "shellArrow", { log: 1, shell: 1 }, undefined, 12),
   make("Fletching", "bow", { log: 3, fiber: 3 }, "bench"),
   make(
     "Fletching",
     "longbow",
-    { log: 4, fiber: 4, hide: 1, ingot: 1 },
+    { oakHeart: 2, fiber: 3, hide: 1, ingot: 1 },
     "bench",
   ),
   make("Smithing", "ingot", { iron: 2, log: 1 }, "forge"),
@@ -211,7 +380,91 @@ export const recipes: Recipe[] = [
   make("Alchemy", "tonic", { leaf: 3, berry: 1 }, "still"),
   make("Alchemy", "cordial", { leaf: 2, quartz: 1 }, "still"),
   make("Alchemy", "elixir", { leaf: 3, crystal: 1 }, "still"),
+  make("Smithing", "copperBar", { copper: 2, log: 1 }, "forge", 2),
+  make("Smithing", "bronze", { copperBar: 1, tin: 1 }, "forge", 2),
+  make("Smithing", "bronzePick", { bronze: 1, oakHeart: 1 }, "forge"),
+  make("Smithing", "bronzeAxe", { bronze: 1, log: 2 }, "forge"),
+  make("Smithing", "charcoal", { log: 2 }, "fire", 4),
+  make("Smithing", "carbonSteel", { ingot: 1, charcoal: 1 }, "forge", 2, true),
+  make("Smithing", "scale", { bronze: 2, hide: 1, pitch: 1 }, "forge"),
+  make(
+    "Fieldcraft",
+    "bellows",
+    { hide: 1, oakHeart: 1, copperBar: 1 },
+    "bench",
+  ),
+  make("Fieldcraft", "jig", { spruce: 1, bronze: 1, fiber: 2 }, "bench"),
+  make("Fieldcraft", "coilKit", { copperBar: 2, quartz: 1 }, "bench"),
+  make("Fishing", "bait", { berry: 1, morel: 1 }, undefined, 6),
+  make("Fishing", "spinner", { willow: 1, bronze: 1, shell: 1 }, "bench"),
+  make(
+    "Fletching",
+    "recurve",
+    { willow: 2, pitch: 1, carbonSteel: 1, fiber: 2 },
+    "bench",
+    1,
+    true,
+  ),
+  make("Fletching", "bodkin", { carbonSteel: 1, spruce: 1 }, "bench", 16, true),
+  make("Cooking", "bake", { dace: 1, berry: 1 }, "fire"),
+  make("Cooking", "chowder", { bass: 1, holly: 1 }, "fire"),
+  make("Cooking", "parcel", { trout: 1, leaf: 1 }, "fire"),
+  make("Cooking", "smoke", { char: 1, salt: 1 }, "fire"),
+  make("Cooking", "skewers", { eel: 1, cap: 1 }, "fire"),
+  make("Cooking", "tea", { poppy: 1, berry: 1 }, "fire"),
+  make("Alchemy", "antidote", { holly: 1, charcoal: 1 }, "still", 2),
+  make("Alchemy", "ward", { frostleaf: 1, poppy: 1, quartz: 1 }, "still", 2),
+  make(
+    "Alchemy",
+    "barkskin",
+    { iris: 1, morel: 1, pitch: 1 },
+    "still",
+    2,
+    true,
+  ),
+  make("Alchemy", "focus", { iris: 1, crystal: 1, berry: 1 }, "still", 2, true),
 ];
+export function stationPiece(
+  l: Survival,
+  p: Position,
+  kind: Station,
+  improved: boolean,
+) {
+  return local(l.home, p.x, p.z)
+    .filter(
+      (q) => q.kind === kind && !!q.fitted === improved && distance(q, p) <= 4,
+    )
+    .sort((a, b) => distance(a, p) - distance(b, p))[0];
+}
+export function fit(l: Survival, id: Item, p: Position, land: boolean) {
+  const kind = fitting(id);
+  if (!kind || !l.bag[id] || !land) return false;
+  const q = stationPiece(l, p, kind, false);
+  if (!q) return false;
+  give(l, { [id]: -1 });
+  q.fitted = true;
+  return true;
+}
+export function repairCost(id: Item): Item {
+  return id === "scale" || id === "bronzePick" || id === "bronzeAxe"
+    ? "copper"
+    : "iron";
+}
+export function repair(l: Survival, id: Item, p: Position, land: boolean) {
+  const input = repairCost(id);
+  if (
+    !land ||
+    !l.bag[id] ||
+    !l.wear?.[id] ||
+    !l.bag[input] ||
+    !near(l, p, "forge")
+  )
+    return false;
+  give(l, { [input]: -1 });
+  delete l.wear[id];
+  if (!Object.keys(l.wear).length) delete l.wear;
+  return true;
+}
 export function near(l: Survival, p: Position, kind: Station) {
   const spot = l.stations[kind];
   return (
@@ -231,6 +484,8 @@ export function requirement(
     return l.stations[def.station] ? "Placed" : "Packed";
   if (r.at && (!land || !near(l, p, r.at)))
     return "Near " + items[r.at].name.toLowerCase();
+  if (r.at && r.improved && !stationPiece(l, p, r.at, true))
+    return "Fit " + items[fittings[r.at as Improved]].name;
   if (!land) return "Find dry ground";
   for (const [id, n] of Object.entries(r.inputs) as [Item, number][])
     if ((l.bag[id] ?? 0) < n) return "Need " + items[id].name.toLowerCase();
@@ -247,19 +502,31 @@ export function craft(l: Survival, r: Recipe, p: Position, land: boolean) {
 export function use(l: Survival, id: Item) {
   if (!l.bag[id]) return false;
   const { slot, use } = info(id);
+  if (id === "bait") {
+    l.baited = !l.baited;
+    return true;
+  }
+  if (ammunition.includes(id as Ammo)) {
+    l.ammo = id as Ammo;
+    return true;
+  }
   if (slot) {
+    if (!remaining(l, id)) return false;
     l.gear[slot] = id;
     return true;
   }
   if (!use) return false;
   const [food, hp, energy] = use;
+  const boon = info(id).boon;
   if (!(
+    (boon && (l.effects?.[boon[0]] ?? 0) < boon[1]) ||
     (food && l.food < 100) ||
     (hp && l.hp < 100) ||
     (energy && l.energy < 100)
   ))
     return false;
   give(l, { [id]: -1 });
+  if (boon) grant(l, ...boon);
   l.food = clamp(l.food + food);
   l.hp = clamp(l.hp + hp);
   l.energy = clamp(l.energy + energy);
@@ -286,12 +553,33 @@ export function endure(
       (env.night ? 0.46 : 0) +
       env.rain * 0.98 +
       (env.swimming ? 0.32 : 0);
-  const loss = cold - (l.gear.coat ? 2.45 : 0.83);
+  const buffs = l.effects;
+  const insulation =
+    l.gear.coat === "coat"
+      ? 2.45
+      : l.gear.coat === "mail"
+        ? 1.65
+        : l.gear.coat === "scale"
+          ? 1.25
+          : 0.83;
+  const loss =
+    cold - insulation - (buffs?.warmth ? 1 : 0) - (buffs?.resistance ? 2.6 : 0);
+  if (buffs?.poison)
+    l.hp = Math.min(
+      l.hp,
+      Math.max(1, l.hp - Math.min(dt, buffs.poison) * 0.55),
+    );
   l.chill = clamp(l.chill + dt * (env.fire ? -9 : loss > 0 ? loss : -1.6));
-  l.food = clamp(l.food - dt * (env.moving ? 0.21 : 0.115));
+  l.food = clamp(
+    l.food - dt * (env.moving ? 0.21 : 0.115) * (buffs?.thrift ? 0.5 : 1),
+  );
   if (!env.busy)
     l.energy = clamp(
-      l.energy + dt * (l.food < 15 ? 4 : 13) * (l.chill > 70 ? 0.55 : 1),
+      l.energy +
+        dt *
+          (l.food < 15 ? 4 : 13) *
+          (buffs?.endurance ? 1.6 : 1) *
+          (l.chill > 70 ? 0.55 : 1),
     );
   const harm = (l.food <= 0 ? 1 : 0) + (l.chill >= 90 ? 1.8 : 0);
   l.hp = clamp(
@@ -299,14 +587,16 @@ export function endure(
       dt *
         (harm
           ? -harm
-          : !env.busy && l.food > 45 && l.chill < 70
+          : !buffs?.poison && !env.busy && l.food > 45 && l.chill < 70
             ? env.fire
               ? 1.7
               : 0.34
             : 0),
   );
+  tickEffects(l, dt);
 }
 export function revive(l: Survival) {
+  delete l.effects;
   l.hp = 85;
   l.food = 54;
   l.energy = 100;

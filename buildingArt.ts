@@ -19,7 +19,7 @@ export function structure(q: Piece, detail = true, now = Date.now()) {
   const k = q.kind,
     rock = q.mat === "stone",
     drop = q.drop ?? 0.45;
-  if (station(k)) return workstation(k);
+  if (station(k)) return workstation(k, q.fitted);
   const { block, shape, rod, tri, finish } = model();
   const wood = (i: number) => timbers[(i + q.id) % 5];
   const stone = (i: number) => stones[(i * 3 + q.id) % 5];
@@ -327,6 +327,20 @@ export function structure(q: Piece, detail = true, now = Date.now()) {
       }
       for (const x of [-0.56, 0, 0.56])
         for (const z of [-0.55, 0, 0.55]) {
+          if (q.crop === "cap" || q.crop === "morel") {
+            const y = 0.18 + 0.4 * h;
+            rod([x, 0.11, z], [x, y, z], 0.05, flax, 0.04, 5);
+            shape(
+              [
+                [x, y, z, 0.17, 0.17],
+                [x, y + 0.06, z, 0.15, 0.15],
+                [x, y + (q.crop === "cap" ? 0.13 : 0.32), z, 0.02, 0.02],
+              ],
+              q.crop === "cap" ? 0xa43e20 : 0xe9a33b,
+              6,
+            );
+            continue;
+          }
           rod([x, 0.11, z], [x, 0.16 + h, z], 0.036, 0x688034, 0.017, 4);
           for (let j = 0; j < 5; j++) {
             const a = j * 2.36 + x * 2 + z,
@@ -349,11 +363,19 @@ export function structure(q: Piece, detail = true, now = Date.now()) {
                   [end[0], end[1], end[2], 0.081, 0.081],
                   [end[0], end[1] + 0.09, end[2], 0.017, 0.017],
                 ],
-                q.crop === "berry"
-                  ? 0xb22d36
-                  : q.crop === "leaf"
-                    ? 0xae8ee0
-                    : flax,
+                q.crop === "iris"
+                  ? 0x7046dd
+                  : q.crop === "poppy"
+                    ? 0xe44621
+                    : q.crop === "holly"
+                      ? 0x69adc2
+                      : q.crop === "frostleaf"
+                        ? 0xf6b519
+                        : q.crop === "berry"
+                          ? 0xb22d36
+                          : q.crop === "leaf"
+                            ? 0xae8ee0
+                            : flax,
                 5,
               );
           }
@@ -470,7 +492,7 @@ export function settlementView(
       const states = list.map(
         (q) =>
           (detail ? "near" : "far") +
-          (q.open ? 1 : 0) +
+          (q.fitted ? 2 : q.open ? 1 : 0) +
           (q.crop ?? "") +
           Math.floor(grow(q, now) * 4),
       );

@@ -1212,3 +1212,16 @@ body.siting > :not(canvas):not(#kit) {
   #folio p{font-size:15px; line-height:1.28; margin:5px auto 8px; max-width:43ch}
   #folio svg{margin:2px auto 0}
 }
+
+#kit .boons {
+  font: 14px/1.5 Georgia;
+  color: #ffdc97;
+  background: #102629;
+  padding: 9px 12px;
+  border-left: 2px solid #deb778;
+}
+#kit .entry > div:nth-child(2) { min-width: 0; overflow-wrap: anywhere; }
+#kit .entry button { min-height: 44px; }
+#kit .entry .illustration.flask { color: #9aded0; }
+#kit .entry .illustration.leaf { color: #b6d790; }
+#kit .entry .illustration.fish { color: #8ed3ec; }

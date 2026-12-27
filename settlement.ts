@@ -1,3 +1,4 @@
+import { fittings, type Improved } from "./equipment.ts";
 import {
   give,
   info,
@@ -10,7 +11,7 @@ import {
   type Station,
   type Survival,
 } from "./provisions.ts";
-import type { World, Changes, NodeData } from "./world.ts";
+import type { World, Changes, NodeData, Zone } from "./world.ts";
 
 export const parts = {
   foundation: "Foundation",
@@ -35,8 +36,24 @@ export const crops = {
   berry: { name: "Berries", minutes: 5, yield: 4 },
   leaf: { name: "Wild herbs", minutes: 4, yield: 3 },
   fiber: { name: "Fibre", minutes: 3, yield: 5 },
+  poppy: { name: "Field poppy", minutes: 3, yield: 3 },
+  frostleaf: { name: "Golden saxifrage", minutes: 5, yield: 2 },
+  holly: { name: "Sea holly", minutes: 4, yield: 3 },
+  iris: { name: "Water iris", minutes: 4, yield: 3 },
+  cap: { name: "Copper cap", minutes: 4, yield: 3 },
+  morel: { name: "Honey morel", minutes: 5, yield: 2 },
 };
 export type Crop = keyof typeof crops;
+export const habitat: Partial<Record<Crop, Zone>> = {
+  poppy: "Meadows",
+  frostleaf: "Mountains",
+  iris: "Marshlands",
+  cap: "Woodland",
+  morel: "Woodland",
+  holly: "Coastlands",
+};
+export const cropYield = (q: Piece) =>
+  q.crop ? crops[q.crop].yield + (q.native ? 1 : 0) : 0;
 export type Piece = Position & {
   id: number;
   kind: Part;
@@ -45,6 +62,8 @@ export type Piece = Position & {
   drop?: number;
   open?: boolean;
   store?: Stacks;
+  fitted?: true;
+  native?: true;
   crop?: Crop;
   planted?: number;
   cleared?: string[];
@@ -134,6 +153,8 @@ export function validHome(h: Home) {
       !Number.isFinite(q.y) ||
       Math.abs(q.y) > 10000 ||
       (q.kind === "chest" ? !validStacks(q.store!) : q.store !== undefined) ||
+      (q.fitted !== undefined &&
+        (q.fitted !== true || !Object.hasOwn(fittings, q.kind))) ||
       (q.open !== undefined &&
         (q.kind !== "door" || typeof q.open !== "boolean")) ||
       (q.drop !== undefined &&
@@ -146,6 +167,8 @@ export function validHome(h: Home) {
           q.cleared.some(
             (id) => typeof id !== "string" || !/^[-]?\d+,[-]?\d+:\d+$/.test(id),
           ))) ||
+      (q.native !== undefined &&
+        (q.native !== true || !q.crop || !Object.hasOwn(habitat, q.crop))) ||
       ((q.crop !== undefined || q.planted !== undefined) &&
         (q.kind !== "plot" ||
           typeof q.crop !== "string" ||
@@ -644,6 +667,7 @@ export function demolish(l: Survival, q: Piece) {
   h.pieces.splice(h.pieces.indexOf(q), 1);
   indices.delete(h);
   if (h.spawn === q.id) delete h.spawn;
+  if (q.fitted) give(l, { [fittings[q.kind as Improved]]: 1 });
   give(l, cost(q.kind, q.mat));
   return "";
 }
@@ -680,11 +704,18 @@ export function transfer(l: Survival, q: Piece, id: Item, n: number) {
   give(l, { [id]: -n });
   return true;
 }
-export function tend(l: Survival, q: Piece, id: Crop, now = Date.now()) {
+export function tend(
+  l: Survival,
+  q: Piece,
+  id: Crop,
+  now = Date.now(),
+  zone?: Zone,
+) {
   if (q.kind !== "plot" || !l.home?.pieces.includes(q)) return false;
   if (q.crop) {
     if (grow(q, now) < 1 || id !== q.crop) return false;
-    give(l, { [id]: crops[id].yield });
+    give(l, { [id]: cropYield(q) });
+    delete q.native;
     delete q.crop;
     delete q.planted;
     l.harvests++;
@@ -692,6 +723,7 @@ export function tend(l: Survival, q: Piece, id: Crop, now = Date.now()) {
     if (!l.bag[id]) return false;
     give(l, { [id]: -1 });
     q.crop = id;
+    if (zone && habitat[id] === zone) q.native = true;
     q.planted = now;
   }
   return true;

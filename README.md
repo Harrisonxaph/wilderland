@@ -1,6 +1,16 @@
-# Wilderland · Phase 3
+# Wilderland · Phase 4
 
 Open [the production game](https://wilderland-three.vercel.app/) in a WebGL 2 browser. Move with the left stick or WASD, drag the view to orbit and press ↑ or Space to jump. Enter deep water to swim automatically and walk ashore to leave it. Tap **Pause** to see frame rates or switch on **Show FPS while playing**. Landscape gives the widest view.
+
+## Professions and equipment
+
+![Fishing for ice char in the high rivers](review/IceChar.jpg)
+
+Open **Pack → Craft** to compare all 46 recipes. Start with bog iron and woodland copper. Choose iron for faster bulk extraction or bronze for lower stamina costs and precise cuts. Add bellows, a jig or a condenser to permanent workstations. Equip arrows and bait from **Inventory → Gear**. Repair worn equipment in **Smithing** at a forge.
+
+Each biome has its own fish and useful plants. Try baited mountain rivers by day for ice char or marshes after dark for reed eels. Keep a little sea holly for antidotes before handling wild water iris. Plant your finds in a garden for future trips.
+
+[Profession guide and verification](PHASE4.md) · [Resource and recipe catalogue](CATALOGUE.md) · [Fitted workshop](review/Workshop.jpg) · [Fletching](review/Bowyer.jpg)
 
 ## Base building and settlement
 
@@ -22,12 +32,12 @@ A forked antler between the firs or ribs in the sand may belong to an **ancient 
 
 ## The first expedition
 
-The pack opens from the bag button or **B**. It pauses the world. Filter the inventory by Gear, Provisions, Materials or Stations. Start with a flint knife, hatchet, pick, fishing rod and two loaves. On the default seed, the meadow west of the trailhead holds quartz. Walk south to find field oaks. All five biomes and all recipes are available immediately.
+The pack opens from the bag button or **B**. It pauses the world. Filter the inventory by Gear, Provisions, Materials or Stations. Start with a flint knife, hatchet, pick, fishing rod and two loaves. On the default seed, the meadow west of the trailhead holds quartz. Walk south to find field oaks. All five biomes are open immediately. Recipes depend on ingredients and equipment.
 
-1. Stand close to a tree, deposit or plant. Tap the named action (**F**) and stay nearby until the bar fills. Tap the chevron (**Tab**) to cycle when several kinds of resource are close. Tools switch automatically. A tree yields four timber and two fibre. A deposit gives stone as well as a local mineral.
+1. Stand close to a tree, deposit or plant. Tap the named action (**F**) and stay nearby until the bar fills. Tap the chevron (**Tab**) to cycle when several kinds of resource are close. Tools switch automatically. A starter hatchet yields four timber, two fibre and a species-specific extra. A deposit gives stone as well as a local mineral.
 2. Open **Craft** and choose **Fieldcraft**. Spend two timber and two stone on a campfire. In **Inventory**, choose **Place** on open, fairly level ground. Cycle through the full-size previews with the arrows and choose **Place here**. Cancel keeps the station in the pack. The working radius is four metres. Each portable station can be packed up again nearby and appears on the map while placed. Nearby stations share a camp marker. Tap the symbol for the names.
 3. Face deep water from the bank, choose **Cast** and wait for **Reel now!** Tap once during the bite. Open **Craft → Cooking** by your fire. Cook the catch, then eat it from Inventory.
-4. Save four timber and two fibre for a workbench. Use it for the herbal still, stone forge, bows, hide mantle and better tackle. **Fletching** lets you make eight arrows with stone or twelve with shells and one timber. Iron tools work faster and bring back more material.
+4. Save four timber and two fibre for a workbench. Use it for the herbal still, stone forge, bows, hide mantle and better tackle. **Fletching** lets you make eight arrows with stone or twelve with shells and one timber. Iron tools work faster and bring back more bulk material.
 5. Tap or hold the weapon to attack (**R** for one attack). The knife and sword turn toward a nearby animal. For a bow, turn the camera to bring a target into view. A diamond marks the target. A grey marker and **Blocked** warn when the path is obstructed. Move sideways for a clear attack. A blocked targeted attack costs no arrows or stamina. An arrow takes time to arrive and can hit terrain or a tree. Equip the knife again if you run out of arrows. Watch for the wolf's warning and move out of reach. Meat and hides go straight into the pack.
 
 The heart, lightning bolt and loaf show health, stamina and food. Rest between attacks and tool swings. Eat regularly to keep healing. Rain, cold nights, swimming and high mountains can combine to cause exposure. Find shelter, put on a mantle or warm up near a campfire. Fire also wards off wolves. A fallen traveller can wake at a selected bed or the trailhead with their belongings, placed stations, world changes and discoveries intact.
@@ -36,7 +46,7 @@ The heart, lightning bolt and loaf show health, stamina and food. Rest between a
 
 ## Keep a copy of your world
 
-Use **Pause → World saves → Export current world**. Save the JSON file in Files. It includes the seed, position, clock, explored map, waypoints, resource changes, survival state, pack, equipment, placed stations, buildings, chest contents, selected bed and crops. Export one file per world. Your browser keeps saving automatically as before.
+Use **Pause → World saves → Export current world**. Save the JSON file in Files. It includes the seed, position, clock, explored map, waypoints, resource changes, survival state, pack, equipment, placed stations, buildings, chest contents, selected bed and crops. It also retains fitted stations, wear, bait, ammunition selection and active effects. Export one file per world. Your browser keeps saving automatically as before.
 
 Use **Import from file** on the destination device. Check the displayed seed, waypoints, explored cells and pack summary. You can cancel before replacement. Confirming loads that seed. Other seeds are untouched. **Review last recovery copy** lets you recover the previous save for the most recently replaced seed. This one local copy shares the browser’s storage limits and can be lost when site data is cleared. Keep your separate file.
 
@@ -49,7 +59,7 @@ All five biomes are open from the start. Look for changes in the plants as you l
 | Biome | New details | Gameplay view |
 | --- | --- | --- |
 | Meadows | Field poppies in open grass and blackberry bushes on damper ground | [Hillside](review/Bramble.jpg) |
-| Woodland | Copper cap mushrooms and bilberry bushes among the trees | [Forest floor](review/Caps.jpg) |
+| Woodland | Copper caps, honey morels and bilberry bushes among the trees | [Forest floor](review/Caps.jpg) |
 | Mountains | Amethyst outcrops and low clumps of golden saxifrage | [Alpine slope](review/Alpine.jpg) |
 | Marshlands | Purple water irises and white cotton sedge among the cattails | [Wetland](review/Sedge.jpg) |
 | Coastlands | Scallop shells on low beaches and sea holly higher up | [Shore](review/Dune.jpg) |
@@ -176,10 +186,10 @@ The default world uses seed 732. Append ?seed=812 to the preview to start or res
 
 ## Architecture
 
-- campaign.ts connects surface conditions, activity, combat, the traveller and the interface. activities.ts handles resource yields, fishing and station placement. provisions.ts contains item and recipe definitions, inventory, equipment, needs and save repair. encounters.ts owns the local animals and projectiles. fieldArt.ts renders the new objects. kit.ts and kit.css supply the touch controls, pack, guide and feedback.
+- campaign.ts connects surface conditions, activity, combat, the traveller and the interface. activities.ts handles resource yields, fishing and station placement. provisions.ts contains item and recipe definitions, inventory, equipment, needs and save repair. equipment.ts handles item wear, bow combinations and timed effects. encounters.ts owns the local animals and projectiles. fieldArt.ts renders the new objects. kit.ts and kit.css supply the touch controls, pack, guide and feedback.
 
-- resources.ts indexes existing trees, deposits, flowers and ten additional types of ground cover in the active window. Each entry has a stable world-local ID, a position, a biome, a label, a resource category and a regeneration timer type. The `nearby` query takes a 3D position, a radius in metres and the saved changes. Results are ordered by distance. Use it around the player on the surface. The query does not check line of sight or determine whether the traveller can reach an object.
-- patchArt.ts generates the ten new models. The same patches feed the renderer and the query, so a change of draw distance or camera direction cannot change a resource ID.
+- resources.ts indexes existing trees, deposits, flowers and eleven additional types of ground cover in the active window. Each entry has a stable world-local ID, a position, a biome, a label, a resource category and a regeneration timer type. The `nearby` query takes a 3D position, a radius in metres and the saved changes. Results are ordered by distance. Use it around the player on the surface. The query does not check line of sight or determine whether the traveller can reach an object.
+- patchArt.ts generates the eleven ground-cover models. The same patches feed the renderer and the query, so a change of draw distance or camera direction cannot change a resource ID.
 - traces.ts selects slopes, field edges and shorelines. drowned.ts samples the bed for flooded ruins. sanctuary.ts checks dry ground for ceremonial sites after earlier discoveries have been placed. discoveries.ts checks the remaining space for biome and seabed finds. observations.ts records first sightings, including cave murals, and supplies the illustrated field notes. Rendering and movement share the positions of steps, channel blocks and solid stonework. relics.ts builds and retires the stone meshes. The map continues to show the surrounding terrain.
 - weather.ts derives fronts and the timing of thunder from the world seed and saved game time. atmosphere.ts renders the sky. ambience.ts handles procedural audio. wildlife.ts batches nearby flocks, insects and fish. landforms.ts shares seeded site definitions between terrain, water and decorative meshes.
 - world.ts defines biome profiles, seeded integer hashing, elevation, terrain interpolation, habitat suitability, resource IDs and real-time regeneration intervals. Five profiles control tree colour, density and scale, ground cover, mineral colour and habitat. Each herb type uses a distinct instanced model. Deposits share low-poly geometry. Natural distribution varies with elevation and local noise. Harvesting removes herbs for five minutes, trees for two hours and minerals for four hours. Older flattened flower patches still recover.
@@ -202,7 +212,7 @@ Use Node 24, npm ci and npm run build. Vite emits dist for Vercel. Serve dist at
 
 Run `python discovery_smoke.py` for the ten discovery views, journal, filtering, map recall and reloads. Run `python backups_smoke.py` to check the save download, rejected files, confirmation, recovery copy and switching seeds. Run `python phase2_smoke.py` for the touch journey, gathering, crafting, fighting and recovery checks. For an additional Linux WebKit check in Cloud, install the Python Playwright package and its WebKit browser with system dependencies, then run `python webkit_smoke.py` against the same production server. The script tests diving and orientation changes and saves three review captures. Run `python cave_smoke.py` against the same server to test entering, reloading and exiting each cave type. Run `python biome_smoke.py` to travel from spawn through all five biomes in one session and `python drowned_smoke.py` to cross the gateway, reload and surface. Run `python steps_smoke.py` to climb the stairs, reload partway up and descend. The recorded WebKit run used Playwright 1.62.0. GitHub Actions runs the Node and Chromium checks separately.
 
-See [Phase 3 results](PHASE3.md), [Phase 2 results](PHASE2.md) and the [Phase 1 baseline](VERIFICATION.md).
+See [Phase 4 results](PHASE4.md), [Phase 3 results](PHASE3.md), [Phase 2 results](PHASE2.md) and the [Phase 1 baseline](VERIFICATION.md).
 
 ## Phase 1 graphical review
 

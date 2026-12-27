@@ -277,6 +277,12 @@ export const catalogue = {
     "Small beads packed tight around the stem. The darkest berries leave a stain on my fingertips.",
     "M40 16Q17 22 17 8q18 0 23 8 10-12 24-7-8 12-24 7M33 18a6 6 0 1 0 .1 0m14 0a6 6 0 1 0 .1 0M33 31a6 6 0 1 0 .1 0m14 0a6 6 0 1 0 .1 0M40 40a6 6 0 1 0 .1 0",
   ],
+  morel: [
+    "Field finds",
+    "Honey morel",
+    "The ridges gleam gold in the dampest woodland. A little of the cap mashed with berries draws fish to my hook.",
+    "M25 35Q14 31 33 8Q53 31 40 35ZM28 35l-3 13h16l-4-13M25 23l10 9 6-7m-13-8 12 9m-17 4 14-13m-7 16 11-11M47 36q11-33 19 0zm6 0-2 12h11l-2-12",
+  ],
   bolete: [
     "Field finds",
     "Copper cap",
