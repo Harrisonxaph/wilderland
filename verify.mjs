@@ -302,10 +302,10 @@ console.log("Packed ground fields repeat and agree with 65,536 baked pixels");
 
 import { coverBatch } from "./cover.ts";
 import { tuft } from "./art.ts";
-// Test at the two wind extrema and at rest. Every visible tip or root must
+// Sweep the conservative wind and contact envelope. Every visible tip or root must
 // have its matrix and colour in the compacted buffer, even after turning.
 const blades = new T.InstancedMesh(tuft(), new T.MeshLambertMaterial(), 625);
-const patch = coverBatch(blades, 1.9);
+const patch = coverBatch(blades, 2.5, true);
 const stands = [];
 for (let i = -2; i <= 2; i++)
   for (let j = -2; j <= 2; j++)
@@ -366,10 +366,11 @@ for (const aspect of [390 / 844, 844 / 390]) {
         .makeRotationY(r)
         .scale(point.set(w, h, d))
         .setPosition(x, y, z);
-      for (const gust of [-1.4, 0, 1.4])
+      for (const gust of [-1, 0, 1])
         for (let v = 0; v < bladePos.count; v++) {
           point.fromBufferAttribute(bladePos, v);
-          point.x += gust * point.y * point.y * 0.91;
+          point.x += gust * point.y * point.y * 1.71;
+          point.z -= gust * point.y * point.y * 1.71;
           if (bladeView.containsPoint(point.applyMatrix4(bladeMatrix))) {
             assert(drawn.has(id));
             visibleTips++;
@@ -379,6 +380,30 @@ for (const aspect of [390 / 844, 844 / 390]) {
   }
 }
 assert(visibleTips > 0);
+// A generous frustum isolates the distance test from camera culling.
+{
+  const everywhere = new T.Frustum(
+    ...Array.from(
+      { length: 6 },
+      () => new T.Plane(new T.Vector3(1, 0, 0), 100),
+    ),
+  );
+  const walker = new T.Vector3(1, 0, -1);
+  let previous = stands.length;
+  for (const radius of [16, 13.5, 11]) {
+    patch.select(everywhere, walker, radius);
+    assert(blades.count < previous);
+    previous = blades.count;
+    const ids = new Set();
+    for (let b = 0; b < blades.count; b++) {
+      blades.getColorAt(b, swatch);
+      ids.add(swatch.getHex() - 0x405000);
+    }
+    stands.forEach(([x, , z], i) => {
+      if (Math.hypot(x - walker.x, z - walker.z) < radius) assert(ids.has(i));
+    });
+  }
+}
 patch.rebuild([]);
 patch.select(bladeView);
 assert.equal(blades.count, 0);
@@ -954,5 +979,107 @@ import { project, viewport } from "./viewport.ts";
   console.log(
     samples,
     "camera-to-screen samples, orientation changes, resolution drops and pixel cap passed",
+  );
+}
+
+import {
+  floraWindow,
+  floraCell,
+  coverRadius,
+  fullRadius,
+  compactRadius,
+  regions,
+} from "./flora.ts";
+import { wildflower } from "./art.ts";
+{
+  const forms = new Set();
+  for (const region of regions) {
+    const geo = wildflower(region);
+    for (const attr of Object.values(geo.attributes))
+      assert(attr.array.every(Number.isFinite));
+    forms.add(JSON.stringify(geo.attributes.position.array));
+    geo.dispose();
+  }
+  assert.equal(forms.size, 5);
+  let heights = 0;
+  const counted = {
+    ...w,
+    height(x, z) {
+      heights++;
+      return w.height(x, z);
+    },
+  };
+  const field = floraWindow(counted);
+  const before = field(0, 0, {});
+  assert.equal(heights, 25 * 25);
+  const changes = {};
+  const { id, blade } = before.plants[0];
+  disturb(changes, id, "plant", 0);
+  const bent = field(0, 0, changes);
+  assert(!bent.plants.some((p) => p.id === id));
+  assert.equal(
+    bent.grass.find((g) => g[0] === blade[0] && g[2] === blade[2])[4],
+    0.065,
+  );
+  assert(recover(changes, 300000));
+  assert.deepEqual(field(0, 0, changes), before);
+  assert.equal(heights, 625);
+  const east = field(1, 0, changes);
+  assert.equal(heights, 750);
+  // Crossing x = 4 leaves all roots inside the maximum fade distance intact.
+  const shared = (side) =>
+    [
+      ...side.grass,
+      ...side.ferns,
+      ...side.gravel,
+      ...side.plants.map((f) => f.bloom),
+    ].filter(([x, , z]) => Math.hypot(x - 4, z) < fullRadius);
+  assert.deepEqual(shared(before), shared(east));
+  field(-7, 9, changes);
+  assert.deepEqual(field(0, 0, changes), before);
+  let radius = fullRadius;
+  for (const compact of [true, false]) {
+    for (let step = 0; step < 60; step++) {
+      const next = coverRadius(radius, compact, 1 / 60);
+      assert(Math.abs(next - radius) <= 0.100001);
+      assert(next >= compactRadius && next <= fullRadius);
+      radius = next;
+    }
+    assert.equal(radius, compact ? compactRadius : fullRadius);
+  }
+  let checked = 0;
+  for (const seed of [732, 999]) {
+    const world = generate(seed);
+    for (let a = -4; a <= 4; a++)
+      for (let b = -4; b <= 4; b++) {
+        const quarters = floraCell(world, a, b);
+        const legacy = [];
+        let state = 1 + Math.floor(world.hash(a + 39, b + 7) * 2147483645);
+        const rand = () => (state = (state * 16807) % 2147483647) / 2147483647;
+        for (let i = 0; i < 320; i++) {
+          const x = (a + rand() - 0.5) * 8,
+            z = (b + rand() - 0.5) * 8;
+          const y = world.floorAt(x, z);
+          rand();
+          if (y < 0 || y > 29 || world.noise(x * 0.45, z * 0.45) < 0.27)
+            continue;
+          rand();
+          if (rand() < 0.045) legacy.push([a + "," + b + "/" + i, x, y, z]);
+        }
+        const plants = quarters
+          .flatMap((q) => q.plants)
+          .sort((a, b) => a.bloom[6] - b.bloom[6]);
+        assert.deepEqual(
+          plants.map((p) => [p.id, ...p.bloom.slice(0, 3)]),
+          legacy,
+        );
+        checked += plants.length;
+      }
+  }
+  console.log(
+    "Seeded flora matched prior IDs and positions:",
+    checked,
+    ". Stable roots across handover:",
+    shared(before).length,
   );
 }

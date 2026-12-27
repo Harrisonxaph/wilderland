@@ -1,3 +1,4 @@
+import type { Zone } from "./world.ts";
 import * as T from "three";
 import { mergeGeometries } from "three/examples/jsm/utils/BufferGeometryUtils.js";
 let state = 4481;
@@ -87,24 +88,54 @@ export function tuft() {
     n.setXYZ(i, n.getX(i) * 0.12, 0.97, n.getZ(i) * 0.12);
   return g;
 }
-export function breeze(m: T.MeshLambertMaterial) {
-  m.onBeforeCompile = (s) => {
+// Shrink towards each plant's root before its cell leaves the loaded window.
+// Project a shared world-space wind into the randomly rotated instance axes.
+export function groundMaterial(
+  m: T.MeshLambertMaterial,
+  focus: { value: T.Vector3 },
+  radius: { value: number },
+  kind: "grass" | "flower" | "fern" | "stone",
+) {
+  const previous = m.onBeforeCompile;
+  m.customProgramCacheKey = () => "ground-" + kind;
+  m.onBeforeCompile = (s, renderer) => {
+    previous.call(m, s, renderer);
     s.uniforms.gust = wind;
-    s.fragmentShader = s.fragmentShader.replace(
-      "#include <normal_fragment_begin>",
-      `
-      float faceDirection=1.;
-      vec3 normal=normalize(vNormal);
-    `,
-    );
+    s.uniforms.walker = focus;
+    s.uniforms.reach = radius;
+    if (kind === "grass")
+      s.fragmentShader = s.fragmentShader.replace(
+        "#include <normal_fragment_begin>",
+        "float faceDirection=1.; vec3 normal=normalize(vNormal);",
+      );
+    const sway =
+      kind === "stone"
+        ? ""
+        : `
+ vec2 axis=normalize(instanceMatrix[0].xz);
+ float wave=sin(dot(origin,vec2(.73,.41))+gust*2.)+.4*sin(origin.y*2.+gust*3.);
+ vec2 bend=vec2(.74,.32)*wave;
+ ${
+   kind === "grass"
+     ? `
+ float brush=1.-smoothstep(.1,.83,dist);
+ bend+=brush*offset/max(dist,.12);
+ transformed.y*=1.-.56*brush;`
+     : ""
+ }
+ vec2 localBend=vec2(dot(axis,bend),dot(vec2(-axis.y,axis.x),bend));
+ transformed.xz+=localBend*position.y*position.y*${kind === "grass" ? ".8" : kind === "flower" ? ".047" : ".24"};
+ `;
     s.vertexShader =
-      "uniform float gust;\n" +
+      "uniform float gust, reach; uniform vec3 walker;\n" +
       s.vertexShader.replace(
         "#include <begin_vertex>",
         `#include <begin_vertex>
  vec2 origin=instanceMatrix[3].xz;
- float wave=sin(dot(origin,vec2(.73,.41))+gust*2.)+.4*sin(origin.y*2.+gust*3.);
- transformed.x+=wave*position.y*position.y*.91;`,
+ vec2 offset=origin-walker.xz;
+ float dist=length(offset);
+ ${sway}
+ transformed*=1.-smoothstep(reach*.70,reach,dist);`,
       );
   };
   return m;
@@ -149,7 +180,8 @@ export function flowerMaterial() {
   return m;
 }
 
-export function wildflower(reed = false) {
+export function wildflower(zone: Zone) {
+  const reed = zone === "Marshlands";
   const pos: number[] = [],
     uv: number[] = [],
     tones: number[] = [];
@@ -206,6 +238,63 @@ export function wildflower(reed = false) {
       vertex(a, 0.29, 4.14, 1.62);
       vertex(a, 0, 4.4, 1.9);
       vertex(b, 0.29, 4.14, 1.62);
+    }
+  } else if (zone === "Woodland") {
+    // A curled raceme with three dangling bells, each with a flared lip.
+    for (let i = 0; i < 3; i++) {
+      const side = i === 1 ? -1 : 1,
+        h = 2.21 + i * 0.53,
+        reach = (0.75 - i * 0.1) * side;
+      vertex(0, 0, h - 0.24, 1, leaf);
+      vertex(0, reach, h, 1, leaf);
+      vertex(0, 0, h - 0.05, 1, leaf);
+      for (let j = 0; j < 5; j++) {
+        const a = (j * 2 * PI) / 5,
+          b = a + (2 * PI) / 5;
+        vertex(a, 0, h + 0.04, 0.65);
+        vertex(a, 0.27, h - 0.48, 1.26);
+        vertex(b, 0.27, h - 0.48, 1.26);
+        vertex(b, 0.27, h - 0.48, 1.26);
+        vertex(a, 0.27, h - 0.48, 1.26);
+        vertex((a + b) * 0.5, 0.44, h - 0.59, 2.1);
+        for (let v = pos.length - 18; v < pos.length; v += 3) pos[v] += reach;
+      }
+    }
+  } else if (zone === "Coastlands") {
+    // A dome of small folded florets on a slender bare stem.
+    for (let i = 0; i < 12; i++) {
+      const a = (i * PI) / 6,
+        b = a + PI / 6,
+        tip = 3.33 + 0.14 * cos(3 * i);
+      vertex(a, 0, 2.79, 0.49);
+      vertex(b, 0.76, tip, 1.35);
+      vertex(a, 0.76, tip, 1.35);
+      vertex(a, 0.76, tip, 1.23);
+      vertex(b, 0.76, tip, 1.23);
+      vertex(a + 0.26, 0.41, tip + 0.34, 1.96);
+      vertex(a, 0.76, tip, 1.19);
+      vertex(a + 0.26, 0.41, tip + 0.34, 1.96);
+      vertex(a, 0, 3.8, 1.58);
+      vertex(a, 0, 3.8, 1.58);
+      vertex(a + 0.26, 0.41, tip + 0.34, 1.96);
+      vertex(b, 0.76, tip, 1.19);
+    }
+  } else if (zone === "Mountains") {
+    // White star bracts with a smaller inner whorl and golden disc.
+    for (let i = 0; i < 16; i++) {
+      const a = (i * PI) / 8,
+        r = i % 2 ? 0.72 : 1.19,
+        y = i % 2 ? 3.53 : 3.19;
+      vertex(a, 0, 3.1, 0.69);
+      vertex(a - 0.34, r * 0.43, 3.26, 1.1);
+      vertex(a, r, y, 1.56);
+      vertex(a, 0, 3.1, 0.69);
+      vertex(a, r, y, 1.56);
+      vertex(a + 0.34, r * 0.43, 3.26, 1.1);
+      if (i % 2) continue;
+      vertex(a, 0, 3.63, 1, gold);
+      vertex(a, 0.31, 3.28, 1, gold);
+      vertex(a + PI / 4, 0.31, 3.28, 1, gold);
     }
   } else {
     for (let i = 0; i < 5; i++) {

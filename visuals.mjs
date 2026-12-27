@@ -2,6 +2,8 @@ import { chromium } from "playwright-core";
 import assert from "node:assert/strict";
 import { mkdir, writeFile } from "node:fs/promises";
 const shots = [
+  ["Meadows", -8, 6, 9, "Buttercups", -0.57],
+  ["Meadows", -8, 6, 9, "Compact", -0.57],
   ["Coastlands", 21, -23, 10, "SurfaceLight", 0, 1.76],
   ["Coastlands", 21, -11, 11, "Swim"],
   ["Coastlands", 21, -23, 10, "Underwater", 0, 2.38],
@@ -14,6 +16,7 @@ const shots = [
   ["Marshlands", 4, -43, 8],
   ["Coastlands", 19, -4, 23, "Moonlight"],
   ["Meadows", 0, 0, 11, "Stride"],
+  ["Mountains", -61, 3, 10, "Edelweiss"],
 ];
 await mkdir("review", { recursive: true });
 const browser = await chromium.launch({
@@ -53,10 +56,21 @@ try {
         ),
       { x, z, hour, yaw, depth },
     );
-    await page.goto("http://127.0.0.1:3000/?inspect&hour=" + hour);
+    const preset =
+      name === "Buttercups" ? "full" : name === "Compact" ? "compact" : "";
+    await page.goto(
+      "http://127.0.0.1:3000/?inspect&hour=" + hour + "&cover=" + preset,
+    );
     await page.waitForFunction(() => window.wilderland?.frames >= 3, null, {
       timeout: 90000,
     });
+    if (preset) {
+      await page.mouse.move(700, 300);
+      await page.mouse.down();
+      await page.mouse.move(700, 264);
+      await page.mouse.up();
+      await page.waitForFunction(() => window.wilderland.pitch < -0.05);
+    }
     if (name === "SurfaceLight") {
       await page.mouse.move(691, 373);
       await page.mouse.down();
@@ -120,6 +134,15 @@ try {
       }
     }
     const state = await page.evaluate(() => window.wilderland);
+    if (preset) {
+      assert.equal(state.coverRadius, preset === "full" ? 16 : 11);
+      assert(state.blooms.Meadows > 0);
+      if (preset === "compact") {
+        assert.equal(state.loadedGrass, results[0].loadedGrass);
+        assert(state.grass < results[0].grass);
+      }
+    }
+    if (name === "Edelweiss") assert(state.blooms.Mountains > 0);
     assert(state.shadeVersion > 0);
     assert(state.outerSubmitted < state.outerLoaded);
     assert.equal(state.region, region);
@@ -209,6 +232,8 @@ try {
       triangles: state.triangles,
       draws: state.draws,
       grass: state.grass,
+      coverRadius: state.coverRadius,
+      blooms: state.blooms,
       loadedGrass: state.loadedGrass,
       outerSubmitted: state.outerSubmitted,
       outerLoaded: state.outerLoaded,

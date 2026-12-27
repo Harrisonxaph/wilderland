@@ -9,13 +9,15 @@ Phase 1 remains open for art and mobile performance acceptance. See [ART.md](ART
 | Check | Result | Evidence |
 | --- | --- | --- |
 | Phase 0 preflight | Pass | Original browser suite completed before migration. No critical regression identified in covered behaviour. |
-| TypeScript and Vite | Pass | 28 modules, 174.10 kB compressed JavaScript. Vite warns about the 654.85 kB uncompressed bundle. |
+| TypeScript and Vite | Pass | 29 modules, 175.41 kB compressed JavaScript. Vite warns about the 657.49 kB uncompressed bundle. |
 | Chunk continuity | Pass | 2,100 shared border samples across 49 tiles checked for equal height, normals, three colour channels and four surface weights. |
 | Terrain texture | Pass | Verified both periodic axes at 256 points each within 1e-10. Compared all 65,536 baked RGB pixels with the source generator. The browser checked the loaded image. A separate context intercepted the image request and rendered the fallback terrain with visible grass. |
 | Forest geometry | Pass | Checked finite attributes and texture coordinates on trunks and three crown types at both levels. Distant foliage uses only the opaque atlas region. Distant oak and willow vertex positions differ. |
 | Distant visibility | Pass | A 48-object scene over 48 portrait and landscape views retained all 366 object-view pairs with sampled vertices in view, including 156 seen only in the mirrored projection. Rejected 1,921 pairs. Checked colour and matrix pairing, trunk counts, unchanged uploads while stationary and reset to zero. |
 | Tree shade | Pass | Compared 40,000 texels across a grid shift and 32,400 more while streaming over x = 48 in seed 732, including 15,519 nonzero values. No mismatches. Reversed the sun direction, removed the test tree and verified that an unchanged camera and sun avoided a texture upload. |
-| Ground cover | Pass | A 625-tuft fixture retained all 341,686 visible vertex samples at rest and both wind extremes across 48 portrait and landscape views. Matrix and colour pairing, stable frame uploads and empty-buffer reset also passed. |
+| Ground cover | Pass | A 625-tuft fixture retained all 341,757 visible vertex samples across 48 portrait and landscape views at rest and at two conservative bend extremes. Verified colour pairing, stable uploads, empty-buffer reset and retention of every root within 16, 13.5 and 11 m. |
+| Plant placement | Pass | 1,440 blooms matched prior IDs and coordinates in 162 cells across seeds 732 and 999. All 3,425 nearby entries matched across the x = 4 m handover. Tested eviction and return, trampling, timed recovery, both range transitions, and distinct finite geometry for all five herb forms. |
+| Height sampling | Pass | The initial 25 cells used 625 height evaluations. Moving one cell east used another 125. Trampling and recovery required zero new heights. Previously, the three-sample floor function ran once for each of 320 candidates in a fresh cell, totalling 960 evaluations per cell. The new lattice uses 25. |
 | Foot placement | Pass | 384 analytical reach, drop and ankle-angle checks across three grades and both legs. A further 2,280 planted ankle samples held steady to within 0.0000001 m on straight paths at four fixed speeds and three grades. This analytical check isolates the stance curve and leg solver. Turning and speed changes may still produce sliding. |
 | Outer terrain | Pass | All 4,032 boundary coordinates and heights matched the terrain across six windows. Checked coarse heights against world generation, triangle winding, total projected area, and no buffer change on movement inside one tile. |
 | Reflection scheduling | Pass | For 240 simulated frames each, stationary, slow-pan and rapid-pan cameras requested 41, 61 and 120 captures at normal detail and 21, 31 and 61 at compact detail. Verified immediate refresh on aspect ratio change, detail change and water re-entry. |
@@ -43,35 +45,40 @@ The functional browser harness uses 900 × 540 and 390 × 844 CSS pixels. SwiftS
 
 | Gameplay image | Main triangles | Main draws | Distant objects submitted / loaded | Grass submitted / loaded | Water triangles submitted / loaded | Reflection triangles | Reflection draws |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
-| [SurfaceLight](review/SurfaceLight.jpg) | 20,250 | 17 | 0 / 1,004 | 0 / 89 | 0 / 16,076 | 0 | 0 |
-| [Swim](review/Swim.jpg) | 94,332 | 51 | 316 / 1,047 | 83 / 89 | 5,693 / 16,076 | 64,642 | 33 |
-| [Underwater](review/Underwater.jpg) | 24,954 | 15 | 0 / 1,004 | 0 / 89 | 0 / 16,076 | 0 | 0 |
-| [Traveller](review/Traveller.jpg) | 70,521 | 41 | 95 / 1,078 | 950 / 2,325 | 0 / 13,659 | 0 | 0 |
-| [Meadows](review/Meadows.jpg) | 104,288 | 52 | 341 / 1,081 | 1,785 / 2,325 | 3,230 / 13,659 | 62,595 | 32 |
-| [Mountains](review/Mountains.jpg) | 104,716 | 45 | 193 / 817 | 0 / 0 | 2,584 / 9,804 | 44,768 | 22 |
-| [LakeTurn](review/LakeTurn.jpg) | 86,840 | 48 | 214 / 1,078 | 501 / 1,784 | 7,527 / 16,076 | 54,234 | 32 |
-| [Woodland](review/Woodland.jpg) | 112,503 | 50 | 252 / 817 | 2,087 / 2,349 | 1,308 / 10,486 | 52,887 | 31 |
-| [Coastlands](review/Coastlands.jpg) | 100,411 | 51 | 326 / 1,078 | 721 / 1,784 | 6,454 / 16,076 | 66,839 | 36 |
-| [Marshlands](review/Marshlands.jpg) | 117,555 | 56 | 299 / 926 | 1,075 / 1,410 | 3,268 / 16,076 | 62,279 | 32 |
-| [Moonlight](review/Moonlight.jpg) | 105,725 | 55 | 325 / 1,071 | 721 / 1,784 | 6,454 / 16,076 | 66,839 | 36 |
-| [Stride](review/Stride.jpg) | 105,564 | 52 | 344 / 1,081 | 2,038 / 2,325 | 3,230 / 13,659 | 62,731 | 31 |
+| [Buttercups](review/Buttercups.jpg) | 89,721 | 38 | 304 / 1,063 | 2,615 / 6,425 | 2,927 / 10,975 | 58,357 | 30 |
+| [Compact](review/Compact.jpg) | 82,324 | 38 | 304 / 1,063 | 1,527 / 6,425 | 2,927 / 10,975 | 58,357 | 30 |
+| [SurfaceLight](review/SurfaceLight.jpg) | 20,250 | 17 | 0 / 1,008 | 0 / 0 | 0 / 16,076 | 0 | 0 |
+| [Swim](review/Swim.jpg) | 94,102 | 51 | 316 / 1,047 | 37 / 2,409 | 5,693 / 16,076 | 64,642 | 33 |
+| [Underwater](review/Underwater.jpg) | 24,954 | 15 | 0 / 1,004 | 0 / 0 | 0 / 16,076 | 0 | 0 |
+| [Traveller](review/Traveller.jpg) | 65,721 | 40 | 95 / 1,081 | 883 / 5,877 | 0 / 13,659 | 0 | 0 |
+| [Meadows](review/Meadows.jpg) | 106,311 | 53 | 341 / 1,081 | 2,056 / 5,877 | 3,230 / 13,659 | 62,595 | 32 |
+| [Mountains](review/Mountains.jpg) | 90,496 | 45 | 201 / 848 | 0 / 0 | 2,584 / 9,804 | 44,768 | 22 |
+| [LakeTurn](review/LakeTurn.jpg) | 75,089 | 41 | 214 / 1,078 | 466 / 3,755 | 7,527 / 16,076 | 54,234 | 32 |
+| [Woodland](review/Woodland.jpg) | 117,456 | 50 | 252 / 817 | 2,490 / 5,257 | 1,308 / 10,486 | 52,887 | 31 |
+| [Coastlands](review/Coastlands.jpg) | 99,620 | 51 | 326 / 1,078 | 637 / 3,755 | 6,454 / 16,076 | 66,839 | 36 |
+| [Marshlands](review/Marshlands.jpg) | 124,906 | 57 | 299 / 926 | 2,035 / 4,401 | 3,268 / 16,076 | 62,279 | 32 |
+| [Moonlight](review/Moonlight.jpg) | 99,620 | 51 | 326 / 1,078 | 637 / 3,755 | 6,454 / 16,076 | 66,839 | 36 |
+| [Stride](review/Stride.jpg) | 103,777 | 53 | 344 / 1,081 | 1,721 / 5,877 | 3,230 / 13,659 | 62,731 | 31 |
+| [Edelweiss](review/Edelweiss.jpg) | 112,896 | 46 | 280 / 875 | 1,487 / 3,679 | 2,619 / 9,759 | 57,132 | 27 |
 
-Across the twelve views, the renderer submitted 2,705 of 12,082 candidate distant trees and deposits and 9,961 of 16,353 loaded grass tufts. The camera check retains extra trees that might appear in the reflection. The submerged camera skips all terrestrial batches.
+Buttercups and Compact use the same seeded meadow, position, yaw and camera tilt. Only the ground cover radius is pinned by the inspection URL. At 11 m the renderer submitted 1,527 tufts compared with 2,615 at 16 m, a reduction of 41.6%. Both used the same 6,425 loaded tufts. The Edelweiss view checks the alpine plant on a snowy slope below the summit. The higher Mountains capture tests a bare summit.
 
-The [previous capture set](https://github.com/Harrisonxaph/wilderland/blob/3263aec/review/results.json) shares ten scenarios with this run. Excluding Swim and SurfaceLight, submitted water triangles fell from 50,327 to 34,055 (32.3% fewer). Main-view totals changed from 982,445 triangles and 478 draw calls to 933,077 triangles and 465 draw calls. The view at 2.38 m depth went from 60,546 triangles and 40 draw calls to 24,954 triangles and 15 draw calls.
+Across the fifteen views, the renderer submitted 3,602 of 15,128 candidate distant trees and deposits and 16,591 of 57,492 loaded grass tufts. The camera check retains extra trees that might appear in the reflection. The submerged camera skips all terrestrial batches.
 
-Frame timing, adaptive detail, shadow updates and moving poses can vary across captures. The new transparent surface, additional texture reads and up to two draws of visible lakebed objects add work above water. Submitted triangle counts do not measure pixel cost, frame time, battery consumption or sustained performance.
+The [previous capture set](https://github.com/Harrisonxaph/wilderland/blob/4f8250d/review/results.json) shares twelve scenarios with this run. Excluding the new Buttercups, Compact and Edelweiss views, the earlier run submitted 9,961 grass tufts, 1,047,659 main triangles and 533 main draws. This run submitted 10,962 tufts, 1,022,302 triangles and 524 draws. The new range transition keeps more vegetation during a detail reduction. Additional flower species can add draws at biome boundaries. The expanded cache also keeps more placements in memory on compact settings.
+
+These samples include different phases of adaptive detail, shadow refresh and animation. They do not measure pixel cost, frame time, battery consumption or sustained performance.
 
 The graphics harness checks for thirteen bones, non-empty reflection passes when water is visible, meadow oak and flower, woodland fern, alpine gravel, marsh cattail and willow instances plus nighttime lighting. During a sideways run it also checks changes in spine, neck and knee angles across five frames. The samples use Three.js renderer.info for the current main view including any shadow work and the most recent offscreen view. A separate shoreline capture drags the camera by 1.05 radians and waits for a new reflection at full confidence. Capture frequency depends on camera motion and the detail tier. Reflection counts describe one offscreen frame, not an average across the run. Raw data is in review/results.json. For the running and swimming captures the sampled position can differ slightly from the frame saved by the browser. The main totals already include water. The portrait camera looks away from the lake. The two submerged views switch to a separate surface underside. The portrait and both submerged views omit planar reflections. These figures measure scene submissions and cannot establish the sustained frame rate.
 
 ## Separate Linux WebKit run
 
-Playwright 1.62.0 ran WebKit 26.5 with WebGL 2 and software rendering in Cloud. In a touch-enabled context, the swimmer moved forward in landscape, dived, changed between 844 × 390 and 390 × 844 seven times, then surfaced in portrait. All seven immediate screenshots had visible scene contrast. The three settled captures also passed. The browser reported no console or page errors. See [swimming](review/WebKitSwim.jpg), [diving](review/WebKitDive.jpg) and [surfacing](review/WebKitRise.jpg). These images are separate from the twelve Chromium samples.
+Playwright 1.62.0 ran WebKit 26.5 with WebGL 2 and software rendering in Cloud. In a touch-enabled context, the swimmer moved forward in landscape, dived, changed between 844 × 390 and 390 × 844 seven times, then surfaced in portrait. All seven immediate screenshots had visible scene contrast. The three settled captures also passed. The browser reported no console or page errors. See [swimming](review/WebKitSwim.jpg), [diving](review/WebKitDive.jpg) and [surfacing](review/WebKitRise.jpg). These images are separate from the fifteen Chromium samples.
 
 An earlier WebKit check found a transient blank canvas with the HUD still visible immediately after a viewport swap. A six-swap diagnostic saw five blank immediate captures before the change. With the reusable buffer all 18 samples contained image detail, sampled immediately and at two later frame thresholds for each swap. The repository's webkit_smoke.py retains the seven-swap regression. Screenshot sampling cannot rule out every transient frame. A change that needs a larger allocation can still clear the canvas.
 
 ## Unverified physical performance
 
-The player reported successful device checks and noticed late tree shade on the prior build. The foliage, extended shade, avatar and revised water rendering still need physical review. Test diving, an upward swipe, surfacing near the bank, shallow visibility, and the cost of transparent water on a long swim. Check the transition from soft shade to detailed shadows when approaching trees at sunrise and noon. Look for shifts on slopes and flicker in the leaf edges while rotating in the woodland. Sustained 30 FPS on iPhone and iPad Safari remains unverified. The Cloud executor has no attached iOS device. Neither Linux WebKit nor Chromium software rendering can establish iOS Safari GPU throughput or thermal stability.
+The player reported successful device checks and noticed late tree shade on the prior build. The new meadow, extended shade, avatar and revised water rendering still need physical review. Walk east across the meadow and back while turning toward the lake. Check that grass bends locally and that whole rows do not appear at once when moving or changing detail. Test diving, an upward swipe, surfacing near the bank, shallow visibility, and the cost of transparent water on a long swim. Check the transition from soft shade to detailed shadows when approaching trees at sunrise and noon. Look for shifts on slopes and flicker in the leaf edges while rotating in the woodland. Sustained 30 FPS on iPhone and iPad Safari remains unverified. The Cloud executor has no attached iOS device. Neither Linux WebKit nor Chromium software rendering can establish iOS Safari GPU throughput or thermal stability.
 
 For device acceptance, record the device, OS, orientation and power mode. After warmup, traverse woodland, mountains, marshland and coast, swim at the surface and underwater, cross multiple tile boundaries, rotate the device and reopen the saved world. Use pause to record recent and average FPS throughout two six-minute cycles. Check sustained 30 FPS, stalls at tile changes, camera clipping, background recovery and touch responsiveness. Repeat on both form factors. Device testing and visual approval remain outstanding.

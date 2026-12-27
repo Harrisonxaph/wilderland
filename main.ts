@@ -1,3 +1,11 @@
+import {
+  bloomLimit,
+  floraWindow,
+  regions,
+  coverRadius,
+  fullRadius,
+  compactRadius,
+} from "./flora.ts";
 import { project, viewport } from "./viewport.ts";
 import { distantInstances, mirroredView } from "./distant.ts";
 import { pine, broadleaf, foliageAtlas, bole } from "./forest.ts";
@@ -9,14 +17,14 @@ import { wakeTrail, shoreline, shoreVertex, shoreFragment } from "./shore.ts";
 import { cadence, foothold, solveLeg } from "./gait.ts";
 import { traveller } from "./traveller.ts";
 import { reflection } from "./reflection.ts";
-import { generate, biomes, recover, disturb, type NodeData } from "./world.ts";
+import { generate, recover, disturb, type NodeData } from "./world.ts";
 import { journal, atlas } from "./journal.ts";
 import { stream } from "./stream.ts";
 import * as T from "three";
 import {
   paint,
   tuft,
-  breeze,
+  groundMaterial,
   deposit,
   bracken,
   wildflower,
@@ -25,8 +33,6 @@ import {
 } from "./art.ts";
 const { sin, cos, hypot, max, min, PI } = Math,
   clamp = T.MathUtils.clamp;
-let seed = 732;
-const rand = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
 const scene = new T.Scene(),
   camera = new T.PerspectiveCamera(58, 1, 0.08, 550),
   renderer = new T.WebGLRenderer({ antialias: false });
@@ -92,7 +98,7 @@ const wake = wakeTrail();
 groundMap.wrapS = groundMap.wrapT = T.RepeatWrapping;
 groundMap.repeat.setScalar(8);
 groundMap.anisotropy = 2;
-const { noise, floorAt } = world,
+const { floorAt } = world,
   terrain = stream(scene, world, groundMap, ripples, depths.bed);
 const terrestrial = new T.Group();
 scene.add(terrestrial);
@@ -145,8 +151,6 @@ water.frustumCulled = false;
 water.renderOrder = -1;
 scene.add(water);
 
-const grass: number[][] = [],
-  flowers: number[][] = [];
 // Each 4.8 m grid cell has at most one node. Even the full 122 m
 // radius fits in 52 cells per axis including both partial edge cells.
 const capacity = 52 * 52,
@@ -368,161 +372,89 @@ function occlusion() {
 }
 
 // Reuse fixed GPU buffers as meadow tiles move in and out of range.
+const coverProbe = params.has("inspect") ? params.get("cover") : null;
+const reach = { value: coverProbe === "compact" ? compactRadius : fullRadius };
 const blades = batch(
   tuft(),
-  breeze(new T.MeshLambertMaterial({ side: T.DoubleSide, vertexColors: true })),
-  grass,
+  groundMaterial(
+    new T.MeshLambertMaterial({ side: T.DoubleSide, vertexColors: true }),
+    terrain.contact,
+    reach,
+    "grass",
+  ),
+  [],
   false,
   8000,
 );
-const blossom = flowerMaterial();
-const reeds = batch(wildflower(true), blossom, [], false, 600);
-const blooms = batch(wildflower(), blossom, flowers, false, 600);
-// Cache ground samples across overlapping tile windows and trampling updates.
+const blossom = groundMaterial(
+  flowerMaterial(),
+  terrain.contact,
+  reach,
+  "flower",
+);
+const species = regions.map((region) => {
+  const mesh = batch(wildflower(region), blossom, [], false, 25 * bloomLimit);
+  return { region, mesh, group: coverBatch(mesh, 1.05, true) };
+});
 const ferns = batch(
   bracken(),
-  new T.MeshLambertMaterial({
-    vertexColors: true,
-    side: T.DoubleSide,
-    emissive: 0x101805,
-  }),
-  [],
-  false,
-  280,
-);
-const scree = batch(
-  new T.IcosahedronGeometry(),
-  new T.MeshLambertMaterial({ flatShading: true, map: grain }),
+  groundMaterial(
+    new T.MeshLambertMaterial({
+      vertexColors: true,
+      side: T.DoubleSide,
+      emissive: 0x101805,
+    }),
+    terrain.contact,
+    reach,
+    "fern",
+  ),
   [],
   false,
   625,
 );
-// Wind shifts the blade tips by up to 1.4 * 0.91 * 1.2² in mesh space.
-const turf = coverBatch(blades, 1.9),
-  undergrowth = coverBatch(ferns),
-  stonesOnGround = coverBatch(scree),
-  petals = coverBatch(blooms),
-  rushes = coverBatch(reeds);
-const groundBatches = [turf, undergrowth, stonesOnGround, petals, rushes];
+const scree = batch(
+  new T.IcosahedronGeometry(),
+  groundMaterial(
+    new T.MeshLambertMaterial({ flatShading: true, map: grain }),
+    terrain.contact,
+    reach,
+    "stone",
+  ),
+  [],
+  false,
+  625,
+);
+// The maximum local blade displacement is (.81 * 1.4 + 1) * 1.2² * .8.
+const turf = coverBatch(blades, 2.5, true),
+  undergrowth = coverBatch(ferns, 0.2, true),
+  stonesOnGround = coverBatch(scree, 0, true);
+const groundBatches = [
+  turf,
+  undergrowth,
+  stonesOnGround,
+  ...species.map((s) => s.group),
+];
 const groundView = new T.Frustum(),
   groundVP = new T.Matrix4();
-const plantCache = new Map<string, Float64Array>();
+const meadow = floraWindow(world);
 let meadowX = Infinity,
   meadowZ = Infinity;
-const plantIds: string[] = [];
+let flowers: ReturnType<typeof meadow>["plants"] = [];
 function refreshMeadow() {
   const mx = Math.round(p.x / 8),
     mz = Math.round(p.z / 8);
   if (mx === meadowX && mz === meadowZ) return;
   meadowX = mx;
   meadowZ = mz;
-  grass.length = flowers.length = plantIds.length = 0;
-  const radius = detailRange < 32 ? 1 : 2;
-  const retained = new Set<string>();
-  const fronds: number[][] = [],
-    gravel: number[][] = [];
-  for (let a = mx - radius; a <= mx + radius; a++)
-    for (let b = mz - radius; b <= mz + radius; b++) {
-      const key = a + "," + b;
-      retained.add(key);
-      const cached = plantCache.has(key);
-      if (!cached) plantCache.set(key, new Float64Array(320));
-      const heights = plantCache.get(key)!;
-      seed = 1 + Math.floor(world.hash(a + 39, b + 7) * 2147483645);
-      for (let i = 0; i < 320; i++) {
-        const x = (a + rand() - 0.5) * 8,
-          z = (b + rand() - 0.5) * 8,
-          y = cached ? heights[i] : (heights[i] = floorAt(x, z)),
-          s = 0.13 + rand() * 0.28;
-        if (i % 13 === 0 && y > -0.11) {
-          const k = world.hash(a * 320 + i, b);
-          const zone = world.zone(x, z, y);
-          if (zone === "Coastlands" || zone === "Mountains" || k < 0.095) {
-            const r = (0.035 + 0.23 * k * k) * (zone === "Mountains" ? 2 : 1);
-            gravel.push([
-              x,
-              y - 0.024,
-              z,
-              r,
-              r * (0.39 + k * 0.41),
-              r * 0.68,
-              i,
-              zone === "Mountains" ? 0x777e89 : 0x907c63,
-            ]);
-          } else if (
-            y > 0 &&
-            fronds.length < 280 &&
-            k <
-              (zone === "Woodland" ? 0.71 : zone === "Marshlands" ? 0.31 : 0.21)
-          ) {
-            const r = 0.48 + s * 1.62;
-            fronds.push([
-              x,
-              y - 0.039,
-              z,
-              r,
-              r,
-              r,
-              i,
-              zone === "Marshlands"
-                ? 0x809637
-                : zone === "Woodland"
-                  ? 0x669442
-                  : 0x93aa38,
-            ]);
-          }
-        }
-        if (y < 0 || y > 29 || noise(x * 0.45, z * 0.45) < 0.27) continue;
-        const region = world.zone(x, z, y),
-          profile = biomes[region],
-          id = a + "," + b + "/" + i,
-          depressed = !!log.data.changes[id],
-          h = depressed
-            ? 0.065
-            : s *
-              (region === "Marshlands"
-                ? 2.4
-                : region === "Mountains"
-                  ? 0.56
-                  : 1);
-        grass.push([
-          x,
-          y - 0.048,
-          z,
-          s * (region === "Marshlands" ? 0.27 : 0.373),
-          h,
-          s * (region === "Marshlands" ? 0.235 : 0.321),
-          i,
-          profile.grass[rand() < 0.5 ? 0 : 1],
-        ]);
-        if (rand() < 0.045 && flowers.length < 600 && !depressed) {
-          plantIds.push(id);
-          const width =
-            region === "Marshlands"
-              ? 0.085
-              : region === "Woodland"
-                ? 0.069
-                : 0.082;
-          flowers.push([
-            x,
-            y,
-            z,
-            width,
-            (h * 0.88 + (region === "Marshlands" ? 0.14 : 0.093)) / 3,
-            width,
-            i,
-            profile.flower,
-          ]);
-        }
-      }
-    }
-  for (const key of plantCache.keys())
-    if (!retained.has(key)) plantCache.delete(key);
-  turf.rebuild(grass);
-  undergrowth.rebuild(fronds);
-  stonesOnGround.rebuild(gravel);
-  petals.rebuild(flowers.filter((f) => f[7] !== biomes.Marshlands.flower));
-  rushes.rebuild(flowers.filter((f) => f[7] === biomes.Marshlands.flower));
+  const field = meadow(mx, mz, log.data.changes);
+  flowers = field.plants;
+  turf.rebuild(field.grass);
+  undergrowth.rebuild(field.ferns);
+  stonesOnGround.rebuild(field.gravel);
+  for (const { region, group } of species)
+    group.rebuild(
+      flowers.filter((f) => f.region === region).map((f) => f.bloom),
+    );
 }
 const scale = new T.Vector3();
 const hero = new T.Group(),
@@ -946,11 +878,11 @@ renderer.setAnimationLoop((t) => {
     camera.lookAt(p.x, p.y + 1.6, p.z);
   }
   occlusion();
-  refreshMeadow();
+  if (!submerged) refreshMeadow();
   if (speed && !jump && !swimming)
-    flowers.forEach(([x, , z], i) => {
+    flowers.forEach(({ bloom: [x, , z], id }) => {
       if ((x - p.x) ** 2 + (z - p.z) ** 2 < 0.16) {
-        disturb(log.data.changes, plantIds[i], "plant");
+        disturb(log.data.changes, id, "plant");
         meadowX = Infinity;
       }
     });
@@ -1050,7 +982,9 @@ renderer.setAnimationLoop((t) => {
   );
   if (!submerged) {
     outer.select(groundView, visibleWater ? reflectedView(camera) : undefined);
-    for (const group of groundBatches) group.select(groundView);
+    if (coverProbe !== "full" && coverProbe !== "compact")
+      reach.value = coverRadius(reach.value, compact, dt);
+    for (const group of groundBatches) group.select(groundView, p, reach.value);
   }
   depths.bed.update(p, submerged || visibleWater, submerged, groundView);
 
@@ -1068,8 +1002,7 @@ renderer.setAnimationLoop((t) => {
         depths.bed.weeds,
         depths.bed.stones,
         blades,
-        blooms,
-        reeds,
+        ...species.map((s) => s.mesh),
         ferns,
         scree,
         stones,
@@ -1128,8 +1061,15 @@ renderer.setAnimationLoop((t) => {
       outerSubmitted: submerged ? 0 : farTrunks.count + distantRocks.count,
       grass: submerged ? 0 : blades.count,
       loadedGrass: turf.total,
-      flowers: blooms.count,
-      cattails: reeds.count,
+      coverRadius: reach.value,
+      flowers: species.reduce(
+        (sum, s) => (s.region === "Marshlands" ? sum : sum + s.mesh.count),
+        0,
+      ),
+      cattails: species.find((s) => s.region === "Marshlands")!.mesh.count,
+      blooms: Object.fromEntries(
+        species.map((s) => [s.region, submerged ? 0 : s.mesh.count]),
+      ),
       ferns: ferns.count,
       gravel: scree.count,
       pixelRatio: drawScale,
@@ -1179,12 +1119,10 @@ renderer.setAnimationLoop((t) => {
       " s";
     if (fps < 29 && detailRange > 24) {
       detailRange -= 7;
-      meadowX = Infinity;
       cell = "";
     }
     if (fps > 48 && detailRange < 38) {
       detailRange += 7;
-      meadowX = Infinity;
       cell = "";
     }
     if (fps < 29 && ratio > 0.7) {

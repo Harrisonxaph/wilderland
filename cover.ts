@@ -2,7 +2,7 @@ import * as T from "three";
 
 // Placement is generated in 8 m cell order. Keep the corresponding spans of
 // each instance buffer together, including when a cell straddles the camera.
-export function coverBatch(mesh: T.InstancedMesh, sway = 0) {
+export function coverBatch(mesh: T.InstancedMesh, sway = 0, quarters = false) {
   const max = mesh.instanceMatrix.count;
   const transforms = new Float32Array(max * 16),
     colors = new Float32Array(max * 3);
@@ -27,7 +27,7 @@ export function coverBatch(mesh: T.InstancedMesh, sway = 0) {
   mesh.geometry.computeBoundingBox();
   const box = mesh.geometry.boundingBox!;
   const halfX = Math.max(Math.abs(box.min.x), Math.abs(box.max.x)) + sway;
-  const halfZ = Math.max(Math.abs(box.min.z), Math.abs(box.max.z));
+  const halfZ = Math.max(Math.abs(box.min.z), Math.abs(box.max.z)) + sway;
   let total = 0;
   function rebuild(points: number[][]) {
     if (points.length > max)
@@ -39,8 +39,8 @@ export function coverBatch(mesh: T.InstancedMesh, sway = 0) {
       lastZ = Infinity;
     for (let i = 0; i < points.length; i++) {
       const [x, y, z, w, h, d, r, c] = points[i];
-      const a = Math.round(x / 8),
-        b = Math.round(z / 8);
+      const a = quarters ? Math.floor(x / 4) : Math.round(x / 8),
+        b = quarters ? Math.floor(z / 4) : Math.round(z / 8);
       if (a !== lastX || b !== lastZ) {
         spans.push({ bounds: new T.Box3(), visible: false, first: i, end: i });
         lastX = a;
@@ -63,10 +63,16 @@ export function coverBatch(mesh: T.InstancedMesh, sway = 0) {
       color.set(c).toArray(colors, i * 3);
     }
   }
-  function select(view: T.Frustum) {
+  function select(view: T.Frustum, focus?: T.Vector3, radius = Infinity) {
     let dirty = false;
     for (const span of spans) {
-      const visible = view.intersectsBox(span.bounds);
+      const { min, max } = span.bounds;
+      const visible =
+        view.intersectsBox(span.bounds) &&
+        (!focus ||
+          Math.max(0, min.x - focus.x, focus.x - max.x) ** 2 +
+            Math.max(0, min.z - focus.z, focus.z - max.z) ** 2 <
+            radius * radius);
       if (visible !== span.visible) dirty = true;
       span.visible = visible;
     }

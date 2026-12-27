@@ -1,0 +1,147 @@
+import { biomes, type World, type Zone, type Changes } from "./world.ts";
+
+export const regions = Object.keys(biomes) as Zone[];
+export const bloomLimit = 32;
+export const fullRadius = 16,
+  compactRadius = 11;
+export function coverRadius(current: number, compact: boolean, dt: number) {
+  const target = compact ? compactRadius : fullRadius;
+  return current + Math.max(-6 * dt, Math.min(6 * dt, target - current));
+}
+
+type Plant = { id: string; region: Zone; bloom: number[]; blade: number[] };
+function patch() {
+  return {
+    grass: [] as number[][],
+    plants: [] as Plant[],
+    ferns: [] as number[][],
+    gravel: [] as number[][],
+  };
+}
+
+// The two-metre collision lattice covers all 320 candidates with 25 samples.
+// Keep the original PRNG order and candidate indices for existing plant saves.
+export function floraCell(world: World, a: number, b: number) {
+  const quarters = Array.from({ length: 4 }, patch);
+  const left = a * 8 - 4,
+    top = b * 8 - 4;
+  const heights = Array.from({ length: 25 }, (_, i) =>
+    world.height(left + 2 * (i % 5), top + 2 * Math.floor(i / 5)),
+  );
+  const sample = (x: number, z: number) =>
+    heights[(x - left + 5 * (z - top)) / 2];
+  let seed = 1 + Math.floor(world.hash(a + 39, b + 7) * 2147483645),
+    blooms = 0;
+  const rand = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
+  for (let i = 0; i < 320; i++) {
+    const x = (a + rand() - 0.5) * 8,
+      z = (b + rand() - 0.5) * 8,
+      y = world.floorAt(x, z, sample),
+      s = 0.13 + rand() * 0.28;
+    const part = quarters[(x >= a * 8 ? 1 : 0) + (z >= b * 8 ? 2 : 0)];
+    if (i % 13 === 0 && y > -0.11) {
+      const k = world.hash(a * 320 + i, b),
+        zone = world.zone(x, z, y);
+      if (zone === "Coastlands" || zone === "Mountains" || k < 0.095) {
+        const r = (0.035 + 0.23 * k * k) * (zone === "Mountains" ? 2 : 1);
+        part.gravel.push([
+          x,
+          y - 0.024,
+          z,
+          r,
+          r * (0.39 + k * 0.41),
+          r * 0.68,
+          i,
+          zone === "Mountains" ? 0x777e89 : 0x907c63,
+        ]);
+      } else if (
+        y > 0 &&
+        k < (zone === "Woodland" ? 0.71 : zone === "Marshlands" ? 0.31 : 0.21)
+      ) {
+        const r = 0.48 + s * 1.62;
+        part.ferns.push([
+          x,
+          y - 0.039,
+          z,
+          r,
+          r,
+          r,
+          i,
+          zone === "Marshlands"
+            ? 0x809637
+            : zone === "Woodland"
+              ? 0x669442
+              : 0x93aa38,
+        ]);
+      }
+    }
+    if (y < 0 || y > 29) continue;
+    const density = world.noise(x * 0.45, z * 0.45);
+    if (density < 0.27) continue;
+    const region = world.zone(x, z, y),
+      profile = biomes[region],
+      marsh = region === "Marshlands";
+    const h =
+      s * (marsh ? 2.4 : region === "Mountains" ? 0.56 : 0.78 + 0.83 * density);
+    const blade = [
+      x,
+      y - 0.048,
+      z,
+      s * (marsh ? 0.27 : 0.455),
+      h,
+      s * (marsh ? 0.235 : 0.39),
+      i,
+      profile.grass[rand() < 0.5 ? 0 : 1],
+    ];
+    if (rand() < 0.045 && blooms < bloomLimit) {
+      blooms++;
+      const width = marsh ? 0.085 : region === "Woodland" ? 0.082 : 0.095;
+      const bloom = [
+        x,
+        y,
+        z,
+        width,
+        (h * 0.88 + (marsh ? 0.14 : 0.112)) / 3,
+        width,
+        i,
+        profile.flower,
+      ];
+      part.plants.push({ id: a + "," + b + "/" + i, region, bloom, blade });
+    } else part.grass.push(blade);
+  }
+  return quarters;
+}
+
+// Changes are overlaid on immutable cell data. Adjacent steps replace only
+// the entering row or column. The closest edge is always at least 16 m away.
+export function floraWindow(world: World) {
+  const cache = new Map<string, ReturnType<typeof floraCell>>();
+  return (mx: number, mz: number, changes: Changes) => {
+    const retained = new Set<string>(),
+      field = patch();
+    for (let a = mx - 2; a <= mx + 2; a++)
+      for (let b = mz - 2; b <= mz + 2; b++) {
+        const key = a + "," + b;
+        retained.add(key);
+        let cell = cache.get(key);
+        if (!cell) cache.set(key, (cell = floraCell(world, a, b)));
+        for (const part of cell) {
+          field.grass.push(...part.grass);
+          field.ferns.push(...part.ferns);
+          field.gravel.push(...part.gravel);
+          for (const plant of part.plants) {
+            if (changes[plant.id]) {
+              const flat = plant.blade.slice();
+              flat[4] = 0.065;
+              field.grass.push(flat);
+            } else {
+              field.grass.push(plant.blade);
+              field.plants.push(plant);
+            }
+          }
+        }
+      }
+    for (const key of cache.keys()) if (!retained.has(key)) cache.delete(key);
+    return field;
+  };
+}

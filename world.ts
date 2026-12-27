@@ -138,16 +138,16 @@ export function generate(seed: number) {
     if (Math.hypot(x, z) < 13) return "Meadows";
     return noise(x / 54 + 5, z / 54 + 17) > 0.47 ? "Woodland" : "Meadows";
   }
-  function floorAt(x: number, z: number) {
+  function floorAt(x: number, z: number, sample = height) {
     const i = 2 * Math.floor(x / 2),
       j = 2 * Math.floor(z / 2),
       a = (x - i) / 2,
       b = (z - j) / 2,
-      l = height(i + 2, j),
-      r = height(i, j + 2);
+      l = sample(i + 2, j),
+      r = sample(i, j + 2);
     return a + b <= 1
-      ? height(i, j) * (1 - a - b) + l * a + r * b
-      : height(i + 2, j + 2) * (a + b - 1) + l * (1 - b) + r * (1 - a);
+      ? sample(i, j) * (1 - a - b) + l * a + r * b
+      : sample(i + 2, j + 2) * (a + b - 1) + l * (1 - b) + r * (1 - a);
   }
   function populate(cx: number, cz: number) {
     const out = [];

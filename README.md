@@ -24,8 +24,8 @@ The default world uses seed 732. Append ?seed=812 to the preview to start or res
 
 ## Architecture
 
-- world.ts defines biome profiles, seeded integer hashing, elevation, terrain interpolation, habitat suitability, resource IDs and real-time regeneration intervals. Five profiles control tree colour, density and scale, ground cover, mineral colour and habitat. Flora and deposits share low-poly geometry. Natural distribution varies with elevation and local noise. Walking on flowering plants flattens them for five minutes. Tree and mineral timers are available for future interactions. There is no harvesting, crafting, construction, character progression or combat.
-- ground.mjs generates the packed terrain texture. cover.ts culls ground vegetation and loose stones in eight-metre cells while keeping plant identifiers and trampling independent of the camera.
+- world.ts defines biome profiles, seeded integer hashing, elevation, terrain interpolation, habitat suitability, resource IDs and real-time regeneration intervals. Five profiles control tree colour, density and scale, ground cover, mineral colour and habitat. Each herb type uses a distinct instanced model. Deposits share low-poly geometry. Natural distribution varies with elevation and local noise. Walking on flowering plants flattens them for five minutes. Tree and mineral timers are available for future interactions. There is no harvesting, crafting, construction, character progression or combat.
+- ground.mjs generates the packed terrain texture. flora.ts caches seeded placements in eight-metre cells and overlays trampling without rerolling IDs. cover.ts culls ground vegetation and loose stones in four-metre groups. art.ts builds five flower forms and applies wind, contact and distance falloff.
 - stream.ts keeps a seven-by-seven window of 48 m tiles. Each has 24 × 24 cells. Heights, surface colours and normals sample global coordinates including adjacent terrain. Leaving tiles dispose of geometry. Returning tiles regenerate from the seed. horizon.ts joins the playable window to a coarser world-aligned surface. Extra distant peaks serve as scenery. The playable surface has no artificial edge. Very large coordinates remain subject to WebGL precision limits.
 - journal.ts handles versioned per-seed local saves, four-metre discovery cells, waypoint controls and canvas cartography. Environmental changes use sparse ID-to-expiry entries. Regeneration continues while the game is closed.
 - forest.ts generates the foliage atlas, branches, roots and distant tree silhouettes. distant.ts selects visible distant instances across the main and mirrored views. shade.ts projects soft tree shade beyond the detailed shadow range.
@@ -46,7 +46,13 @@ See VERIFICATION.md for results and open device checks.
 
 [Art sources, licences and limitations](ART.md) · [Verification](VERIFICATION.md) · [Render samples](review/results.json)
 
-Run npm run visuals against the local production server to capture twelve real WebGL views. The harness selects known coordinates using local saves in isolated browser contexts. These are rendered gameplay images with no post-processing.
+Run npm run visuals against the local production server to capture fifteen real WebGL views. The harness selects known coordinates using local saves in isolated browser contexts. These are rendered gameplay images with no post-processing.
+
+| Full vegetation range | Compact vegetation range |
+| --- | --- |
+| ![Buttercups at 16 metres](review/Buttercups.jpg) | ![Buttercups at 11 metres](review/Compact.jpg) |
+
+For a controlled comparison, `?inspect&cover=full` and `?inspect&cover=compact` pin only the vegetation radius. Resolution, tree detail and reflections still adapt.
 
 ![Meadows at sunrise](review/Meadows.jpg)
 
