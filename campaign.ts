@@ -89,7 +89,9 @@ export function campaign(
   let sightId = "",
     props: Piece[] = [],
     propIndex = 0;
+  let skippedPack: string | undefined;
   function pause() {
+    foes.watch.cancel();
     reset();
     held = false;
     job = undefined;
@@ -317,7 +319,13 @@ export function campaign(
     }
 
     if (foes.cooldown > 0 || foes.guarding || foes.dodging) return;
-    if (foes.watch.closest(p)) {
+    if (foes.watch.searching) {
+      foes.watch.cancel();
+      ui.notice("Search cancelled");
+      return;
+    }
+    const pack = foes.watch.closest(p);
+    if (pack && pack !== skippedPack) {
       ui.notice(foes.watch.claim(p, foes.herd));
       save();
       return;
@@ -343,7 +351,21 @@ export function campaign(
     if (!job) ui.notice("Catch your breath");
   }
   function cycle() {
-    if (job) return;
+    if (job || foes.watch.searching) return;
+    const pack = foes.watch.closest(p);
+    if (pack && pack !== skippedPack) {
+      skippedPack = pack;
+      propIndex = index = 0;
+      return;
+    }
+    if (
+      pack &&
+      ((propIndex + 1 >= props.length && !targets.length) ||
+        (propIndex >= props.length && index + 1 >= targets.length))
+    ) {
+      skippedPack = undefined;
+      return;
+    }
     if (propIndex < props.length) {
       propIndex++;
       index = 0;
@@ -450,6 +472,27 @@ export function campaign(
       time,
       e.yaw,
     );
+    if (foes.watch.searching) {
+      if (
+        !e.land ||
+        e.moving ||
+        held ||
+        foes.guarding ||
+        foes.dodging ||
+        foes.cooldown > 0 ||
+        foes.hurt > 0.73 ||
+        !life.hp
+      ) {
+        foes.watch.cancel();
+        ui.notice("Search interrupted");
+      } else {
+        const message = foes.watch.claim(p, foes.herd, dt);
+        if (message) {
+          ui.notice(message);
+          save();
+        }
+      }
+    }
     if (e.swimming || e.cave) {
       held = false;
       buffer = 0;
@@ -619,18 +662,22 @@ export function campaign(
       warning,
       !!life.gear.shield && oneHand(weapon),
     );
+    const pack = e.land && !job ? foes.watch.closest(p) : undefined;
+    if (!pack || (!targets.length && !props.length)) skippedPack = undefined;
     ui.update(
       dt,
       e.land ? targets[index] : undefined,
-      targets.length + props.length,
+      targets.length + props.length + Number(!!pack && !foes.watch.searching),
       job,
       victim,
       blocked,
       foes.hurt,
       fire,
       e.swimming || e.cave,
-      e.land && !job && foes.watch.closest(p)
-        ? "Open supply pack"
+      pack && skippedPack !== pack
+        ? foes.watch.searching
+          ? "Cancel search"
+          : "Open supply pack"
         : e.land && props[propIndex]
           ? home.describe(props[propIndex])
           : "",

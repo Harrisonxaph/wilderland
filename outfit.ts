@@ -8,13 +8,13 @@ export const palette = {
   nature: 0x74ff82,
 };
 export const lore = {
-  fire: "Scorch for three seconds. Charge to spread flame to nearby enemies. Raise a light outside battle.",
+  fire: "Scorch for three seconds, one in rain or water. Charge to spread flame to nearby enemies. Raise a light outside battle.",
   frost:
     "Slow the target. A charged bolt briefly freezes it. Cast over shallow water to lay ice.",
   lightning:
     "Arc to one nearby enemy, or two in rain or on charge. Cover blocks arcs.",
   nature:
-    "Heal on impact. A charged hit also roots. Tend nearby planted crops outside battle.",
+    "Heal 4 on hitting a hostile creature, or 8 on charge. A charged hit also roots. Tend nearby planted crops outside battle.",
 };
 export function rollCost(l: Survival) {
   const g = l.gear;

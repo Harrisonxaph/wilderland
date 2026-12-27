@@ -36,18 +36,44 @@ export function guardians(
     }
     return best;
   }
-  function claim(p: Position, herd: Map<string, Beast>) {
+  let search: { id: string; left: number } | undefined;
+  function cancel() {
+    search = undefined;
+  }
+  function claim(p: Position, herd: Map<string, Beast>, dt = 0) {
     const id = closest(p);
-    if (!id) return "";
+    if (!id || (search && search.id !== id)) {
+      const was = search;
+      cancel();
+      return was ? "Search interrupted" : "";
+    }
     const c = herd.get(id);
-    if (c && distance(c, p) < 2.6 && !c.stagger)
-      return "Guard too close · Lure it away";
+    if (!c && !changes[id]) {
+      cancel();
+      return "Keeper nearby · Wait";
+    }
+    if (c && c.stagger <= 0) {
+      const alert =
+        c.angry || (c.suspicion ?? 0) >= 1 || c.alarm > 0 || c.provoked > 0;
+      if (alert || distance(c, p) < 2.6) {
+        cancel();
+        return alert
+          ? "Spotted · Break sight or stagger"
+          : "Guard too close · Lure it away";
+      }
+      if (!search) {
+        search = { id, left: 0.75 };
+        return "Searching · Stay still";
+      }
+      if ((search.left -= dt) > 0) return "";
+    }
+    cancel();
     const material = beasts[sites.get(id)!.species].material;
     changes["pack:" + id] = Date.now() + 900000;
     sites.delete(id);
     give(l, { [material]: 2, bandage: 2, arrow: 6 });
     return (
-      (c && !c.angry ? "Unseen · " : "") +
+      (c && !c.angry && c.stagger <= 0 ? "Unseen · " : "") +
       "2 " +
       items[material].name +
       " · 2 bandages · 6 arrows"
@@ -63,7 +89,18 @@ export function guardians(
     night: boolean,
   ) {
     const d = distance(c, p);
-    if (c.angry || c.provoked > 0 || c.alarm > 0) {
+    if (c.angry && d < 18 && !blocked(c, p)) {
+      c.lastSeen = { x: p.x, y: p.y, z: p.z };
+      c.searchTime = 3;
+      return true;
+    }
+    if (c.angry && c.lastSeen && d < 18) {
+      c.suspicion = 0.72;
+      c.alarm = c.provoked = 0;
+      return false;
+    }
+    if (c.provoked > 0 || c.alarm > 0) {
+      c.cue = c.alarm > 0 ? "Alarm" : "Hit";
       c.suspicion = 1;
       return true;
     }
@@ -75,6 +112,11 @@ export function guardians(
       !blocked(c, p);
     const heard = d < Math.max(1.45, noise * 0.84);
     const attention = heard || sees;
+    if (attention) {
+      c.cue = sees ? "Sight" : "Noise";
+      c.lastSeen = { x: p.x, y: p.y, z: p.z };
+      c.searchTime = 3;
+    }
     const old = c.suspicion ?? 0;
     c.suspicion = Math.min(
       1,
@@ -85,5 +127,16 @@ export function guardians(
     );
     return c.suspicion >= 1;
   }
-  return { sites, register, trim, closest, claim, watch };
+  return {
+    cancel,
+    get searching() {
+      return !!search;
+    },
+    sites,
+    register,
+    trim,
+    closest,
+    claim,
+    watch,
+  };
 }

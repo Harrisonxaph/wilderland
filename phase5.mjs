@@ -365,7 +365,8 @@ console.log("Seeded biome survey and streaming limits passed", {
   e.controls.stance = 2;
   step(0.25);
   assert(!c.angry && c.suspicion === 0);
-  assert.match(e.watch.claim(p, e.herd), /Unseen/);
+  assert.match(e.watch.claim(p, e.herd), /Searching/);
+  assert.match(e.watch.claim(p, e.herd, 0.76), /Unseen/);
   assert.equal(l.bag.bandage, 2);
   assert.equal(l.bag.arrow, 6);
   assert(c.hp === fullHealth("wolf", true));
@@ -436,12 +437,48 @@ console.log("Seeded biome survey and streaming limits passed", {
     }
   }
   assert(feeding && e.herd.get(c.id) === c);
-  assert.match(e.watch.claim(actor, e.herd), /Unseen/);
+  assert.match(e.watch.claim(actor, e.herd), /Searching/);
+  let outcome = "";
+  for (let i = 0; i < 24 && !outcome; i++) {
+    time += dt;
+    e.step(actor, dt, false, false, [], 0, false, time);
+    outcome = e.watch.claim(actor, e.herd, dt);
+  }
+  assert.match(outcome, /Unseen/);
   assert.equal(l.bag.arrow, 6);
   assert(!l.bag.bait);
   console.log(
     "PASS bait, sneak around moving guard, open pack with no damage",
     time.toFixed(1),
     "s",
+  );
+}
+{
+  const { l, c, e, changes } = setup("wolf", 3, true);
+  c.home = { ...p };
+  e.watch.register(c);
+  c.angry = true;
+  c.suspicion = 1;
+  assert.match(e.watch.claim(p, e.herd), /Spotted/);
+  c.angry = false;
+  c.suspicion = 0;
+  assert.match(e.watch.claim(p, e.herd), /Searching/);
+  assert.equal(e.watch.claim(p, e.herd, 0.3), "");
+  c.angry = true;
+  assert.match(e.watch.claim(p, e.herd, 0.6), /Spotted/);
+  assert(!l.bag.arrow);
+  c.stagger = 1;
+  assert.match(e.watch.claim(p, e.herd), /bandages/);
+  assert.equal(l.bag.arrow, 6);
+  assert.equal(e.watch.claim(p, e.herd), "");
+  assert(changes["pack:" + c.id]);
+  const dead = setup("wolf", 0, true);
+  dead.e.watch.register(dead.c);
+  dead.e.herd.clear();
+  assert(!dead.l.bag.arrow);
+  dead.changes[dead.c.id] = Date.now() + 90000;
+  assert.match(dead.e.watch.claim(p, dead.e.herd), /arrows/);
+  console.log(
+    "PASS 5.12 alert blocks loot, search interrupted, stagger and defeated routes",
   );
 }

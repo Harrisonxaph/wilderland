@@ -291,7 +291,36 @@ export function hunt(
         continue;
       }
       if (c.elite) {
-        const angle = patrolTime * 0.24 + c.home.x;
+        if (c.lastSeen && c.searchTime) {
+          c.goal = c.lastSeen;
+          c.idle = "search";
+          if (distance(c, c.goal) < 0.8) {
+            c.idle = "lookout";
+            c.angle += 0.8;
+          }
+          continue;
+        }
+        const zone = w.zone(c.home.x, c.home.z, c.home.y);
+        const phase = (patrolTime + Math.abs(c.home.z)) % 22;
+        if (phase < 3 && distance(c, c.home) > 3) {
+          if (zone === "Coastlands") {
+            c.idle = "feeding";
+            continue;
+          }
+          if (zone === "Mountains") {
+            c.idle = "lookout";
+            c.angle += 0.45;
+            continue;
+          }
+          if (zone === "Marshlands") {
+            c.idle = "lurking";
+            continue;
+          }
+        }
+        const angle =
+          zone === "Woodland" && phase < 2 && patrolTime > 8
+            ? state.wind
+            : patrolTime * 0.24 + c.home.x;
         c.goal = {
           x: c.home.x + 6 * Math.sin(angle),
           z: c.home.z + 6 * Math.cos(angle),

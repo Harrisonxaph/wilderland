@@ -47,6 +47,9 @@ export type Beast = Position & {
   species: Species;
   elite: boolean;
   suspicion?: number;
+  cue?: string;
+  lastSeen?: Position;
+  searchTime?: number;
   stagger: number;
   exposed: number;
   poise: number;
@@ -304,7 +307,7 @@ export function encounters(
         if (--n === 0) break;
       }
     } else {
-      l.hp = Math.min(100, l.hp + (charged ? 8 : 4));
+      if (b.wolf) l.hp = Math.min(100, l.hp + (charged ? 8 : 4));
       if (charged) b.rooted = 1.65;
     }
   }
@@ -843,6 +846,10 @@ export function encounters(
       if (d > 25 && !c.angry && c.drift < 0.1) continue;
       const delta = Math.min(0.14, c.drift);
       c.drift = 0;
+      if (c.searchTime && (c.searchTime -= delta) <= 0) {
+        c.lastSeen = undefined;
+        c.searchTime = 0;
+      }
       c.bite -= delta;
       c.flee -= delta;
       const portable = l.stations.fire;
@@ -890,7 +897,7 @@ export function encounters(
       }
       const alerted = c.provoked > 0 || c.alarm > 0;
       const detects =
-        c.elite && !c.angry && !scout
+        c.elite && !scout
           ? watch.watch(
               c,
               p,
@@ -928,12 +935,14 @@ export function encounters(
         alert = amount
           ? amount >= 100
             ? "Spotted · Break sight"
-            : "Watching · " + amount + "% · Break sight"
-          : c.idle === "feeding" || c.idle === "tracking"
-            ? "Distracted · Pack " + range
-            : controls.stance === 2
-              ? "Unseen · Pack " + range
-              : "Guarded pack · Sneak behind or bait";
+            : (c.cue ?? "Watching") + " · " + amount + "% · Break sight"
+          : c.idle === "search"
+            ? "Searching · Stay out of sight"
+            : c.idle === "feeding" || c.idle === "tracking"
+              ? "Distracted · Pack " + range
+              : controls.stance === 2
+                ? "Unseen · Pack " + range
+                : "Guarded pack · Sneak behind or bait";
       }
       const prior = c.angry;
       c.angry =
@@ -971,7 +980,8 @@ export function encounters(
       c.moving = false;
       if (!c.angry || c.stagger > 0) c.windup = 0;
       if (c.stagger > 0) continue;
-      if (c.angry) threat = Math.atan2(p.x - c.x, p.z - c.z);
+      if (c.angry && (c.windup > 0 || threat === undefined))
+        threat = Math.atan2(p.x - c.x, p.z - c.z);
       if (c.windup > 0) {
         c.windup = Math.max(0, c.windup - delta);
         if (!c.windup) {
@@ -1009,7 +1019,9 @@ export function encounters(
         !panicked &&
         !c.angry &&
         !repel &&
-        ["sleep", "graze", "drink", "feeding"].includes(c.idle || "")
+        ["sleep", "graze", "drink", "feeding", "lookout", "lurking"].includes(
+          c.idle || "",
+        )
       )
         continue;
       const goal = c.angry || panicked ? p : (repel ?? c.goal ?? c.home);

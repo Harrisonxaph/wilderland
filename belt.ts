@@ -125,6 +125,10 @@ export function belt(
       }
     );
   }
+  function substitute(s: ReturnType<typeof setAt>) {
+    const ammo = quiver(l);
+    return s.ammo && !l.bag[s.ammo] && ammo ? { ...s, ammo } : s;
+  }
   function paint(edit = false) {
     get("tune").textContent = edit ? "Wheel" : "Arrange";
     panel.innerHTML = edit
@@ -157,8 +161,9 @@ export function belt(
  <h3>Equipment sets</h3>${[0, 1, 2]
    .map((i) => {
      const s = setAt(i),
-       missing = unavailable(l, s);
-     return `<div class="outfit"><input data-name="${i}" maxlength="22" aria-label="Name set ${i + 1}"><button data-store="${i}">Save worn</button><button data-wear="${i}" ${!s.worn.length || missing.length ? "disabled" : ""}>Equip</button><small>${missing.length ? "Missing or worn · " + missing.map((k) => items[k].name).join(", ") : s.worn.length + " items · " + (s.ammo ? items[s.ammo].name + " · " : "") + (s.element ?? "")}</small></div>`;
+       alt = substitute(s),
+       missing = unavailable(l, alt);
+     return `<div class="outfit"><input data-name="${i}" maxlength="22" aria-label="Name set ${i + 1}"><button data-store="${i}">Save worn</button><button data-wear="${i}" ${!s.worn.length || missing.length ? "disabled" : ""}>${alt !== s ? "Use " + items[alt.ammo!].name : "Equip"}</button><small>${missing.length ? "Missing or worn · " + missing.map((k) => items[k].name).join(", ") : s.worn.length + " items · " + (s.ammo ? items[s.ammo].name + " · " : "") + (s.element ?? "")}</small></div>`;
    })
    .join("")}`
       : `<div class="wheel">${slots
@@ -195,7 +200,7 @@ export function belt(
  ]
    .map(([id, name]) => `<button data-field="${id}">${name}</button>`)
    .join("")}</div>
- <p>Walk into the wind in Sneak. Approach remains and tracks to inspect them. Tap Focus to cycle visible threats. Gilded sentries patrol gold-bound packs. Sneak behind them or place bait away from the pack. Break sight before suspicion fills, then open the pack. Rain weakens burns and extends lightning arcs.</p>
+ <p>Walk into the wind in Sneak. Approach remains and tracks to inspect them. Tap Focus to cycle visible threats. Gilded sentries patrol gold-bound packs. Sneak behind them or place bait away from the pack. Break sight before suspicion fills, then stand still to search for a moment. A stagger opens it instantly. Rain weakens burns and extends lightning arcs.</p>
  ${l.bag.roll ? `<button data-camp="1">${l.bedroll ? "Clear" : "Set"} one-use bedroll respawn</button>` : ""}
  <details id="staff" ${l.gear.weapon === "wand" ? "open" : ""}><summary>Dawn staff · ${l.element || "fire"}</summary>
  <div class="choices">${elements.map((el) => `<button data-element="${el}" aria-pressed="${el === (l.element || "fire")}">${el}</button>`).join("")}</div><p>${lore[l.element ?? "fire"]}</p>
@@ -275,7 +280,7 @@ export function belt(
       return;
     }
     if (b.wear) {
-      const s = setAt(+b.wear);
+      const s = substitute(setAt(+b.wear));
       if (foes.winding || !dressKit(l, s))
         return notice("Check missing equipment or finish your swing");
       save();
@@ -337,11 +342,32 @@ export function belt(
     if ((elapsed -= dt) <= 0) {
       elapsed = 0.2;
       strip.hidden = hidden;
+      const ammo = quiver(l),
+        charged = draw >= 0.46,
+        rain = foes.trail.state.rain;
+      const spell = {
+        fire: rain > 0.55 ? "Fire · rain 1s" : "Fire · dry 3s",
+        frost: "Frost " + (charged ? 5 : 3) + "s",
+        lightning: "Arc +" + (charged || rain > 0.4 ? 2 : 1),
+        nature: "Nature +" + (charged ? 8 : 4),
+      };
+      const ice = foes.ice.length
+        ? "Ice " + Math.ceil(Math.min(...foes.ice.map((t) => t.left))) + "s · "
+        : "";
       strip.textContent =
-        (w === "wand" ? (l.element ?? "fire") + " " : "") +
+        ice +
+        (w === "wand"
+          ? spell[l.element ?? "fire"] + " · "
+          : ranged(w)
+            ? ammo
+              ? items[ammo].name + " ×" + l.bag[ammo] + " · "
+              : "Empty · "
+            : "") +
         "⚡ " +
-        c +
-        "  ·  " +
+        (c + (charged ? 6 : 0)) +
+        (l.energy - c - (charged ? 6 : 0) < rollCost(l)
+          ? " · Low for dodge · "
+          : "  ·  ") +
         (foes.controls.stance === 2
           ? "Noise " + foes.trail.state.noise.toFixed(1) + " m · "
           : "") +
