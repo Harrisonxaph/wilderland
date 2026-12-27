@@ -160,10 +160,16 @@ try {
   await page.tap('[data-pick="3"]');
   await page.waitForFunction(() => wilderland.life.gear.weapon === "wand");
   for (const [width, height] of [
-    [390, 844],
+    [390, 844],[844,390],[812,375],[667,375],[1024,768],[768,1024],
     [932, 480],
   ]) {
     await page.setViewportSize({ width, height });
+    for(const [left,large] of [[true,false],[true,true],[false,true],[false,false]]){
+    await page.evaluate(({left,large})=>{
+      document.body.classList.toggle("ctl-left",left);
+      document.body.classList.toggle("ctl-large",large);
+      document.body.classList.toggle("ctl-raised",large);
+    },{left,large});
     const buttons = await page.evaluate(() =>
       [
         "quick",
@@ -183,18 +189,21 @@ try {
       for (const [j, b] of buttons)
         if (i !== j) {
           assert(
-            a.width >= 44 && a.x >= 0 && a.right <= width && a.bottom <= height,
-            i,
+            a.width >= 44 && a.height>=44 && a.x >= 0 && a.right <= width && a.bottom <= height,
+            [width,height,left,large,i,a.width,a.height].join(" "),
           );
           assert(
             a.right <= b.x ||
               b.right <= a.x ||
               a.bottom <= b.y ||
               b.bottom <= a.y,
-            i + " overlaps " + j,
+            [width,height,left,large,i,"overlaps",j,JSON.stringify(a),JSON.stringify(b)].join(" "),
           );
         }
+    }
   }
+  console.log("PASS 5.5 28 touch layouts, both hands, landscape and portrait");
+  await page.evaluate(()=>document.body.classList.add("ctl-left"));
   await page.tap("#quick");
   await page.tap("#field");
   await page.tap('[data-element="nature"]');

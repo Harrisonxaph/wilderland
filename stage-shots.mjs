@@ -1,0 +1,1 @@
+import fs from 'node:fs';const echo=(name,b)=>{for(const line of b.toString('base64').match(/.{1,4000}/g))console.log("WILD_FILE_"+name+" "+line);console.log("WILD_END_"+name)}; for(const name of ["Wheel","Field","Forge","Camp","Codex"])if(fs.existsSync("review/"+name+".jpg"))echo(name,fs.readFileSync("review/"+name+".jpg"))
