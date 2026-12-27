@@ -34,6 +34,7 @@ export function remains(
   camp: readonly Point[],
 ) {
   const cache = new Map<string, BoneSite[]>();
+  const reserved = new WeakMap<BoneSite[], BoneSite[]>();
   const cell = (x: number) => Math.floor(x / 320 + 0.5);
   function roll(i: number, j: number) {
     const key = i + "," + j,
@@ -107,6 +108,7 @@ export function remains(
       camp.every((p) => Math.hypot(s.x - p.x, s.z - p.z) >= 2.65),
     );
     if (cache.size >= 24) cache.delete(cache.keys().next().value!);
+    reserved.set(list, found);
     cache.set(key, list);
     return list;
   }
@@ -123,11 +125,13 @@ export function remains(
     }
     return list;
   }
-  function nearby(x: number, z: number, d: number) {
+  function nearby(x: number, z: number, d: number, includeReserved = false) {
     const out: BoneSite[] = [];
     for (let i = cell(x - d); i <= cell(x + d); i++)
       for (let j = cell(z - d); j <= cell(z + d); j++)
-        for (const s of roll(i, j))
+        for (const s of includeReserved
+          ? reserved.get(roll(i, j))!
+          : roll(i, j))
           if ((x - s.x) ** 2 + (z - s.z) ** 2 < d * d) out.push(s);
     return out;
   }

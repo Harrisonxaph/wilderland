@@ -6,7 +6,7 @@
 
 A gold dot on the biome button means there is a new entry. **Biome name → Field notes** opens the illustrated journal from the map. The list shows only what the traveller has encountered. Filter by subject, select a sketch and tap **Show on map** to recall the first observation. This selects the location and fills in a suggested waypoint name. Tap **Mark** to keep a permanent pin. Neither opening the book nor recalling a page spends resources or creates a waypoint.
 
-The original 41 subjects have grown to 52 with the five [World Depth observations and six ancient beasts](DEPTH.md). Repeated examples share a page. Previous exploration cells do not prove a close encounter, so a returning traveller begins recording on the next visit. The pages contain original drawings and brief observations, with no tracking of missing entries or rewards. The notes describe a particular traveller’s interpretation of the landscape.
+The original 41 subjects have grown to 54 with the five [World Depth observations and eight ancient beasts](DEPTH.md). Repeated examples share a page. Previous exploration cells do not prove a close encounter, so a returning traveller begins recording on the next visit. The pages contain original drawings and brief observations, with no tracking of missing entries or rewards. The notes describe a particular traveller’s interpretation of the landscape.
 
 ### Verification
 

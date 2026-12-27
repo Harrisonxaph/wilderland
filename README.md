@@ -6,7 +6,7 @@ Open [the production game](https://wilderland-three.vercel.app/) in a WebGL 2 br
 
 Find abandoned villages, fortresses and the rare Meridian in the open world. Walk beneath the split sun to descend. The brass lines lead to the lower hall, and a side passage loops back. New field notes remember where to return. Existing worlds work without a restart.
 
-A forked antler between the firs or ribs in the sand may belong to an **ancient beast**. Come close for a sketch in **Map → Field notes**. Some remains lie deep enough to require a dive. Existing saves can encounter all six.
+A forked antler between the firs or ribs in the sand may belong to an **ancient beast**. Come close for a sketch in **Map → Field notes**. Some remains lie deep enough to require a dive. Beyond the starting area, two exceptionally rare giants join the six smaller finds. A row of arches on a ridge can turn out to be a rib cage. You can walk between the ribs. Existing worlds work without a restart.
 
 [World Depth guide, screenshots, verification and limitations](DEPTH.md)
 

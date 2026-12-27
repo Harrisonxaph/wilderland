@@ -155,3 +155,11 @@ The [World Depth guide](DEPTH.md) includes in-engine captures of the same seed a
 The six skeletons and journal sketches are original to Wilderland and share the repository's MIT licence. No downloads or external animal models are required. The skull starts with cross sections of the cranium, brow and muzzle, with inset dark wells in the eye and nasal rims. Swept polygon rings form antlers, coiled horns, teeth, rib fragments, vertebrae and scattered limb bones. The jaw and loose bones sample the terrain. A seeded pattern varies broken ends, missing teeth, ribs and tone. The shore and deep-water remains share a skull, with differences in sediment, spine length and rib spacing.
 
 Each specimen uses one static mesh and the existing relic material for grain, shadows, fog and underwater lighting. The active set refreshes on the 12 m grid. Meshes leave the scene and release their geometry outside the streaming neighbourhood. Surface bones render within 42 m and submerged ones within 32 m on a dive. The trunk of the skeleton has a capsule for collision. Thin extremities and separated bones are visual details.
+
+## Colossal skeletons
+
+The two giant species have their own original mesh generator in `titanArt.ts` and two hand-authored vector illustrations in `observations.ts`. Both are covered by the repository's MIT licence. No third-party assets were added.
+
+Rings of vertices form the skull plates, sockets, teeth, horns and tusks. A continuous core links overlapping vertebrae from the neck to the tail. The nine rib pairs follow an arch over the player's path. Terrain samples determine the feet of the arches, lower jaw, long bones and exposed tail. The site seed selects which side has lost its tusk or horn tip and which ribs have snapped.
+
+One static vertex-coloured mesh per skeleton uses the existing stone and bone shader, camera occlusion fade, moss, grain, fog and shadows. The renderer streams it within 190 m of the grid focus, shows it out to 178 m and restricts shadow casting to 68 m. The distant silhouette uses the same geometry to keep the missing ribs consistent. Eviction releases the buffer geometry.

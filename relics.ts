@@ -1,3 +1,5 @@
+import type { Colossus } from "./colossi.ts";
+import { carveColossus } from "./titanArt.ts";
 import { carveBones } from "./boneArt.ts";
 import type { BoneSite } from "./remains.ts";
 import { carveWonder } from "./wonderArt.ts";
@@ -20,7 +22,7 @@ const ash = 0x8e9082,
 // Carve each site into a single static mesh. The relief strokes, chips and
 // moss share its surface grain, shadow and fog response.
 export function relicGeometry(
-  site: Trace | BoneSite,
+  site: Trace | BoneSite | Colossus,
   floor?: (x: number, z: number) => number,
 ) {
   const pos: number[] = [],
@@ -142,7 +144,10 @@ export function relicGeometry(
       rand() < 0.52 ? lichen : ash,
     );
   }
-  if ("deep" in site) {
+  if ("ribs" in site) {
+    if (!floor) throw new Error("Colossal skeletons require a terrain sampler");
+    carveColossus(site, face, rand, floor);
+  } else if ("deep" in site) {
     carveBones(site, face, rand, floor);
   } else if (isWonder(site.kind)) {
     carveWonder(site.kind, { form, join, face, sun, groove, rand });
@@ -1411,6 +1416,7 @@ export function relics(w: World, ground: T.Texture, ripples = ground) {
       b = j;
       const near = [
         ...w.history.nearby(12 * i, 12 * j, 68),
+        ...w.giants.nearby(12 * i, 12 * j, 190),
         ...w.bones.nearby(12 * i, 12 * j, 53),
       ];
       for (const [id, m] of active)
@@ -1425,8 +1431,9 @@ export function relics(w: World, ground: T.Texture, ripples = ground) {
           m.position.set(s.x, s.y, s.z);
           m.rotation.y = s.yaw;
           m.name = s.kind;
-          m.userData.remain = "deep" in s;
-          m.userData.drowned = "deep" in s ? s.deep : !!s.piers;
+          m.userData.giant = "ribs" in s;
+          m.userData.remain = "deep" in s || m.userData.giant;
+          m.userData.drowned = "deep" in s ? s.deep : "piers" in s && !!s.piers;
           m.receiveShadow = true;
           m.castShadow = true;
           group.add(m);
@@ -1437,8 +1444,15 @@ export function relics(w: World, ground: T.Texture, ripples = ground) {
       const d = m.position.distanceToSquared(p);
       m.visible =
         submerged === m.userData.drowned &&
-        d < (submerged ? 32 * 32 : m.userData.remain ? 42 * 42 : 54 * 54);
-      m.castShadow = d < 32 * 32;
+        d <
+          (submerged
+            ? 32 * 32
+            : m.userData.giant
+              ? 178 * 178
+              : m.userData.remain
+                ? 42 * 42
+                : 54 * 54);
+      m.castShadow = d < (m.userData.giant ? 68 * 68 : 32 * 32);
     }
   }
   return { group, update };

@@ -13,6 +13,18 @@ const past = "Relics",
   fauna = "Wildlife",
   bones = "Ancient beasts";
 export const catalogue = {
+  skyhorn: [
+    bones,
+    "The sky crown",
+    "I walked under nine pairs of ribs. High above them I could make out the forked crown carved on the mountain stones. I had always thought it was a tree.",
+    "M5 43Q9 9 23 24L12 5l19 11 9-14 9 14L68 5 57 24Q71 9 75 43M22 24l7 13 6 10h10l6-10 7-13M29 22l6 5-5 2zm22 0-6 5 5 2zM38 40l2-4 2 4M16 28q-6 3-6 16m54-16q6 3 6 16",
+  ],
+  longtusk: [
+    bones,
+    "The ivory road",
+    "The white ridge beyond the grass curved up into the sky. A tusk. Its broken twin was wide enough to stand on. I lost count of my steps before I reached the tail.",
+    "M24 24Q14 2 40 4T56 24L45 37H35ZM27 17l7 4m19-4-7 4M29 28Q5 56 6 19q8 17 20 5m25 4q24 28 23-9-8 17-20 5M37 33v10h6V33",
+  ],
   elderhart: [
     bones,
     "The branch bearer",
@@ -406,6 +418,10 @@ export function observations(w: World, entries: Entry[]) {
       )
         record(cave.kind);
     } else {
+      if (!submerged) {
+        const giant = w.giants.sight(p);
+        if (giant) record(giant.kind);
+      }
       for (const s of w.bones.nearby(p.x, p.z, 4.6)) {
         if (
           s.deep === submerged &&

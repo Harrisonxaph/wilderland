@@ -261,6 +261,92 @@ for (const s of finds) {
     finds.filter((other) => other.id !== s.id),
   );
 }
+import { worldPoint } from "./colossi.ts";
+let giants = 0,
+  probes = 0,
+  maxTriangles = 0;
+for (const seed of [732, 0, 1, -505, 31, 42, 354, 9031]) {
+  const terrain = generate(seed);
+  const group = terrain.giants.nearby(0, 0, 5100);
+  assert.deepEqual(terrain.giants.nearby(0, 0, 5100), group);
+  assert(!terrain.giants.nearby(0, 0, 900).length);
+  const cells = new Set();
+  for (const s of group) {
+    assert(!cells.has(s.id));
+    cells.add(s.id);
+    giants++;
+    assert.equal(terrain.giants.nearby(s.x, s.z, 1)[0].id, s.id);
+    assert(!terrain.ruins.nearby(s.x, s.z, 76).length);
+    assert(!terrain.history.nearby(s.x, s.z, 54, true).length);
+    assert(!terrain.bones.nearby(s.x, s.z, 52).length);
+    for (let i = -16; i <= 8; i += 0.5) {
+      const p = worldPoint(s, 0, i),
+        q = { ...p };
+      assert(terrain.floorAt(p.x, p.z) > terrain.surfaceAt(p.x, p.z) + 0.1);
+      terrain.history.avoid(q);
+      assert.deepEqual(q, p);
+      assert.equal(terrain.giants.sight(p).kind, s.kind);
+    }
+    for (const b of s.solids) {
+      const p = worldPoint(s, b.u, b.v);
+      assert(terrain.history.clear(p.x, p.z));
+      terrain.history.avoid(p);
+      const q = { ...p };
+      terrain.history.avoid(q);
+      assert(Math.hypot(p.x - q.x, p.z - q.z) < 1e-5);
+      assert(
+        !s.solids.some((other) => {
+          const c = worldPoint(s, other.u, other.v);
+          return Math.hypot(c.x - q.x, c.z - q.z) < other.r - 1e-5;
+        }),
+      );
+      probes++;
+    }
+    const mesh = relicGeometry(s, terrain.floorAt);
+    mesh.computeBoundingBox();
+    assert(mesh.boundingBox.max.z - mesh.boundingBox.min.z > 65);
+    assert(mesh.boundingBox.max.y - mesh.boundingBox.min.y > 14);
+    for (const attr of Object.values(mesh.attributes))
+      assert(attr.array.every(Number.isFinite));
+    maxTriangles = Math.max(maxTriangles, mesh.attributes.position.count / 3);
+    if (seed === 732 && !subjects().includes(s.kind)) {
+      const far = worldPoint(s, 0, 42);
+      const p = { x: s.x, y: s.y, z: s.z };
+      const region = w.zone(s.x, s.z, s.y);
+      visit(
+        { ...far, y: w.floorAt(far.x, far.z) },
+        region,
+        0,
+        false,
+        undefined,
+        [],
+      );
+      visit(p, region, 0, true, undefined, []);
+      assert(!subjects().includes(s.kind));
+      visit(p, region, 0, false, undefined, []);
+      assert(subjects().includes(s.kind));
+      assert(!generate(seed, [p]).giants.nearby(s.x, s.z, 1).length);
+      const outside = worldPoint(s, 0, 44);
+      const reloaded = generate(seed, [outside]).giants.nearby(s.x, s.z, 1)[0];
+      assert.deepEqual(reloaded, s);
+      const again = relicGeometry(reloaded, terrain.floorAt);
+      for (const key of ["position", "color"])
+        assert.deepEqual(
+          mesh.attributes[key].array,
+          again.attributes[key].array,
+        );
+      again.dispose();
+    }
+    mesh.dispose();
+  }
+}
+assert(giants > 10 && giants < 130 && maxTriangles < 7200);
+console.log(
+  "Colossi, collision probes, largest mesh",
+  giants,
+  probes,
+  maxTriangles,
+);
 assert.deepEqual(subjects().sort(), Object.keys(catalogue).sort());
 assert(validNotes(notes));
 const worldFile = {

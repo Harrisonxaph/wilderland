@@ -1,3 +1,4 @@
+import { colossi } from "./colossi.ts";
 import { remains } from "./remains.ts";
 import { districts } from "./depth.ts";
 import { traces } from "./traces.ts";
@@ -274,18 +275,34 @@ export function generate(
     naturalNode,
     camp,
   );
+  const giants = colossi(
+    hash,
+    floorAt,
+    surfaceAt,
+    (x, z) =>
+      ruins.nearby(x, z, 76).length > 0 ||
+      original.nearby(x, z, 54, true).length > 0 ||
+      bones.nearby(x, z, 52, true).length > 0 ||
+      formations.nearby(x, z, 76).length > 0 ||
+      land.clear(x, z) ||
+      !!rivers.section(x, z),
+    naturalNode,
+    camp,
+  );
   const history = {
     ...original,
     clear: (x: number, z: number, grass = false) =>
       ruins.clear(x, z, grass) ||
       original.clear(x, z, grass) ||
-      bones.clear(x, z, grass),
+      bones.clear(x, z, grass) ||
+      giants.clear(x, z, grass),
     diveBed: (x: number, z: number, h: number) =>
       bones.diveBed(x, z, original.diveBed(x, z, h)),
     avoid: (p: Parameters<typeof original.avoid>[0], depth = 0) => {
       original.avoid(p, depth);
       ruins.collide(p);
       bones.separate(p, depth);
+      giants.collide(p);
     },
   };
   const settled = (x: number, z: number) => ruins.grade(x, z, height(x, z));
@@ -372,6 +389,7 @@ export function generate(
     floorAt: settledFloor,
     ruins,
     bones,
+    giants,
     surfaceAt,
     rivers,
     formations,
