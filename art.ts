@@ -5,7 +5,7 @@ let state = 4481;
 const rand = () => (state = (state * 16807) % 2147483647) / 2147483647;
 const { cos, sin, PI } = Math;
 // Nearest two animals only. This adds no passes or per-blade CPU work.
-export const hoofprints={value:new T.Vector4(1e7,1e7,1e7,1e7)};
+export const hoofprints = { value: new T.Vector4(1e7, 1e7, 1e7, 1e7) };
 export const wind = { value: 0 };
 export function paint(style: "bark" | "wool" | "earth" | "cloak" | "cloud") {
   const c = document.createElement("canvas"),
@@ -102,7 +102,8 @@ export function groundMaterial(
   m.customProgramCacheKey = () => "ground-" + kind;
   m.onBeforeCompile = (s, renderer) => {
     previous.call(m, s, renderer);
-    s.uniforms.gust = wind;s.uniforms.trample=hoofprints;
+    s.uniforms.gust = wind;
+    s.uniforms.trample = hoofprints;
     s.uniforms.walker = focus;
     s.uniforms.reach = radius;
     if (kind === "grass")

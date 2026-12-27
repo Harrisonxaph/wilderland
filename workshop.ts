@@ -20,7 +20,12 @@ export function supply(l: Survival, p: Position, enabled: boolean) {
   const sources = [l.bag];
   if (enabled)
     for (const q of local(l.home, p.x, p.z))
-      if (q.store && q.kind!=="trophy" && q.kind !== "display" && canReach(l.home, p, q))
+      if (
+        q.store &&
+        q.kind !== "trophy" &&
+        q.kind !== "display" &&
+        canReach(l.home, p, q)
+      )
         sources.push(q.store);
   const stock: Stacks = {};
   for (const s of sources)

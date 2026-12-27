@@ -1,5 +1,5 @@
-import {hoofprints} from "./art.ts";
-import {moveFactor} from "./outfit.ts";
+import { hoofprints } from "./art.ts";
+import { moveFactor } from "./outfit.ts";
 import { specimens } from "./observations.ts";
 import { living } from "./living.ts";
 import { calendar, niches } from "./calendar.ts";
@@ -609,7 +609,19 @@ el("#resume").onclick = () => menu.close();
 onkeydown = (e) => {
   if (game.paused || menu.open || book.open) return;
   if (
-    ["KeyB", "KeyG", "KeyF", "Tab", "KeyR", "KeyC", "KeyV","KeyX","KeyT","KeyZ",...Array.from({length:7},(_,i)=>"Digit"+(i+1))].includes(e.code)
+    [
+      "KeyB",
+      "KeyG",
+      "KeyF",
+      "Tab",
+      "KeyR",
+      "KeyC",
+      "KeyV",
+      "KeyX",
+      "KeyT",
+      "KeyZ",
+      ...Array.from({ length: 7 }, (_, i) => "Digit" + (i + 1)),
+    ].includes(e.code)
   ) {
     e.preventDefault();
     if (!e.repeat) game.key(e.code);
@@ -628,7 +640,7 @@ onkeydown = (e) => {
 onkeyup = (e) => {
   keys.delete(e.code);
   if (e.code === "KeyC") game.unblock();
-  if (e.code==="KeyR")game.loose();
+  if (e.code === "KeyR") game.loose();
 };
 const stick = el("#stick");
 function move(e: PointerEvent) {
@@ -736,12 +748,16 @@ const under = descent(
   depth || travel.current ? undefined : log.data.vault,
 );
 const places = depthView(world, scene, groundMap);
-const floorAt = (x: number, z: number):number =>
+const floorAt = (x: number, z: number): number =>
   under.current
     ? under.floor(x, z)
     : travel.current
       ? travel.floorAt(x, z)
-      : game.iceFloor(x,z,homeSurface(log.data.life?.home, x, z, travel.floorAt(x, z)));
+      : game.iceFloor(
+          x,
+          z,
+          homeSurface(log.data.life?.home, x, z, travel.floorAt(x, z)),
+        );
 let resourcesDirty = false,
   shoulder = 0;
 const game = campaign(
@@ -759,9 +775,9 @@ const game = campaign(
   },
   clearInput,
   () => {
-    const camp=log.data.life?.bedroll;
-    const spawn = camp?{...camp,yaw:0}:spawnPoint(log.data.life?.home);
-    if(camp&&log.data.life)delete log.data.life.bedroll;
+    const camp = log.data.life?.bedroll;
+    const spawn = camp ? { ...camp, yaw: 0 } : spawnPoint(log.data.life?.home);
+    if (camp && log.data.life) delete log.data.life.bedroll;
     Object.assign(log.data, {
       x: spawn?.x ?? 0,
       z: spawn?.z ?? 0,
@@ -784,10 +800,16 @@ const game = campaign(
       el("#notes").classList.add("newNote");
     }
   },
-  ()=>{if(hour>=19||hour<6){
-    if(hour>=19)dayIndex++;
-    hour=6.25;log.data.hour=hour;log.data.dayIndex=dayIndex;return true
-  }return false},
+  () => {
+    if (hour >= 19 || hour < 6) {
+      if (hour >= 19) dayIndex++;
+      hour = 6.25;
+      log.data.hour = hour;
+      log.data.dayIndex = dayIndex;
+      return true;
+    }
+    return false;
+  },
 );
 log.data.life = game.life;
 const landscape = living(scene, world, game.life, log.data.changes, hero);
@@ -864,10 +886,10 @@ renderer.setAnimationLoop((t) => {
     pendingResize = false;
   }
   viewingSite = false;
-  if(game.focus&&!swimming&&look<0){
-    const a=Math.atan2(p.x-game.focus.x,p.z-game.focus.z)-yaw;
-    yaw+=Math.atan2(sin(a),cos(a))*Math.min(1,clock.getDelta()*7);
-    hero.rotation.y=yaw;
+  if (game.focus && !swimming && look < 0) {
+    const a = Math.atan2(p.x - game.focus.x, p.z - game.focus.z) - yaw;
+    yaw += Math.atan2(sin(a), cos(a)) * Math.min(1, clock.getDelta() * 7);
+    hero.rotation.y = yaw;
   }
   const dt = min(0.065, clock.getDelta()),
     key = (k: string) => Number(keys.has("Key" + k)),
@@ -878,7 +900,19 @@ renderer.setAnimationLoop((t) => {
     x = roll ? (length > 0.2 ? ix / length : 0) : ix,
     z = roll ? (length > 0.2 ? iz / length : 1) : iz,
     speed = min(1, hypot(x, z)),
-    step = (dt * moveFactor(game.life,swimming) * (roll?8:game.guarding?2.5:game.stance===2?2.25:game.stance===1&&game.life.energy>4?6.6:5)) / max(1, hypot(x, z));
+    step =
+      (dt *
+        moveFactor(game.life, swimming) *
+        (roll
+          ? 8
+          : game.guarding
+            ? 2.5
+            : game.stance === 2
+              ? 2.25
+              : game.stance === 1 && game.life.energy > 4
+                ? 6.6
+                : 5)) /
+      max(1, hypot(x, z));
   const dx = x * cos(yaw) + z * sin(yaw),
     dz = z * cos(yaw) - x * sin(yaw);
   const slope = floorAt(p.x + dx * step, p.z + dz * step) - floorAt(p.x, p.z);
@@ -950,7 +984,11 @@ renderer.setAnimationLoop((t) => {
   const q = vault ? under.local(p.x, p.z) : undefined;
   const room = q ? vault?.cell(q.x, q.z)?.room : undefined;
   if (!cave && !vault) landscape.resolve(p, priorX, priorZ);
-  if(speed&&game.stance===1&&!swimming&&game.life.energy>4)game.life.energy=Math.max(0,game.life.energy-(game.life.gear.ring?12:18)*dt);
+  if (speed && game.stance === 1 && !swimming && game.life.energy > 4)
+    game.life.energy = Math.max(
+      0,
+      game.life.energy - (game.life.gear.ring ? 12 : 18) * dt,
+    );
   if (speed && !game.focus) {
     const turn = Math.atan2(-dx, -dz) - hero.rotation.y;
     hero.rotation.y +=
@@ -1065,7 +1103,20 @@ renderer.setAnimationLoop((t) => {
     0.11 * twist + 0.118 * sin(seconds * 1.09) * (1 - motion),
     -0.65 * spine.rotation.z,
   );
-  drape(seconds, stride, motion, jump, swimming,game.life.gear.cloak==="furCape"?0xefd3ab:game.life.gear.cloak==="shellCape"?0x70d4ed:game.life.gear.cloak==="mantle"?0x8adb78:0xffffff);
+  drape(
+    seconds,
+    stride,
+    motion,
+    jump,
+    swimming,
+    game.life.gear.cloak === "furCape"
+      ? 0xefd3ab
+      : game.life.gear.cloak === "shellCape"
+        ? 0x70d4ed
+        : game.life.gear.cloak === "mantle"
+          ? 0x8adb78
+          : 0xffffff,
+  );
   const grounded = !swimming && !jump;
   const contacts = grounded
     ? limbs.map(({ s }) =>
@@ -1121,21 +1172,32 @@ renderer.setAnimationLoop((t) => {
       ankle.rotation.x = angles.ankle;
     }
   }
-  if(roll&&!reduce.matches){
-    const phase=1-game.dodging/.34,theta=2*Math.PI*phase;
-    body.rotation.x=-theta;body.position.y+=.68*(1-cos(theta));
-    body.position.z=.68*sin(theta);
-    spine.rotation.x-=.38*sin(phase*Math.PI);
-    for(const b of limbs){b.leg.rotation.x=1.3;b.shin.rotation.x=-1.7}
+  if (roll && !reduce.matches) {
+    const phase = 1 - game.dodging / 0.34,
+      theta = 2 * Math.PI * phase;
+    body.rotation.x = -theta;
+    body.position.y += 0.68 * (1 - cos(theta));
+    body.position.z = 0.68 * sin(theta);
+    spine.rotation.x -= 0.38 * sin(phase * Math.PI);
+    for (const b of limbs) {
+      b.leg.rotation.x = 1.3;
+      b.shin.rotation.x = -1.7;
+    }
   }
-  if(!swimming&&game.stance===2){body.position.y-=.17;spine.rotation.x-=.23}
+  if (!swimming && game.stance === 2) {
+    body.position.y -= 0.17;
+    spine.rotation.x -= 0.23;
+  }
   // Shift over the right shoulder to see the bite indicator or bow target
   // past the hood. Preserve the existing camera ray for ordinary travel.
   shoulder +=
     ((game.aiming && !swimming && !cave && !vault ? 1 : 0) - shoulder) *
     (1 - Math.exp(-10 * dt));
-  const desiredFov=game.glass&&!swimming&&!cave?27:58;
-  if(Math.abs(camera.fov-desiredFov)>.01){camera.fov+=(desiredFov-camera.fov)*(1-Math.exp(-10*dt));camera.updateProjectionMatrix()}
+  const desiredFov = game.glass && !swimming && !cave ? 27 : 58;
+  if (Math.abs(camera.fov - desiredFov) > 0.01) {
+    camera.fov += (desiredFov - camera.fov) * (1 - Math.exp(-10 * dt));
+    camera.updateProjectionMatrix();
+  }
   if (shoulder < 0.001) shoulder = 0;
   if (submerged) {
     followDiver(camera, p, depth, yaw, pitch, travel);
@@ -1175,7 +1237,10 @@ renderer.setAnimationLoop((t) => {
     }
     camera.lookAt(
       p.x + 0.74 * shoulder * cos(yaw),
-      p.y + 1.6 - 0.14 * shoulder+(reduce.matches?0:game.shake*.31*sin(t*.055)),
+      p.y +
+        1.6 -
+        0.14 * shoulder +
+        (reduce.matches ? 0 : game.shake * 0.31 * sin(t * 0.055)),
       p.z - 0.74 * shoulder * sin(yaw),
     );
   }
@@ -1297,12 +1362,21 @@ renderer.setAnimationLoop((t) => {
   }
   const a = ((year.solar - 6) * PI) / 12,
     day = clamp(0.38 + sin(a) * 2.4, 0, 1);
-  const feet=hoofprints.value;feet.set(1e7,1e7,1e7,1e7);
-  if(!reduce.matches&&!vault&&!cave){
-   let n=0;
-   for(const c of game.herd.values())if((c.x-p.x)**2+(c.z-p.z)**2<13**2){
-    if(!n++){feet.x=c.x;feet.y=c.z}else{feet.z=c.x;feet.w=c.z;break}
-   }
+  const feet = hoofprints.value;
+  feet.set(1e7, 1e7, 1e7, 1e7);
+  if (!reduce.matches && !vault && !cave) {
+    let n = 0;
+    for (const c of game.herd.values())
+      if ((c.x - p.x) ** 2 + (c.z - p.z) ** 2 < 13 ** 2) {
+        if (!n++) {
+          feet.x = c.x;
+          feet.y = c.z;
+        } else {
+          feet.z = c.x;
+          feet.w = c.z;
+          break;
+        }
+      }
   }
   landscape.update(
     p,
@@ -1403,7 +1477,7 @@ renderer.setAnimationLoop((t) => {
   terrain.canopy.advance(dt);
   sky.material.uniforms.dir.value.copy(sun.position).multiplyScalar(day);
   sun.position.multiplyScalar(50).add(p);
-  sun.intensity = day * (2.7+.15*dusk);
+  sun.intensity = day * (2.7 + 0.15 * dusk);
   sun.color.set(0xffb76b).lerp(noon, clamp(sin(a), 0, 1));
   ambient.intensity = 0.77 + day * 1.24;
   fog.color
@@ -1573,7 +1647,12 @@ renderer.setAnimationLoop((t) => {
         [willow, farWillow.geometry],
       ],
     );
-  renderer.shadowMap.needsUpdate = frameNo++ % (detailRange<=24&&!game.focus&&game.activity!=="Combat"?3:2) === 0;
+  renderer.shadowMap.needsUpdate =
+    frameNo++ %
+      (detailRange <= 24 && !game.focus && game.activity !== "Combat"
+        ? 3
+        : 2) ===
+    0;
   renderer.render(scene, camera);
   if (probe)
     Object.assign(probe, {
@@ -1708,10 +1787,15 @@ function sampleFrame(region: ReturnType<typeof world.zone>) {
     const next = adapt(sample.fps, sample.p95ms, detailRange, ratio, limit);
     if (next.detail !== detailRange) {
       detailRange = next.detail;
-      const span=detailRange<=24?28:detailRange<38?31:34;
-      Object.assign(sun.shadow.camera,{left:-span,right:span,top:span,bottom:-span});
+      const span = detailRange <= 24 ? 28 : detailRange < 38 ? 31 : 34;
+      Object.assign(sun.shadow.camera, {
+        left: -span,
+        right: span,
+        top: span,
+        bottom: -span,
+      });
       sun.shadow.camera.updateProjectionMatrix();
-      renderer.shadowMap.needsUpdate=true;
+      renderer.shadowMap.needsUpdate = true;
       cell = "";
     }
     if (Math.abs(next.ratio - ratio) > 0.0001) {

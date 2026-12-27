@@ -1,6 +1,14 @@
-# Wilderland · Phase 5
+# Wilderland · Phase 5.5
 
 Open [the production game](https://wilderland-three.vercel.app/) in a WebGL 2 browser. Move with the left stick or WASD, drag the view to orbit and press ↑ or Space to jump. Enter deep water to swim automatically and walk ashore to leave it. Tap **Pause** to see frame rates or switch on **Show FPS while playing**. Landscape gives the widest view.
+
+## Expeditions and combat
+
+![Watchtower, gate and trail shelter in the meadows](review/MeadowWatch.jpg)
+
+Tap ✥ or **T** for the gear wheel. Choose **Field** to inspect tracks, set a snare or change the Dawn staff between fire, frost, lightning and nature. **Arrange** saves equipment sets and changes the touch layout. Find hunting gear, armour, fittings and oils under **Pack → Craft → Expedition**. Use **Build** to add defences, shelter and specialist furniture.
+
+[How to play and verification](PHASE5_5.md) · [Gear wheel](review/ExpeditionBelt.jpg) · [Staff choices](review/FourElements.jpg) · [Costs and materials](CATALOGUE.md)
 
 ## Combat, creatures and world danger
 

@@ -307,7 +307,7 @@ function mantle(spine: T.Bone) {
     speed: number,
     jump: number,
     swimming: boolean,
-    tint=0xffffff,
+    tint = 0xffffff,
   ) {
     cloak.material.color.setHex(tint);
     for (let row = 0; row <= 10; row++) {
