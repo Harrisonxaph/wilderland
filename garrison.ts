@@ -49,7 +49,12 @@ export function care(
     herd.delete(b.id);
   } else {
     if (now - (q.fed ?? 0) < 120000) return "Still full · try later";
-    give(l, q.animal === "hare" ? { fur: 1, fiber: 2 } : { horn: 1, fiber: 2 });
+    const home = local(l.home, q.x, q.z);
+    const fiber =
+      2 +
+      Number(home.some((t) => t.kind === "trough" && distance(t, q) < 5)) +
+      Number(home.some((t) => t.kind === "roof" && distance(t, q) < 6));
+    give(l, q.animal === "hare" ? { fur: 1, fiber } : { horn: 1, fiber });
   }
   q.fed = now;
   give(l, { [food]: -1 });

@@ -741,6 +741,8 @@ if (probe) {
   hour = clamp(Number(params.get("hour") ?? 7.05) || 0, 0, 23.99);
 }
 let frameNo = 0;
+let exhausted = false,
+  sprintRecovery = 0;
 const clock = new T.Timer(),
   p = hero.position;
 const book = atlas(log, world, clearInput);
@@ -912,6 +914,7 @@ renderer.setAnimationLoop((t) => {
     yaw += Math.atan2(sin(a), cos(a)) * Math.min(1, clock.getDelta() * 7);
     hero.rotation.y = yaw;
   }
+  exhausted = game.life.energy < 5 || (exhausted && game.life.energy < 30);
   const dt = min(0.065, clock.getDelta()),
     key = (k: string) => Number(keys.has("Key" + k)),
     roll = game.dodging > 0 && !swimming,
@@ -921,6 +924,13 @@ renderer.setAnimationLoop((t) => {
     x = roll ? (length > 0.2 ? ix / length : 0) : ix,
     z = roll ? (length > 0.2 ? iz / length : 1) : iz,
     speed = min(1, hypot(x, z)),
+    sprinting =
+      !!speed &&
+      game.stance === 1 &&
+      !exhausted &&
+      !game.guarding &&
+      !roll &&
+      !swimming,
     step =
       (dt *
         moveFactor(game.life, swimming) *
@@ -930,7 +940,7 @@ renderer.setAnimationLoop((t) => {
             ? 2.5
             : game.stance === 2
               ? 2.25
-              : game.stance === 1 && game.life.energy > 4
+              : sprinting
                 ? 6.6
                 : 5)) /
       max(1, hypot(x, z));
@@ -1005,10 +1015,14 @@ renderer.setAnimationLoop((t) => {
   const q = vault ? under.local(p.x, p.z) : undefined;
   const room = q ? vault?.cell(q.x, q.z)?.room : undefined;
   if (!cave && !vault) landscape.resolve(p, priorX, priorZ);
-  if (speed && game.stance === 1 && !swimming && game.life.energy > 4)
+  sprintRecovery = sprinting ? 0.55 : Math.max(0, sprintRecovery - dt);
+  if (sprinting)
     game.life.energy = Math.max(
       0,
-      game.life.energy - (game.life.gear.ring ? 12 : 18) * dt,
+      game.life.energy -
+        (game.life.gear.ring === "loop" ? 4 : 6) *
+          (game.life.effects?.endurance ? 0.71 : 1) *
+          dt,
     );
   if (speed && !game.focus) {
     const turn = Math.atan2(-dx, -dz) - hero.rotation.y;
@@ -1338,6 +1352,8 @@ renderer.setAnimationLoop((t) => {
       submerged,
       cave: !!cave || !!vault,
       moving: !!speed,
+      sprinting,
+      sprintRecovery: !!sprintRecovery,
       land: !vault && !cave && !jump && !swimming && groundY >= surface - 0.08,
       nodes: fieldNodes,
       resources,

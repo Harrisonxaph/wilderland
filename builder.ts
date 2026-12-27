@@ -1,3 +1,4 @@
+import { relocate, movable } from "./settlement.ts";
 import {
   fixture,
   furnishings,
@@ -123,6 +124,7 @@ export function builder(
   grid.renderOrder = 79;
   grid.visible = false;
   scene.add(grid);
+  let moving: Piece | undefined;
   let aim: Point = { x: 0, z: 0 },
     dir = 0,
     stone = false,
@@ -147,7 +149,9 @@ export function builder(
   }
   function draw() {
     dirty = 3;
-    const proposal = plan(...args()),
+    const proposal = moving
+        ? relocate(moving, false, ...args())
+        : plan(...args()),
       q = proposal.piece;
     const list = local(l.home, aim.x, aim.z).filter(
       (r) => Math.hypot(p.x - r.x, p.z - r.z) <= 9,
@@ -190,7 +194,7 @@ export function builder(
           " of " +
           candidates.length
         : "Salvage"
-      : heading[dir] + " · " + amount;
+      : heading[dir] + " · " + (moving ? "Move " + parts[moving.kind] : amount);
     get("advice").textContent =
       message ||
       warning ||
@@ -201,9 +205,10 @@ export function builder(
     turn.textContent = remove ? "Next" : "↻ Turn";
     turn.disabled = remove && candidates.length < 2;
     go.disabled = !!warning;
-    go.textContent = remove ? "Remove" : "Place";
+    go.textContent = moving ? "Move" : remove ? "Remove" : "Place";
+    salvage.disabled = !!moving;
     salvage.textContent = remove ? "Build" : "Salvage";
-    selector.disabled = remove;
+    selector.disabled = remove || !!moving;
     panel.dataset.x = String(q.x);
     panel.dataset.z = String(q.z);
     grid.position.set(Math.round(p.x), p.y + 0.06, Math.round(p.z));
@@ -229,6 +234,7 @@ export function builder(
     draw();
   }
   panel.onclose = () => {
+    moving = undefined;
     document.body.classList.remove("planning");
     grid.visible = false;
     view.preview();
@@ -258,6 +264,19 @@ export function builder(
   };
   function commit() {
     if (go.disabled || !selected) return;
+    if (moving) {
+      const result = relocate(moving, true, ...args());
+      if (result.reason) {
+        message = result.reason;
+        draw();
+        return;
+      }
+      view.refresh();
+      persist();
+      panel.close();
+      notice("Moved " + parts[moving.kind]);
+      return;
+    }
     const result = remove ? demolish(l, selected) : build(...args()).reason;
     if (!result) {
       message = (remove ? "Reclaimed " : "Placed ") + parts[selected.kind];
@@ -375,7 +394,7 @@ export function builder(
     } else if (farming(q.kind)) {
       if (q.crop) {
         const left = Math.ceil((1 - grow(q)) * cropSeconds(q));
-        html = `<p>${crops[q.crop].name} · ${left ? Math.floor(left / 60) + "m " + (left % 60) + "s to harvest" : "Ready to harvest"}</p><button data-crop="${q.crop}" ${left ? "disabled" : ""}>Harvest × ${cropYield(q)}</button>`;
+        html = `<p>${q.watered ? "Irrigated" : "Dry soil"} · ${q.rich ? "Composted" : "Plain soil"} · ${grow(q) < 0.25 ? "Sprouting" : grow(q) < 0.75 ? "Leafing" : left ? "Ripening" : "Mature"}</p><progress max="1" value="${grow(q)}"></progress><p>${crops[q.crop].name} · ${left ? Math.floor(left / 60) + "m " + (left % 60) + "s to harvest" : "Ready to harvest"}</p><button data-crop="${q.crop}" ${left ? "disabled" : ""}>Harvest × ${cropYield(q)}</button>`;
       } else {
         html =
           "<p>Plant one from your pack. Crops grow while away. Native plants yield one extra.</p>";
@@ -436,9 +455,34 @@ export function builder(
           if (info(id).slot)
             html += `<button data-equip="${id}">${items[id].name}</button>`;
     }
-    if (q.store || q.kind === "sign" || q.kind === "board")
+    if (q.crop && grow(q) >= 1)
+      html += `<button data-crop="${q.crop}" data-replant>Harvest & replant one</button>`;
+    if (q.crop && !q.rich && l.bag.fiber && l.bag.leaf)
+      html += "<button data-mulch>Mulch · 1 fibre + 1 herb</button>";
+    if (movable(q))
+      html += "<button data-move>Move without dismantling</button>";
+    if (q.kind === "chart" || q.kind === "bed" || q.kind === "board") {
+      const near = list.filter((r) => Math.hypot(r.x - q.x, r.z - q.z) < 10);
+      const count = (test: (r: Piece) => boolean) => near.filter(test).length;
+      html += `<h3>Within ten paces</h3><p>${count((r) => r.kind === "bed")} beds · ${count((r) => !!r.store)} stores · ${count((r) => station(r.kind))} workshops · ${count((r) => !!r.animal)} animals · ${count((r) => grow(r) >= 1)} harvests ready</p><small>Crops and grazing use real time. Sleeping advances daylight.</small>`;
+    }
+    if (q.kind === "pen" && q.animal)
+      html +=
+        "<p>" +
+        q.animal +
+        " · " +
+        (Date.now() - (q.fed ?? 0) < 120000
+          ? "Resting after food"
+          : "Ready to feed") +
+        "</p><small>Give the pen a water trough within 5 m and a roof nearby for extra fibre.</small>";
+    if (
+      q.store ||
+      q.kind === "sign" ||
+      q.kind === "board" ||
+      (q.kind === "pen" && q.animal)
+    )
       html =
-        `<div class="rename"><input maxlength="100" placeholder="${q.store ? "Name this storage" : "Write a message"}" aria-label="Inscription"><button data-label>Save</button></div>` +
+        `<div class="rename"><input maxlength="100" placeholder="${q.store ? "Name this storage" : q.animal ? "Name this animal" : "Write a message"}" aria-label="Inscription"><button data-label>Save</button></div>` +
         html;
     houseList.innerHTML = html;
     const field = houseList.querySelector("input");
@@ -450,6 +494,15 @@ export function builder(
     if (!q || !b || !l.home) return;
     const id = b.dataset.item as Item,
       crop = b.dataset.crop as Crop;
+    if (b.hasAttribute("data-move") && movable(q)) {
+      house.close();
+      selector.value = q.kind;
+      moving = q;
+      open();
+      dir = q.dir;
+      draw();
+      return;
+    }
     if (b.dataset.mode) {
       deposit = b.dataset.mode === "in";
       note.textContent = "";
@@ -463,6 +516,7 @@ export function builder(
       else delete q.label;
       note.textContent = "Saved";
     } else if (b.hasAttribute("data-release") && q.animal) {
+      delete q.label;
       delete q.animal;
       delete q.fed;
       note.textContent = "Returned to the wild";
@@ -487,7 +541,10 @@ export function builder(
         note.textContent = "Daybreak · Rested";
       } else note.textContent = "Return after dusk";
     } else if (b.hasAttribute("data-rest")) {
-      note.textContent = "Rested · " + rest(l, comfort(list, q)) + " s";
+      note.textContent =
+        foes.patrol.scout || [...foes.herd.values()].some((c) => c.angry)
+          ? "Wait for danger to pass"
+          : "Rested · " + rest(l, comfort(list, q)) + " s";
     } else if (
       b.hasAttribute("data-apply") &&
       q.crop &&
@@ -497,6 +554,16 @@ export function builder(
       give(l, { fertiliser: -1 });
       q.rich = true;
       note.textContent = "Soil enriched";
+    } else if (
+      b.hasAttribute("data-mulch") &&
+      q.crop &&
+      !q.rich &&
+      l.bag.fiber &&
+      l.bag.leaf
+    ) {
+      give(l, { fiber: -1, leaf: -1 });
+      q.rich = true;
+      note.textContent = "Soil enriched · +2 harvest";
     } else if (b.hasAttribute("data-take")) {
       if (!collect(l, q, list)) return;
       note.textContent = "Collected";
@@ -549,6 +616,12 @@ export function builder(
         (harvest ? "Harvested " : "Planted ") +
         crops[crop].name.toLowerCase() +
         (harvest ? " × " + yieldCount : "");
+      if (
+        harvest &&
+        b.hasAttribute("data-replant") &&
+        tend(l, q, crop, Date.now(), world.zone(q.x, q.z, q.y))
+      )
+        note.textContent += " · Replanted one";
     } else return;
     persist();
     view.refresh();

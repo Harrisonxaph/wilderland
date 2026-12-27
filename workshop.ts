@@ -14,6 +14,7 @@ import { local, canReach } from "./settlement.ts";
 export type Options = {
   chests: boolean;
   components: boolean;
+  equip?: boolean;
   quantity: number;
 };
 export function supply(l: Survival, p: Position, enabled: boolean) {
@@ -89,7 +90,8 @@ export function order(
         }
       }
     }
-    Object.assign(l.gear, sim.gear);
+    if (opt.equip !== false) Object.assign(l.gear, sim.gear);
+    l.recent = sim.recent;
   }
   return "";
 }

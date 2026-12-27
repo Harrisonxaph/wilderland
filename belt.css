@@ -56,3 +56,7 @@ body.ctl-raised{--foot: max(9vh,env(safe-area-inset-bottom),31px)}
 
 .ctl-large:not(.ctl-left) #guard{right:calc(var(--right) + 65px)}
 .ctl-large:not(.ctl-left) #evade{right:calc(var(--right) + 130px)}
+.outfit{display:grid;grid-template-columns:minmax(75px,1fr) auto auto;gap:6px;margin:6px 0 12px}
+.outfit input{min-width:0;width:100%;background:#132f32;color:#ffeac1;border:1px solid #876d42;border-radius:8px;font:16px Georgia;padding:6px;user-select:text;-webkit-user-select:text}
+.outfit small{grid-column:1/-1;font-size:13px;color:#dfd0b3}
+#ready .outfit button:disabled{opacity:.55}

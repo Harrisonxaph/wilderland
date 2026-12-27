@@ -1,4 +1,4 @@
-import { supply } from "./workshop.ts";
+import { sourceHint, supply } from "./workshop.ts";
 import {
   give,
   items,
@@ -62,18 +62,28 @@ export function fabricate(
   p: Position,
   i: number,
   storage = false,
+  batches = 1,
+  equip = true,
 ) {
   const plan = designs[i];
   if (!plan) return "Unknown pattern";
   const { out, at, n } = plan;
   if (at && !near(l, p, at)) return "Work beside a " + items[at].name;
   if (info(out).slot && l.bag[out]) return "Already owned";
+  if (!Number.isSafeInteger(batches) || batches < 1 || batches > 10)
+    return "Invalid quantity";
+  if (info(out).slot) batches = 1;
   const pool = supply(l, p, storage);
   const cost =
     choices(plan).find((o) =>
-      Object.entries(o).every(([id, n]) => (pool.stock[id as Item] ?? 0) >= n),
+      Object.entries(o).every(
+        ([id, n]) => (pool.stock[id as Item] ?? 0) >= n * batches,
+      ),
     ) ?? plan.cost;
-  const input = Object.entries(cost) as [Item, number][];
+  const input = Object.entries(cost).map(([id, q]) => [id, q * batches]) as [
+    Item,
+    number,
+  ][];
   for (const [id, need] of input)
     if ((pool.stock[id] || 0) < need) return "Need " + items[id].name;
   for (const [id, need] of input) {
@@ -88,15 +98,15 @@ export function fabricate(
       if (!left) break;
     }
   }
-  give(l, { [out]: n || 1 });
-  if (info(out).slot) use(l, out);
+  give(l, { [out]: (n || 1) * batches });
+  if (equip && info(out).slot) use(l, out);
   return "Made " + items[out].name;
 }
-export function designList(l: Survival, stock: Stacks = l.bag) {
+export function designList(l: Survival, stock: Stacks = l.bag, batches = 1) {
   return designs
     .map(
       ({ out, cost, at, n }, i) =>
-        `<button data-make="${i}"><b>${items[out].name} ${n ? "×" + n : ""}</b> · ${at ? items[at].name : "Hand"}<small>${items[out].hint}</small><small>${choices(
+        `<button data-make="${i}"><b>${items[out].name} ${info(out).slot ? "" : "×" + (n ?? 1) * batches}</b> · ${at ? items[at].name : "Hand"}<small>${items[out].hint}</small><small>${choices(
           designs[i],
         )
           .map((material) =>
@@ -107,7 +117,10 @@ export function designList(l: Survival, stock: Stacks = l.bag) {
                   " " +
                   (stock[id as Item] || 0) +
                   "/" +
-                  q,
+                  q * (info(out).slot ? 1 : batches) +
+                  ((stock[id as Item] ?? 0) < q * (info(out).slot ? 1 : batches)
+                    ? " · " + sourceHint(id as Item)
+                    : ""),
               )
               .join(" · "),
           )

@@ -25,6 +25,13 @@ export type Target =
   | ResourceSite
   | ({ tag: "water"; region: Zone; label: string; id: string } & Position);
 export const fishing = (s: Target) => s.tag === "water";
+// Grade follows the outcrop after unloading and regrowth.
+export function richVein(s: Target) {
+  if (s.tag !== "ore" && s.tag !== "crystal") return false;
+  let n = 17;
+  for (const c of s.id) n = (Math.imul(31, n) + c.charCodeAt(0)) | 0;
+  return Math.abs(n) % 7 === 0;
+}
 export function actionName(s: Target) {
   switch (s.tag) {
     case "water":
@@ -299,6 +306,10 @@ export function begin(
     weather.bonus === t.tag
   )
     extra(Object.keys(loot)[0] as Item);
+  if (richVein(t) && l.gear.pick !== "pick") {
+    const ore = (Object.keys(loot) as Item[]).find((id) => id !== "stone");
+    if (ore) extra(ore);
+  }
   if (l.gear.lens && loot.quartz) extra("quartz");
   if (t.tag === "water" && weather.season === "Winter" && loot.fish)
     extra("fish");

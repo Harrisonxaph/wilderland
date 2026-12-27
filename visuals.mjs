@@ -145,7 +145,8 @@ try {
     const preset =
       name === "Buttercups" ? "full" : name === "Compact" ? "compact" : "";
     await page.goto(
-      "http://127.0.0.1:3000/?inspect&hour=" +
+      (process.env.WILDERLAND_URL || "http://127.0.0.1:3000/") +
+        "?inspect&hour=" +
         hour +
         "&cover=" +
         preset +

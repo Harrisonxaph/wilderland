@@ -1,4 +1,5 @@
 /// <reference types="vite/client" />
+import { recordKit, dressKit, unavailable } from "./packing.ts";
 import "./belt.css";
 import { physical, elements, lore, rollCost } from "./outfit.ts";
 import { designList, fabricate } from "./craftwork.ts";
@@ -114,6 +115,16 @@ export function belt(
     save();
     menu.close();
   }
+  function setAt(i: number) {
+    return (
+      l.outfits?.[i] ?? {
+        name: ["Trail", "Hunt", "Dive"][i],
+        worn: config.sets[i],
+        ammo: undefined,
+        element: undefined,
+      }
+    );
+  }
   function paint(edit = false) {
     get("tune").textContent = edit ? "Wheel" : "Arrange";
     panel.innerHTML = edit
@@ -143,7 +154,13 @@ export function belt(
        `<button data-set="${id}" aria-pressed="${config[id]}">${label}</button>`,
    )
    .join("")}</div>
- <h3>Equipment sets</h3>${config.sets.map((s, i) => `<div class="setLine">${i + 1} · ${s.length} items <button data-store="${i}">Save worn</button><button data-wear="${i}">Equip</button></div>`).join("")}`
+ <h3>Equipment sets</h3>${[0, 1, 2]
+   .map((i) => {
+     const s = setAt(i),
+       missing = unavailable(l, s);
+     return `<div class="outfit"><input data-name="${i}" maxlength="22" aria-label="Name set ${i + 1}"><button data-store="${i}">Save worn</button><button data-wear="${i}" ${!s.worn.length || missing.length ? "disabled" : ""}>Equip</button><small>${missing.length ? "Missing or worn · " + missing.map((k) => items[k].name).join(", ") : s.worn.length + " items · " + (s.ammo ? items[s.ammo].name + " · " : "") + (s.element ?? "")}</small></div>`;
+   })
+   .join("")}`
       : `<div class="wheel">${slots
           .map((label, i) => {
             const id = pick(i),
@@ -151,6 +168,12 @@ export function belt(
             return `<button data-pick="${i}" style="left:${50 + 37 * Math.sin(a)}%;top:${50 - 38 * Math.cos(a)}%" ${!id || !l.bag[id] ? "disabled" : ""}><small>${label}</small>${id ? items[id].name : "—"}</button>`;
           })
           .join("")}<b>✥</b></div>`;
+    for (const input of panel.querySelectorAll<HTMLInputElement>(
+      "[data-name]",
+    )) {
+      input.value = setAt(+input.dataset.name!).name;
+      input.onkeydown = (e) => e.stopPropagation();
+    }
     panel.querySelectorAll("select").forEach(
       (v) =>
         (v.onchange = () => {
@@ -240,15 +263,23 @@ export function belt(
       let k = b.set as "auto";
       config[k] = !config[k];
     }
-    if (b.store)
-      config.sets[+b.store] = Object.values(l.gear).filter(
-        (id) => id && id !== "lantern" && id !== "roll",
-      ) as Item[];
-    if (b.wear) {
-      let n = 0;
-      for (const id of config.sets[+b.wear]) if (l.bag[id] && use(l, id)) n++;
+    if (b.store) {
+      const i = +b.store;
+      recordKit(
+        l,
+        i,
+        panel.querySelector<HTMLInputElement>(`[data-name="${i}"]`)!.value,
+      );
       save();
-      notice(n + " items equipped");
+      paint(true);
+      return;
+    }
+    if (b.wear) {
+      const s = setAt(+b.wear);
+      if (foes.winding || !dressKit(l, s))
+        return notice("Check missing equipment or finish your swing");
+      save();
+      notice(s.name + " equipped");
       menu.close();
       return;
     }

@@ -866,3 +866,61 @@ export function tend(
   }
   return true;
 }
+
+// Reuse the placement validator on a private view with the source removed.
+// Contents, timers, animal and spawn identity survive the single commit.
+export const movable = (q: Piece) =>
+  !structural(q.kind) &&
+  !station(q.kind) &&
+  !q.crop &&
+  !["gate", "palisade", "tower", "bridge", "pier", "trap"].includes(q.kind);
+export function relocate(
+  source: Piece,
+  commit: boolean,
+  ...args: Parameters<typeof plan>
+): Plan {
+  const [l, w, changes, nodes, p, target, , , dir] = args,
+    h = l.home;
+  const invalid = (reason: string) => ({ reason, piece: source, price: {} });
+  if (
+    !movable(source) ||
+    !h?.pieces.includes(source) ||
+    !canReach(h, p, source)
+  )
+    return invalid("Move closer to a furnishing");
+  const home = { ...h, pieces: h.pieces.filter((q) => q !== source) };
+  const sim = { ...l, home, bag: { ...l.bag } };
+  for (const [id, n] of Object.entries(cost(source.kind, source.mat)) as [
+    Item,
+    number,
+  ][])
+    sim.bag[id] = (sim.bag[id] ?? 0) + n;
+  const result = plan(
+    sim,
+    w,
+    changes,
+    nodes,
+    p,
+    target,
+    source.kind,
+    source.mat,
+    dir,
+  );
+  const piece = {
+    ...source,
+    ...result.piece,
+    id: source.id,
+    cleared: result.piece.cleared,
+  };
+  if (source.store) piece.store = source.store;
+  if (source.since !== undefined) piece.since = source.since;
+  if (!result.reason && commit) {
+    home.pieces.push(piece);
+    if (!validHome(home))
+      return invalid("This location would leave an unsupported structure");
+    Object.assign(source, piece);
+    indices.delete(h);
+    h.serial++;
+  }
+  return { ...result, piece, price: {} };
+}

@@ -274,3 +274,63 @@ import { beasts } from "./bestiary.ts";
   assert.equal(c.hp, 247);
   console.log("PASS periodic damage preserves counter");
 }
+import { recordKit, dressKit, unavailable } from "./packing.ts";
+import { relocate, build, transfer as stash, demolish } from "./settlement.ts";
+{
+  const l = restore();
+  give(l, { bow: 1, arrow: 5, helm: 1, log: 20, fiber: 20 });
+  l.element = "frost";
+  use(l, "bow");
+  use(l, "arrow");
+  recordKit(l, 1, "Night hunt");
+  const s = transfer(l);
+  use(s, "helm");
+  use(s, "knife");
+  s.element = "fire";
+  delete s.ammo;
+  assert(dressKit(s, s.outfits[1]));
+  assert.equal(s.element, "frost");
+  assert(!s.gear.head);
+  assert.equal(s.gear.weapon, "bow");
+  assert.equal(s.ammo, "arrow");
+  delete s.bag.bow;
+  use(s, "knife");
+  assert(!dressKit(s, s.outfits[1]));
+  assert.deepEqual(unavailable(s, s.outfits[1]), ["bow"]);
+  assert.equal(s.gear.weapon, "knife");
+  const plan = (x, z) => [l, flat, {}, [], p, { x, z }, "chest", "timber", 0];
+  const r = build(...plan(50, 0));
+  assert.equal(r.reason, "");
+  const q = r.piece;
+  assert(stash(l, q, "log", 2));
+  const before = JSON.stringify(l);
+  assert(relocate(q, true, ...plan(118, 0)).reason);
+  assert.equal(JSON.stringify(l), before);
+  assert.equal(relocate(q, true, ...plan(50, 2)).reason, "");
+  assert.equal(q.z, 2);
+  assert.equal(q.store.log, 2);
+  assert.equal(transfer(l).home.pieces[0].id, q.id);
+  assert(demolish(l, q));
+  assert.match(fabricate(l, p, 0, false, 3), /Made/);
+  assert.equal(l.bag.snare, 3);
+  const saved = JSON.stringify(l);
+  assert.match(fabricate(l, p, 0, false, 10), /Need/);
+  assert.equal(JSON.stringify(l), saved);
+  assert.match(fabricate(l, p, 11, false, 1, false), /Made/);
+  assert(!l.gear.legs);
+  l.food = l.hp = l.energy = 100;
+  assert(use(l, "bread"));
+  assert(l.effects.fresh);
+  l.energy = 43;
+  endure(l, 0.5, {
+    zone: "Meadows",
+    busy: false,
+    sprinting: true,
+    moving: true,
+    rain: 0,
+  });
+  assert.equal(l.energy, 43);
+  console.log(
+    "PASS 5.9 kits, missing gear, relocation, batches, meals and sprint recovery",
+  );
+}

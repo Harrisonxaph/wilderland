@@ -158,6 +158,9 @@ try {
   await page.tap('[data-field="read"]');
   await snap("Field");
   await page.tap("#tune");
+  await page.fill('[data-name="1"]', "Fell path");
+  await page.tap('[data-store="1"]');
+  assert.equal(await page.inputValue('[data-name="1"]'), "Fell path");
   await page.tap('[data-set="left"]');
   await page.tap('[data-store="0"]');
   await page.tap("#tune");
@@ -240,10 +243,17 @@ try {
   await page.tap('[data-element="nature"]');
   await snap("Forge");
   await page.tap("#tune");
+  await page.fill('[data-name="1"]', "Fell path");
+  await page.tap('[data-store="1"]');
+  assert.equal(await page.inputValue('[data-name="1"]'), "Fell path");
   await page.tap('[data-set="left"]');
   await page.tap("#dismiss");
   await page.tap("#bag");
   await page.tap("#tabs button:nth-child(2)");
+  await page.selectOption("#discipline", "All");
+  assert.equal(await page.locator("[data-make]").count(), 28);
+  assert((await page.locator(".entry").count()) >= 86);
+  await page.tap('[data-option="equip"]');
   await page.selectOption("#discipline", "Patterns");
   await page.fill("#kitFind", "snare");
   await snap("Codex");

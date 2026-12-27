@@ -599,7 +599,15 @@ export const items = {
 export type Item = keyof typeof items;
 export const info = (id: Item): Definition => items[id];
 export type Stacks = Partial<Record<Item, number>>;
+export type PackingList = {
+  name: string;
+  worn: Item[];
+  ammo?: Ammo;
+  element?: Element;
+};
 export type Survival = TradeState & {
+  outfits?: (PackingList | null)[];
+  recent?: Item[];
   element?: Element;
   snares?: (Position & { until: number })[];
   bedroll?: { x: number; z: number };
@@ -618,6 +626,32 @@ const clamp = (n: number) => Math.max(0, Math.min(100, n));
 export function validPlans(l: Survival) {
   const ok = (id: Item) => recipes.some((r) => r.out === id);
   return (
+    (l.outfits === undefined ||
+      (Array.isArray(l.outfits) &&
+        l.outfits.length <= 3 &&
+        l.outfits.every(
+          (s) =>
+            s === null ||
+            (s &&
+              typeof s.name === "string" &&
+              s.name.length <= 22 &&
+              Array.isArray(s.worn) &&
+              s.worn.length <= 32 &&
+              s.worn.every(
+                (id: Item) =>
+                  typeof id === "string" &&
+                  Object.hasOwn(items, id) &&
+                  !!info(id).slot,
+              ) &&
+              (!s.ammo || ammunition.includes(s.ammo)) &&
+              (!s.element || elements.includes(s.element))),
+        ))) &&
+    (l.recent === undefined ||
+      (Array.isArray(l.recent) &&
+        l.recent.length <= 10 &&
+        l.recent.every(
+          (id) => typeof id === "string" && Object.hasOwn(items, id),
+        ))) &&
     (l.snares === undefined ||
       (Array.isArray(l.snares) &&
         l.snares.length <= 2 &&
@@ -681,6 +715,8 @@ export function restore(raw?: Survival): Survival {
   }
   if (validTrades(raw)) {
     if (validPlans(raw)) {
+      if (raw.outfits) life.outfits = structuredClone(raw.outfits);
+      if (raw.recent) life.recent = [...raw.recent];
       if (raw.snares) life.snares = structuredClone(raw.snares);
       if (raw.bedroll) life.bedroll = { x: raw.bedroll.x, z: raw.bedroll.z };
       if (raw.element) life.element = raw.element;
@@ -705,6 +741,8 @@ export function restore(raw?: Survival): Survival {
 }
 export function give(l: Survival, stacks: Stacks) {
   for (const [id, n] of Object.entries(stacks) as [Item, number][]) {
+    if (n > 0)
+      l.recent = [id, ...(l.recent ?? []).filter((q) => q !== id)].slice(0, 10);
     const count = (l.bag[id] ?? 0) + n;
     if (count > 0) l.bag[id] = count;
     else delete l.bag[id];
@@ -930,6 +968,22 @@ export function craft(l: Survival, r: Recipe, p: Position, land: boolean) {
   if (slot) l.gear[slot] = r.out;
   return true;
 }
+export function mealBenefit(id: Item): [Effect, number] | undefined {
+  if (["roast", "stew", "preserve"].includes(id)) return ["savoury", 180];
+  if (["pie", "feast", "bread"].includes(id)) return ["fresh", 150];
+  if (
+    [
+      "bake",
+      "chowder",
+      "parcel",
+      "smoke",
+      "skewers",
+      "grilled",
+      "ration",
+    ].includes(id)
+  )
+    return ["sea", 165];
+}
 export function use(l: Survival, id: Item) {
   if (!l.bag[id]) return false;
   const { slot, use } = info(id);
@@ -956,8 +1010,10 @@ export function use(l: Survival, id: Item) {
   }
   if (!use) return false;
   const [food, hp, energy] = use;
-  const boon = info(id).boon;
+  const boon = info(id).boon,
+    mealBuff = mealBenefit(id);
   if (!(
+    (mealBuff && (l.effects?.[mealBuff[0]] ?? 0) < mealBuff[1]) ||
     (boon && (l.effects?.[boon[0]] ?? 0) < boon[1]) ||
     (food && l.food < 100) ||
     (hp && l.hp < 100) ||
@@ -966,20 +1022,7 @@ export function use(l: Survival, id: Item) {
     return false;
   give(l, { [id]: -1 });
   if (boon) grant(l, ...boon);
-  if (["roast", "stew", "preserve"].includes(id)) grant(l, "savoury", 180);
-  if (["pie", "feast", "bread"].includes(id)) grant(l, "fresh", 150);
-  if (
-    [
-      "bake",
-      "chowder",
-      "parcel",
-      "smoke",
-      "skewers",
-      "grilled",
-      "ration",
-    ].includes(id)
-  )
-    grant(l, "sea", 165);
+  if (mealBuff) grant(l, ...mealBuff);
   l.food = clamp(l.food + food);
   l.hp = clamp(l.hp + hp);
   l.energy = Math.min(capacity(l), l.energy + energy);
@@ -997,6 +1040,7 @@ export function endure(
     sheltered: boolean;
     fire: boolean;
     busy: boolean;
+    sprinting?: boolean;
     moving: boolean;
   },
 ) {
@@ -1047,7 +1091,7 @@ export function endure(
       : hazard === "Spores"
         ? 0.75
         : 1;
-  if (!env.busy)
+  if (!env.busy && !env.sprinting)
     l.energy = Math.min(
       capacity(l),
       l.energy +

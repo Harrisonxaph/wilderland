@@ -1,3 +1,4 @@
+import { rest as campRest } from "./homestead.ts";
 import { dampness, hazard, type Exposure } from "./habitats.ts";
 import { apparel } from "./apparel.ts";
 import { belt } from "./belt.ts";
@@ -48,6 +49,8 @@ type Context = {
   submerged: boolean;
   cave: boolean;
   moving: boolean;
+  sprinting: boolean;
+  sprintRecovery: boolean;
   land: boolean;
   nodes: NodeData[];
   resources?: ReturnType<typeof resourceWindow>;
@@ -91,16 +94,27 @@ export function campaign(
     held = false;
     job = undefined;
   }
-  const ui = interfaceKit(life, p, {
-    land: () => !!env?.land,
-    canRest: () =>
+  let resting = 0;
+  function calm() {
+    return (
       !foes.hurt &&
       !foes.cooldown &&
       foes.threat === undefined &&
       !foes.patrol.scout &&
-      !Array.from(foes.herd.values()).some(
+      ![...foes.herd.values()].some(
         (c) => c.wolf && Math.hypot(c.x - p.x, c.z - p.z) < 12,
-      ),
+      )
+    );
+  }
+  const ui = interfaceKit(life, p, {
+    land: () => !!env?.land,
+    makeCamp: () => {
+      if (!calm()) return "Move away from enemies first";
+      resting = 3;
+      ui.kit.close();
+      ui.notice("Rest for 3 seconds · Stay still");
+      return "Resting";
+    },
     conditions: () => ({
       region: env?.region ?? "Meadows",
       wet,
@@ -356,12 +370,7 @@ export function campaign(
     }
     buffer = 0;
     job = undefined;
-    const angle = foes.strike(
-      p,
-      env.yaw,
-      charge,
-      env.moving && life.energy > 4 && foes.controls.stance === 1,
-    );
+    const angle = foes.strike(p, env.yaw, charge, env.sprinting);
     if (angle !== undefined) attackAngle = angle;
     else held = false;
   }
@@ -455,6 +464,23 @@ export function campaign(
       job = undefined;
       nextScan = 0;
     }
+    if (resting) {
+      if (
+        !e.land ||
+        !calm() ||
+        e.moving ||
+        job ||
+        foes.guarding ||
+        foes.dodging
+      ) {
+        resting = 0;
+        ui.notice("Rest interrupted");
+      } else if ((resting -= dt) <= 0) {
+        resting = 0;
+        ui.notice("Rested · " + campRest(life, home.protected ? 1 : 0) + " s");
+        save();
+      }
+    }
     resolve(false, dt);
     if ((nextScan -= dt) <= 0 && !job) scan();
     const fire = !e.cave && near(life, p, "fire");
@@ -475,6 +501,7 @@ export function campaign(
         foes.cooldown > 0 ||
         foes.hurt > 0,
       moving: e.moving,
+      sprinting: e.sprintRecovery,
     });
     if (!life.hp) save();
     const weapon = life.gear.weapon,

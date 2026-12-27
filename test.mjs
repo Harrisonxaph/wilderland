@@ -1,5 +1,6 @@
 import { chromium } from "playwright-core";
 import assert from "node:assert/strict";
+const origin = process.env.WILDERLAND_URL || "http://127.0.0.1:3000/";
 const browser = await chromium.launch({
   executablePath: process.env.CHROME || "/usr/bin/chromium",
   args: ["--enable-unsafe-swiftshader"],
@@ -15,7 +16,7 @@ try {
   page.on("console", (m) => {
     if (m.type() === "error") errors.push(m.text());
   });
-  await page.goto("http://127.0.0.1:3000/?inspect");
+  await page.goto(origin + "?inspect");
   await page.waitForSelector("#time span:not(:empty)", { timeout: 60000 });
   await page.screenshot({ path: "/tmp/world.jpg" });
   const state = () => page.evaluate(() => window.wilderland);
@@ -147,7 +148,7 @@ try {
       }),
     );
   });
-  await page.goto("http://127.0.0.1:3000/?inspect&hour=23&seed=812");
+  await page.goto(origin + "?inspect&hour=23&seed=812");
   await page.waitForFunction(() => window.wilderland?.frames > 1);
   assert.equal((await state()).day, 0);
   const night = await state();
@@ -234,7 +235,7 @@ try {
     return route.abort();
   });
   await offline.emulateMedia({ reducedMotion: "reduce" });
-  await offline.goto("http://127.0.0.1:3000/?inspect&weather=storm&hour=12");
+  await offline.goto(origin + "?inspect&weather=storm&hour=12");
   await offline.waitForFunction(() => window.wilderland?.frames >= 2, null, {
     timeout: 90000,
   });
