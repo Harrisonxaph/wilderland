@@ -334,3 +334,58 @@ import { relocate, build, transfer as stash, demolish } from "./settlement.ts";
     "PASS 5.9 kits, missing gear, relocation, batches, meals and sprint recovery",
   );
 }
+// Same target and armour. Spend up to one dodge less than full stamina.
+// Hold it still so range, hit delay and recovery can be compared independently.
+{
+  const results = [];
+  for (const [weapon, ranges] of Object.entries({
+    sword: [1.4],
+    waraxe: [1.4],
+    spear: [1.4],
+    longbow: [5, 12, 22],
+    recurve: [5, 12, 22],
+  })) {
+    for (const range of ranges) {
+      const { e, l, c, step } = duel(weapon, -range);
+      c.rooted = 5;
+      c.hp = 88;
+      give(l, { bodkin: 8 });
+      use(l, "bodkin");
+      for (let i = 0; i < 350 && c.hp > 0; i++) {
+        if (!e.cooldown && !e.winding && e.target(p, 0, range >= 5))
+          e.strike(p, 0);
+        step(1);
+        if (c.hp <= 0)
+          results.push([
+            weapon,
+            range,
+            (i + 1) / 100,
+            l.energy - rollCost(l),
+            100 - l.hp,
+          ]);
+      }
+      if (weapon === "recurve" && range === 22) assert.equal(c.hp, 88);
+      else
+        assert(
+          c.hp <= 0 && l.energy >= rollCost(l),
+          weapon + " " + range + " " + c.hp,
+        );
+    }
+  }
+  console.log(
+    "Controlled strikes [weapon, metres, seconds, stamina after reserving dodge, health lost]",
+    results,
+  );
+}
+{
+  const { e, l, c, step } = duel("wand", -5);
+  c.wolf = false;
+  c.species = "stag";
+  c.rooted = 1;
+  l.element = "nature";
+  l.hp = 50;
+  e.strike(p, 0, 0.7);
+  step(60);
+  assert(c.hp < 300);
+  assert.equal(l.hp, 50);
+}

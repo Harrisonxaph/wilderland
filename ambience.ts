@@ -78,6 +78,10 @@ export function soundField(ctx: BaseAudioContext) {
   master.gain.value = 0.62;
   low.type = "lowpass";
   low.frequency.value = 14000;
+  const environment = ctx.createGain(),
+    actions = ctx.createGain();
+  environment.connect(low);
+  actions.connect(low);
   low.connect(master);
   master.connect(ctx.destination);
   function layer(
@@ -109,7 +113,7 @@ export function soundField(ctx: BaseAudioContext) {
     source.connect(filter);
     filter.connect(gain);
     gain.connect(spatial);
-    spatial.connect(low);
+    spatial.connect(environment);
     source.start(0, rand() * 4);
     return gain.gain;
   }
@@ -130,6 +134,7 @@ export function soundField(ctx: BaseAudioContext) {
     volume: number,
     duration: number,
     pan: number,
+    output: AudioNode = environment,
   ) {
     const tone = ctx.createOscillator(),
       gain = ctx.createGain(),
@@ -142,7 +147,7 @@ export function soundField(ctx: BaseAudioContext) {
     spatial.pan.value = pan;
     tone.connect(gain);
     gain.connect(spatial);
-    spatial.connect(low);
+    spatial.connect(output);
     tone.start(at);
     tone.stop(at + duration + 0.01);
   }
@@ -162,7 +167,7 @@ export function soundField(ctx: BaseAudioContext) {
     gain.gain.exponentialRampToValueAtTime(0.0001, at + (wet ? 0.33 : 0.19));
     burst.connect(filter);
     filter.connect(gain);
-    gain.connect(low);
+    gain.connect(environment);
     burst.start(at, rand() * 3, 0.37);
     if (wet) pulse(at + 0.036, 270 + rand() * 200, 820, 0.014, 0.078, 0.13);
   }
@@ -172,6 +177,14 @@ export function soundField(ctx: BaseAudioContext) {
     drip = 0,
     canopy = 0;
   function cue(id: Cue, pan = 0) {
+    const signal = (
+      at: number,
+      hz: number,
+      end: number,
+      volume: number,
+      duration: number,
+      pan: number,
+    ) => pulse(at, hz, end, volume, duration, pan, actions);
     const t = ctx.currentTime,
       vary = 0.96 + rand() * 0.08;
     function noise(hz: number, duration: number, level: number, delay = 0) {
@@ -192,8 +205,8 @@ export function soundField(ctx: BaseAudioContext) {
         const spatial = ctx.createStereoPanner();
         spatial.pan.value = Math.max(-1, Math.min(1, pan));
         amp.connect(spatial);
-        spatial.connect(low);
-      } else amp.connect(low);
+        spatial.connect(actions);
+      } else amp.connect(actions);
       source.start(at, rand() * 3, duration + 0.01);
     }
     if (
@@ -205,20 +218,20 @@ export function soundField(ctx: BaseAudioContext) {
     switch (id) {
       case "chop":
         noise(1100, 0.14, 0.56);
-        pulse(t, 226 * vary, 89, 0.25, 0.19, 0.15);
+        signal(t, 226 * vary, 89, 0.25, 0.19, 0.15);
         noise(3600, 0.11, 0.21, 0.03);
         break;
       case "mine":
         noise(2900, 0.12, 0.43);
-        pulse(t, 2034 * vary, 1850, 0.12, 0.36, 0.19);
-        pulse(t, 3411 * vary, 3259, 0.041, 0.19, -0.2);
+        signal(t, 2034 * vary, 1850, 0.12, 0.36, 0.19);
+        signal(t, 3411 * vary, 3259, 0.041, 0.19, -0.2);
         break;
       case "cast":
         noise(2500, 0.27, 0.15);
         step(true, false, t + 0.19);
         break;
       case "nibble":
-        pulse(t, 390, 1160, 0.11, 0.13, 0.06);
+        signal(t, 390, 1160, 0.11, 0.13, 0.06);
         step(true, false, t + 0.065);
         break;
       case "reel":
@@ -228,12 +241,12 @@ export function soundField(ctx: BaseAudioContext) {
         break;
       case "snarl":
         noise(515, 0.37, 0.56);
-        pulse(t, 160 * vary, 67, 0.21, 0.16, 0.11);
-        pulse(t + 0.14, 126, 56, 0.19, 0.09, -0.16);
+        signal(t, 160 * vary, 67, 0.21, 0.16, 0.11);
+        signal(t + 0.14, 126, 56, 0.19, 0.09, -0.16);
         break;
       case "bellow":
-        pulse(t, 88 * vary, 184, 0.34, 0.25, -0.12);
-        pulse(t + 0.23, 174, 61, 0.48, 0.13, 0.16);
+        signal(t, 88 * vary, 184, 0.34, 0.25, -0.12);
+        signal(t + 0.23, 174, 61, 0.48, 0.13, 0.16);
         noise(431, 0.58, 0.34);
         break;
       case "rattle":
@@ -245,49 +258,49 @@ export function soundField(ctx: BaseAudioContext) {
         noise(1570, 0.29, 0.27, 0.18);
         break;
       case "bell":
-        pulse(t, 891, 882, 0.52, 0.18, 0);
-        pulse(t, 2047, 2012, 0.34, 0.09, 0);
+        signal(t, 891, 882, 0.52, 0.18, 0);
+        signal(t, 2047, 2012, 0.34, 0.09, 0);
         noise(1910, 0.06, 0.14);
         break;
       case "reedCall":
-        pulse(t, 923, 1480, 0.23, 0.125, 0.21);
-        pulse(t + 0.21, 1460, 780, 0.24, 0.1, -0.12);
+        signal(t, 923, 1480, 0.23, 0.125, 0.21);
+        signal(t + 0.21, 1460, 780, 0.24, 0.1, -0.12);
         noise(1420, 0.12, 0.11);
         break;
       case "flurry":
         for (let i = 0; i < 4; i++)
           noise(504 + i * 117, 0.091, 0.16, i * 0.074);
-        pulse(t + 0.037, 2440, 3220, 0.11, 0.074, 0.4);
+        signal(t + 0.037, 2440, 3220, 0.11, 0.074, 0.4);
         break;
       case "parry":
-        pulse(t, 1630 * vary, 1310, 0.24, 0.28, 0.12);
+        signal(t, 1630 * vary, 1310, 0.24, 0.28, 0.12);
         noise(2710, 0.113, 0.42);
         break;
       case "arc":
-        pulse(t, 376, 1440, 0.17, 0.14, -0.09);
+        signal(t, 376, 1440, 0.17, 0.14, -0.09);
         noise(2890, 0.245, 0.32);
-        pulse(t + 0.15, 910, 182, 0.34, 0.096, 0.09);
+        signal(t + 0.15, 910, 182, 0.34, 0.096, 0.09);
         break;
       case "swipe":
         noise(860, 0.225, 0.32);
         noise(2060, 0.15, 0.12, 0.04);
         break;
       case "bow":
-        pulse(t, 420 * vary, 92, 0.14, 0.18, 0.16);
+        signal(t, 420 * vary, 92, 0.14, 0.18, 0.16);
         noise(2100, 0.18, 0.21);
         break;
       case "hit":
         noise(1060, 0.17, 0.46);
-        pulse(t, 159 * vary, 51, 0.23, 0.19, 0);
+        signal(t, 159 * vary, 51, 0.23, 0.19, 0);
         break;
       case "bite":
         noise(490, 0.26, 0.7);
         noise(1950, 0.08, 0.28, 0.05);
-        pulse(t, 90, 48, 0.24, 0.2, -0.18);
+        signal(t, 90, 48, 0.24, 0.2, -0.18);
         break;
       case "thud":
         noise(380, 0.24, 0.36);
-        pulse(t, 147, 84, 0.13, 0.15, -0.15);
+        signal(t, 147, 84, 0.13, 0.15, -0.15);
         break;
       case "pluck":
         noise(3400, 0.14, 0.14);
@@ -375,7 +388,15 @@ export function soundField(ctx: BaseAudioContext) {
       call = now + 2.8 + rand() * 5.4;
     }
   }
-  return { update, master, cue };
+  return {
+    update,
+    master,
+    cue,
+    volumes(world: number, fx: number) {
+      environment.gain.setTargetAtTime(world, ctx.currentTime, 0.025);
+      actions.gain.setTargetAtTime(fx, ctx.currentTime, 0.025);
+    },
+  };
 }
 
 export function ambience(world: World) {
@@ -400,6 +421,12 @@ export function ambience(world: World) {
       if (!ctx && gesture) {
         ctx = new AudioContext();
         field = soundField(ctx);
+      }
+      if (field) {
+        const level = (id: string) =>
+          Number(document.querySelector<HTMLInputElement>(id)?.value ?? 100) /
+          100;
+        field.volumes(level("#worldVolume"), level("#cueVolume"));
       }
       if (ctx && ctx.state !== "running") void ctx.resume().catch(() => {});
     } catch {

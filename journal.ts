@@ -1,3 +1,4 @@
+import { measureCost } from "./meter.ts";
 import { historical, type Niche } from "./calendar.ts";
 import { give } from "./provisions.ts";
 import { dampness, habitats } from "./habitats.ts";
@@ -132,6 +133,7 @@ export function journal(params: URLSearchParams) {
     size = -1;
   function save() {
     if (restoring || blocked) return;
+    const start = performance.now();
     try {
       if (localStorage.getItem(key) !== previous) {
         pause();
@@ -165,6 +167,8 @@ export function journal(params: URLSearchParams) {
       localStorage.setItem("wild.active", String(seed));
     } catch {
       warn();
+    } finally {
+      measureCost("saveMs", start);
     }
   }
   backupPanel(

@@ -213,13 +213,23 @@ const fixture = {
 };
 const metrics = summarize({
   windows: [
-    fixture,
-    { ...fixture, seconds: 4, frames: 100, fps: 25, biome: "Woodland" },
+    { ...fixture, saveMs: 2.1 },
+    {
+      ...fixture,
+      saveMs: 3.4,
+      renderMs: 1.3,
+      seconds: 4,
+      frames: 100,
+      fps: 25,
+      biome: "Woodland",
+    },
   ],
 });
 assert.equal(metrics.weightedFPS, 30);
 assert.equal(metrics.secondsInWindowsBelow30, 4);
 assert.equal(metrics.byBiome.length, 2);
+assert.deepEqual(metrics.peakCPU, { saveMs: 3.4, renderMs: 1.3 });
+assert.throws(() => summarize({ windows: [{ ...fixture, streamMs: -1 }] }));
 assert.throws(() => summarize({ windows: [{ ...fixture, frames: 300 }] }));
 assert.throws(() => summarize({ windows: [] }));
 

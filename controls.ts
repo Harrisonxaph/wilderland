@@ -13,6 +13,9 @@ export function touchPreferences() {
  <label>Aim speed<input id="aimSpeed" type="range" min="30" max="140" step="5"></label>
  <label>Button opacity<input id="buttonOpacity" type="range" min="50" max="100" step="5"></label>
  <label>High contrast warnings<input type="checkbox" id="contrast"></label>
+ <label>Longer fishing window (+1.5s)<input type="checkbox" id="slowReel"></label>
+ <label>Environment volume<input id="worldVolume" type="range" min="0" max="100" step="5"></label>
+ <label>Action &amp; alert volume<input id="cueVolume" type="range" min="0" max="100" step="5"></label>
  <button id="arrangePad">Move controls</button></details>`,
   );
   dialog.id = "padEditor";
@@ -30,13 +33,16 @@ export function touchPreferences() {
     "rise",
   ];
   const jsonKey = "wild.layout.2";
-  type Offset = { x: number; y: number };
+  type Offset = { x: number; y: number; cx?: number; cy?: number };
   type Layout = Record<string, Offset>;
   const options = {
     lookSpeed: 100,
     aimSpeed: 80,
     buttonOpacity: 100,
     contrast: false,
+    slowReel: false,
+    worldVolume: 100,
+    cueVolume: 100,
     layouts: {} as Record<string, Layout>,
   };
   try {
@@ -46,6 +52,10 @@ export function touchPreferences() {
     for (const key of ["lookSpeed", "aimSpeed", "buttonOpacity"] as const)
       if (Number.isFinite(raw[key])) options[key] = raw[key];
     options.contrast = raw.contrast === true;
+    options.slowReel = raw.slowReel === true;
+    for (const k of ["worldVolume", "cueVolume"] as const)
+      if (Number.isFinite(raw[k]))
+        options[k] = Math.max(0, Math.min(100, raw[k]));
   } catch {}
   const save = () => {
     try {
@@ -54,6 +64,16 @@ export function touchPreferences() {
       find("warning").textContent = "Layout only saved for this session";
     }
   };
+  for (const key of ["worldVolume", "cueVolume", "slowReel"] as const) {
+    const input = find(key) as HTMLInputElement;
+    if (key === "slowReel") input.checked = options.slowReel;
+    else input.value = String(options[key]);
+    input.oninput = () => {
+      if (key === "slowReel") options.slowReel = input.checked;
+      else options[key] = Number(input.value);
+      save();
+    };
+  }
   for (const key of [
     "lookSpeed",
     "aimSpeed",
@@ -89,8 +109,31 @@ export function touchPreferences() {
         (s) => +document.body.classList.contains("ctl-" + s),
       ),
     ].join(".");
+  function layoutForScreen() {
+    const id = key();
+    if (options.layouts[id]) return options.layouts[id];
+    // Mobile Safari changes innerHeight when its bars slide. Use the
+    // nearest saved height for this width, orientation and control mode.
+    const [width, , ...mode] = id.split(".");
+    let gap = 121,
+      match: Layout | undefined;
+    for (const [k, v] of Object.entries(options.layouts)) {
+      const [w, h, ...flags] = k.split(".");
+      const delta = Math.abs(Number(h) - innerHeight);
+      if (
+        w === width &&
+        Number(h) > innerWidth === innerHeight > innerWidth &&
+        flags.join(".") === mode.join(".") &&
+        delta < gap
+      ) {
+        match = v;
+        gap = delta;
+      }
+    }
+    return match;
+  }
   function apply() {
-    const layout = options.layouts[key()];
+    const layout = layoutForScreen();
     for (const id of ids) {
       const q = layout?.[id],
         el = find(id);
@@ -99,6 +142,28 @@ export function touchPreferences() {
           q && Number.isFinite(q.x) && Number.isFinite(q.y)
             ? q.x + "px " + q.y + "px"
             : "";
+      if (
+        el &&
+        q &&
+        Number.isFinite(q.cx) &&
+        Number.isFinite(q.cy) &&
+        Number.isFinite(q.x) &&
+        Number.isFinite(q.y)
+      ) {
+        // The compact Safari toolbar breakpoint also resizes the hit area.
+        // Anchor its centre rather than reusing the old top-left corner.
+        const rect = el.getBoundingClientRect();
+        if (!rect.width || !rect.height) continue;
+        const delta = (v: number, size: number, span: number) =>
+          Math.min(span - size - 4, Math.max(4, span * v - size / 2));
+        el.style.translate =
+          q.x +
+          delta(q.cx!, rect.width, innerWidth) -
+          rect.left +
+          "px " +
+          (q.y + delta(q.cy!, rect.height, innerHeight) - rect.top) +
+          "px";
+      }
     }
   }
   let editing = false;
@@ -109,7 +174,7 @@ export function touchPreferences() {
     dialog.innerHTML =
       '<div class="padTools"><span id="padTip">Drag buttons</span><button id="padReset">Reset</button><button id="padCancel">Cancel</button><button id="padSave">Save</button></div>';
     if (!dialog.open) dialog.showModal();
-    const layout: Layout = structuredClone(options.layouts[key()] ?? {});
+    const layout: Layout = structuredClone(layoutForScreen() ?? {});
     const tools = dialog.firstElementChild as HTMLElement;
     const guarded = ["pause", "atlas", "bag", "interact", "cycle"].map(find);
     const style = getComputedStyle(dialog);
@@ -184,6 +249,8 @@ export function touchPreferences() {
             return;
           }
           layout[id] = {
+            cx: (rect.left + rect.width / 2) / innerWidth,
+            cy: (rect.top + rect.height / 2) / innerHeight,
             x: old.x + rect.left - start.left,
             y: old.y + rect.top - start.top,
           };
@@ -193,7 +260,7 @@ export function touchPreferences() {
     }
     find("padCancel").onclick = () => dialog.close();
     find("padReset").onclick = () => {
-      delete options.layouts[key()];
+      options.layouts[key()] = {};
       save();
       apply();
       edit();

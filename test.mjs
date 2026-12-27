@@ -84,6 +84,15 @@ try {
   const { readFile } = await import("node:fs/promises");
   const data = JSON.parse(await readFile(await file.path(), "utf8"));
   assert(data.windows.length > 0);
+  assert(
+    data.windows.every((w) =>
+      [w.streamMs, w.renderMs, w.saveMs].every(
+        (n) => Number.isFinite(n) && n >= 0,
+      ),
+    ),
+  );
+  assert(data.windows.some((w) => w.renderMs > 0));
+  assert.match(await page.textContent("#frameBudget"), /33.3 ms/);
   assert(data.windows.every((w) => w.fps > 0 && w.p95ms > 0));
   await page.waitForTimeout(300);
   assert.deepEqual(await state(), frozen);

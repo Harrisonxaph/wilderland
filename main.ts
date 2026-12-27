@@ -33,7 +33,7 @@ import { grottoes } from "./grottoes.ts";
 import { ambience } from "./ambience.ts";
 import { glade } from "./landmarks.ts";
 import { banks } from "./banks.ts";
-import { governor, performancePanel } from "./meter.ts";
+import { measureCost, governor, performancePanel } from "./meter.ts";
 import { sightLine } from "./sight.ts";
 import {
   bloomLimit,
@@ -1003,10 +1003,12 @@ renderer.setAnimationLoop((t) => {
   p.x += dx * step * pace;
   p.z += dz * step * pace;
   // Warm the outdoor tiles near the exit, including a cold start from an interior save.
+  const streamStart = performance.now();
   const loaded =
     under.current && under.local(p.x, p.z).z < -2
       ? undefined
       : terrain.load(p.x, p.z);
+  measureCost("streamMs", streamStart);
   if (loaded) {
     obstacles = loaded;
     shore.rebuild(terrain.tiles.values());
@@ -1511,7 +1513,9 @@ renderer.setAnimationLoop((t) => {
       0,
       0,
     );
+    const submit = performance.now();
     renderer.render(places.inside, camera);
+    measureCost("renderMs", submit);
     frameNo++;
     if (probe)
       Object.assign(probe, {
@@ -1771,7 +1775,9 @@ renderer.setAnimationLoop((t) => {
         ? 3
         : 2) ===
     0;
+  const submit = performance.now();
   renderer.render(scene, camera);
+  measureCost("renderMs", submit);
   if (probe)
     Object.assign(probe, {
       vault: null,

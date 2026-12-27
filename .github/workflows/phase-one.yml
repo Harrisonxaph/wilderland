@@ -1,11 +1,11 @@
-name: Phase 1 browser checks
+name: Wilderland regression checks
 on: [push, pull_request]
 permissions:
   contents: read
 jobs:
   smoke:
     runs-on: ubuntu-latest
-    timeout-minutes: 12
+    timeout-minutes: 25
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -32,3 +32,27 @@ jobs:
             /tmp/atlas.jpg
             /tmp/night.jpg
             review/
+  mobile:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        engine: [touch, webkit]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      - if: matrix.engine == 'webkit'
+        run: npx --no-install playwright-core install --with-deps webkit
+      - run: npm run build
+      - name: Exercise mobile layouts and recovery
+        run: |
+          python3 -m http.server 3000 --bind 127.0.0.1 --directory dist &
+          server=$!
+          trap 'kill "$server"' EXIT
+          curl --retry 5 --retry-connrefused -fsS http://127.0.0.1:3000/ >/dev/null
+          CHROME="$(command -v google-chrome)" npm run test:${{ matrix.engine }}

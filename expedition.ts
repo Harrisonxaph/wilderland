@@ -146,7 +146,7 @@ export function departure(l: Survival, p: Position) {
   const plan = r && shopping(r, l.bag);
   return `<details class="departure"><summary>Expedition preparation</summary>
  <p>Return · ${bed ? (l.bedroll ? "One-use bedroll before bed" : "Selected bed") + " · " + Math.round(Math.hypot(bed.x - p.x, bed.z - p.z)) + " m" : "Starting point"}<br>
- Food · ${Math.floor(l.food)} · about ${Math.floor(l.food / (l.gear.carry === "pack" ? 0.168 : 0.21) / 60)} min walking before buffs<br>
+ Food · ${Math.ceil(l.food)} · about ${Math.floor(l.food / (l.gear.carry === "pack" ? 0.168 : 0.21) / 60)} min walking before buffs<br>
  ${ammo ? items[ammo].name + " ×" + l.bag[ammo] : "No arrows"} · ${l.bag.bandage ?? 0} bandages<br>
  ${effects.join(" · ") || "No active effects"}</p>
  ${worn.join("<br>")}

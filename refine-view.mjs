@@ -252,6 +252,9 @@ try {
   await page.tap('[data-set="left"]');
   await page.tap("#dismiss");
   await page.tap("#bag");
+  await page.tap(".departure summary");
+  assert.match(await page.locator(".departure").first().innerText(), /Restock/);
+  await snap("Departure");
   await page.tap("#tabs button:nth-child(2)");
   await page.selectOption("#discipline", "All");
   assert.equal(await page.locator("[data-make]").count(), 28);
@@ -264,7 +267,18 @@ try {
   assert(await make.isVisible());
   await make.tap();
   assert.match(await page.locator("#kitNote").innerText(), /Loop snare/);
+  await page.tap('[data-pattern="snare"]');
+  await page.tap('[data-star="snare"]');
+  await page.tap('[data-option="starred"]');
+  assert.equal(await page.locator("[data-make]").count(), 1);
   await page.tap("#shut");
+  await page.tap("#project");
+  assert.match(
+    await page.locator('[data-pattern="snare"]').innerText(),
+    /Unpin/,
+  );
+  await page.tap("#shut");
+  console.log("PASS departure summary, saved pattern and pinned shortcut");
   assert.deepEqual(errors, []);
   console.log("PASS 5.1 touch, equipment wheel and left-hand geometry");
   console.log(

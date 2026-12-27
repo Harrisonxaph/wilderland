@@ -1,3 +1,12 @@
+// Peaks per active two-second window. Render measures CPU submission,
+// not GPU completion. Never stall the renderer for synchronous readback.
+const peaks = { streamMs: 0, saveMs: 0, renderMs: 0 };
+export function measureCost(key: keyof typeof peaks, start: number) {
+  peaks[key] = Math.max(
+    peaks[key],
+    Math.round(100 * (performance.now() - start)) / 100,
+  );
+}
 type Sample = {
   activity: string;
   orientation: string;
@@ -39,6 +48,7 @@ export function frameMeter() {
     const dominant = [...activities].sort((a, b) => b[1] - a[1])[0][0];
     activities.clear();
     const sample = {
+      ...peaks,
       activity: dominant,
       orientation,
       seconds: total,
@@ -49,6 +59,7 @@ export function frameMeter() {
       ratio,
       detailRange,
     };
+    peaks.streamMs = peaks.renderMs = peaks.saveMs = 0;
     measured += total;
     frames += count;
     worst = Math.min(worst, sample.fps);
@@ -134,6 +145,8 @@ export function performancePanel() {
     );
     if (!data) return;
     const { fps, average, worst, measured } = data;
+    document.getElementById("frameBudget")!.textContent =
+      "30 FPS target · 33.3 ms per frame";
     document.getElementById("latest")!.textContent = format(fps);
     document.getElementById("mean")!.textContent = format(average);
     document.getElementById("lowest")!.textContent = format(worst);

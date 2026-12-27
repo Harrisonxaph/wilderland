@@ -9,6 +9,7 @@ export function summarize(report) {
     slow = 0,
     worst = Infinity,
     maxP95 = 0;
+  const peakCPU = {};
   const zones = new Map(),
     activities = new Map(),
     orientations = new Map();
@@ -22,6 +23,12 @@ export function summarize(report) {
       typeof w.biome !== "string"
     )
       throw Error("Invalid performance sample");
+    for (const key of ["saveMs", "streamMs", "renderMs"]) {
+      if (w[key] === undefined) continue;
+      if (!Number.isFinite(w[key]) || w[key] < 0)
+        throw Error("Invalid stage timing");
+      peakCPU[key] = Math.max(peakCPU[key] ?? 0, w[key]);
+    }
     const z = zones.get(w.biome) ?? { seconds: 0, frames: 0, slowSeconds: 0 };
     seconds += w.seconds;
     frames += w.frames;
@@ -53,6 +60,7 @@ export function summarize(report) {
   }
   return {
     seconds,
+    peakCPU,
     weightedFPS: frames / seconds,
     worstWindowFPS: worst,
     secondsInWindowsBelow30: slow,

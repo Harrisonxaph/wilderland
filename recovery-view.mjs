@@ -87,6 +87,9 @@ try {
   );
   await page.tap("#handling summary");
   await page.tap("#contrast");
+  await page.tap("#slowReel");
+  await page.fill("#worldVolume", "30");
+  await page.fill("#cueVolume", "80");
   await page.tap("#arrangePad");
   const hit = page.locator('[data-for="strike"]');
   const b = await hit.boundingBox();
@@ -103,6 +106,16 @@ try {
   await page.reload();
   await page.waitForFunction(() => window.wilderland?.frames >= 3);
   assert.equal((await at()).x, moved.x);
+  assert(await page.isChecked("#slowReel"));
+  assert.equal(await page.inputValue("#worldVolume"), "30");
+  assert.equal(await page.inputValue("#cueVolume"), "80");
+  await page.setViewportSize({ width: 932, height: 449 });
+  await page.waitForFunction(
+    () => document.querySelector("#strike").style.translate !== "",
+  );
+  const compact = await at();
+  assert(Math.abs(compact.x + compact.width / 2 - 440) < 2);
+  assert(Math.abs(compact.y + compact.height / 2 - (205 * 449) / 480) < 2);
   assert(
     await page.evaluate(() => document.body.classList.contains("highContrast")),
   );

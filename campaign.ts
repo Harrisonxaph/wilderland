@@ -347,7 +347,11 @@ export function campaign(
       return;
     }
     job = begin(t, life, p, Math.random(), env);
-    if (job && fishing(t)) play("cast");
+    if (job && fishing(t)) {
+      if (document.querySelector<HTMLInputElement>("#slowReel")?.checked)
+        job.window += 1.5;
+      play("cast");
+    }
     if (!job) ui.notice("Catch your breath");
   }
   function cycle() {

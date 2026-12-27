@@ -202,7 +202,7 @@ for (const seed of seeds) {
   const first = nearby[0];
   assert(!generate(seed, [first]).ruins.at(first.x, first.z));
 }
-assert(patterns.size >= 36);
+assert(patterns.size >= 120);
 console.log("World depth", {
   count,
   steps,

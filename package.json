@@ -3,7 +3,7 @@
   "version": "1.0.0",
   "description": "",
   "scripts": {
-    "test": "node continuity.mjs && node reliability.mjs && node expedition-test.mjs && node catalogue.mjs --check && node professions.mjs && node local-expedition.mjs && node living-test.mjs && node settlement-test.mjs && node phase2.mjs && node phase5.mjs && node refine-test.mjs && node environment-audit.mjs && node depth-test.mjs && node verify.mjs && node sounds.mjs && node test.mjs",
+    "test": "node continuity.mjs && node reliability.mjs && node expedition-test.mjs && node return-trip.mjs && node catalogue.mjs --check && node professions.mjs && node local-expedition.mjs && node living-test.mjs && node settlement-test.mjs && node phase2.mjs && node phase5.mjs && node refine-test.mjs && node environment-audit.mjs && node depth-test.mjs && node verify.mjs && node sounds.mjs && node test.mjs",
     "build": "tsc --noEmit && vite build",
     "dev": "vite",
     "refine-views": "node refine-view.mjs",
