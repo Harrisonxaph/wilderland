@@ -71,3 +71,44 @@ assert(!validPlans({ ...l, catches: [{ ...l.catches[0], rod: "fake" }] }));
 console.log(
   "PASS 5.13 pattern tracking, shortages, auto parts, atomic debit, restock limits, escaped labels and angler notes",
 );
+import { generate } from "./world.ts";
+import { observations, validNotes } from "./observations.ts";
+import { shelterGap } from "./settlement.ts";
+const notes = [],
+  w = generate(732),
+  visit = observations(w, notes);
+const record = (x) =>
+  visit(
+    { x, y: w.floorAt(x, 0), z: 0 },
+    "Meadows",
+    4,
+    false,
+    undefined,
+    [],
+    [],
+    0,
+    undefined,
+    "cistern",
+  );
+record(0);
+record(1);
+const entry = notes.find((t) => t.id === "site-cistern");
+assert(!entry.second);
+record(121);
+record(415);
+assert.equal(entry.x, 0);
+assert.equal(entry.second.x, 121);
+assert(validNotes(notes));
+assert(!validNotes([{ ...entry, second: {} }]));
+const foundation = { ...p, kind: "foundation", id: 1, dir: 0 };
+assert.match(shelterGap({ pieces: [foundation] }, p), /roof/);
+assert.match(
+  shelterGap(
+    { pieces: [foundation, { ...foundation, id: 2, kind: "roof" }] },
+    p,
+  ),
+  /south/,
+);
+console.log(
+  "PASS 5.14 shelter diagnostics and stable first and second sightings",
+);

@@ -511,12 +511,15 @@ const groundView = new T.Frustum(),
   groundVP = new T.Matrix4();
 const meadow = floraWindow(world);
 let meadowX = Infinity,
-  meadowZ = Infinity;
+  meadowZ = Infinity,
+  meadowSeason = "";
 
 function refreshMeadow() {
   const mx = Math.round(p.x / 8),
     mz = Math.round(p.z / 8);
-  if (mx === meadowX && mz === meadowZ) return;
+  const season = calendar(dayIndex, hour).season;
+  if (mx === meadowX && mz === meadowZ && meadowSeason === season) return;
+  meadowSeason = season;
   meadowX = mx;
   meadowZ = mz;
   const field = meadow(mx, mz, log.data.changes);
@@ -544,7 +547,28 @@ function refreshMeadow() {
   stonesOnGround.rebuild(field.gravel);
   for (const { region, group } of species)
     group.rebuild(
-      flowers.filter((f) => f.region === region).map((f) => f.bloom),
+      flowers
+        .filter((f) => f.region === region)
+        .map((f) => {
+          const v = f.bloom.slice();
+          // Keep the same pickable points, with local waves of bloom.
+          const bloom =
+            season === "Spring" && region === "Meadows"
+              ? 1.55
+              : season === "Summer" &&
+                  (region === "Coastlands" || region === "Mountains")
+                ? 1.35
+                : season === "Autumn" &&
+                    (region === "Marshlands" || region === "Woodland")
+                  ? 1.42
+                  : season === "Winter"
+                    ? 0.76
+                    : 1;
+          v[3] *= bloom;
+          v[5] *= bloom;
+          v[4] *= Math.sqrt(bloom);
+          return v;
+        }),
     );
 }
 const scale = new T.Vector3();

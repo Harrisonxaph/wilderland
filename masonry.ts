@@ -1073,6 +1073,15 @@ export function* assemble(site: District, plan?: Layout, detail = true) {
           box(x, stepY(t), t + 1.86 / n, 3.96, 0.014, 0.036, limestone);
       }
       if (!steps) box(x, stepY(z) - 0.31, z, 4, 0.28, 4, iron, 0.53);
+      // Worn brass arrowheads point uphill at the main junctions.
+      if (i === 0 && (j === 1 || j === 3 || j === 7))
+        for (const side of [-1, 1])
+          beam(
+            [side * 0.48, stepY(z - 0.2) + 0.045, z - 0.2],
+            [0, stepY(z + 0.35) + 0.045, z + 0.35],
+            0.066,
+            gold,
+          );
       if (i === 0 || room === "gallery") {
         for (const k of [-1, 1])
           if (damage(x + k, z) > 0.21)

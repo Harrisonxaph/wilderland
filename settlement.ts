@@ -520,33 +520,43 @@ function supported(q: Piece, list: Piece[]) {
 // Walk connected rooms until we find daylight through a missing roof,
 // an open doorway or an unframed exterior side.
 export function sheltered(h: Home | undefined, p: Point) {
+  return shelterGap(h, p) === "";
+}
+export function shelterGap(h: Home | undefined, p: Point) {
   if (
     local(h, p.x, p.z).some(
       (q) => q.kind === "bivvy" && contains(footprint(q), p),
     )
   )
-    return true;
+    return "";
   const start = local(h, p.x, p.z).find(
     (q) => q.kind === "foundation" && inside(q, p),
   );
-  if (!start) return false;
+  if (!start) return "Needs a foundation";
   const todo = [start],
     seen = new Set(todo);
   for (const q of todo) {
     const list = local(h, q.x, q.z);
-    if (!list.some((r) => r.kind === "roof" && same(q, r))) return false;
+    const where = " at " + Math.round(q.x) + ", " + Math.round(q.z);
+    if (!list.some((r) => r.kind === "roof" && same(q, r)))
+      return "Missing roof" + where;
     for (let d = 0; d < 4; d++) {
       const e = edge(list, q, d);
       if (e && !e.open) continue;
       const next = base(list, advance(q, d, 4));
-      if (!next) return false;
+      if (!next)
+        return (
+          (e?.open
+            ? "Open door"
+            : "Open " + ["south", "east", "north", "west"][d] + " edge") + where
+        );
       if (!seen.has(next)) {
         seen.add(next);
         todo.push(next);
       }
     }
   }
-  return true;
+  return "";
 }
 export type Plan = { piece: Piece; reason: string; price: Stacks };
 export function plan(

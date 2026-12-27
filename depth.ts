@@ -369,6 +369,19 @@ export function layout(site: District) {
       room("annex", -far - 2, 1, 3, 1);
       break;
   }
+  // Extra walkable tiles only. A broken choir aisle or a longer drain
+  // links the side chambers without changing older floors or the secret.
+  const variant = Math.floor(site.wear * 137) % 4;
+  if (variant === 1 || variant === 3) room("gallery", 2, 4, 1, 1);
+  if (variant === 2 || variant === 3) {
+    room("gallery", -far + 2, 3, far - 3, 1);
+    room("gallery", -far + 1, 5, 1, 1);
+  }
+  if (
+    (site.style === "Coastlands" || site.style === "Marshlands") &&
+    variant === 3
+  )
+    room("gallery", 1, 6, 3, 1);
   const cell = (x: number, z: number) =>
     Math.abs(x) > 40 || z > 0 || z < -40
       ? undefined

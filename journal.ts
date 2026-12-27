@@ -10,27 +10,57 @@ import { items, type Station, type Survival } from "./provisions.ts";
 import { biomes, type Changes, type World } from "./world.ts";
 export const threads = [
   {
-    ids: ["hidden", "gauge", "steps", "gate", "channel", "font"],
+    clue: "Above the third cut someone chiselled a boat with a single oar. The same boat appears upside down below it.",
+    ids: [
+      "hidden",
+      "gauge",
+      "steps",
+      "gate",
+      "channel",
+      "font",
+      "site-cistern",
+    ],
     story:
       "Three cuts at rising heights. The last sits above the lintel. How long did the water take to climb that far?",
   },
   {
-    ids: ["village", "fort", "bell", "quern", "court", "shrine"],
+    clue: "A child’s sandal was pressed into the last wet step. All the other prints face uphill.",
+    ids: [
+      "village",
+      "fort",
+      "bell",
+      "quern",
+      "court",
+      "shrine",
+      "site-road",
+      "site-terrace",
+    ],
     story:
       "An empty grain court. A bell left in its cradle. The roads all lead uphill.",
   },
   {
-    ids: ["skyhorn", "elderhart", "hind", "statue", "crown", "carving"],
+    clue: "Below the antlers there is a small, empty circle. Someone has carefully scratched out the face.",
+    ids: [
+      "skyhorn",
+      "elderhart",
+      "hind",
+      "statue",
+      "crown",
+      "carving",
+      "site-effigy",
+    ],
     story:
       "The same forked brow turns up in bone, in stone and on the old prayer marks.",
   },
   {
+    clue: "The grooves were cut after the salt dried. Someone used these bones as a measure of the tide.",
     ids: ["abyssal", "strandjaw", "fossil", "longhorn", "longtusk"],
     story:
       "Salt still fills the hollows in the bone, even this far from the shore.",
   },
   {
-    ids: ["meridian", "orrery", "depths", "aurora"],
+    clue: "At the broken tooth, the line points to a star reflected in water beneath the dial.",
+    ids: ["meridian", "orrery", "depths", "aurora", "site-dial"],
     story:
       "A line of sight between a broken dial and the northern lights. The missing teeth face the sea.",
   },
@@ -403,6 +433,28 @@ export function atlas(
       const prose = get("prose");
       prose.textContent = text;
       if (entry) {
+        if (entry.second) {
+          const q = entry.second;
+          const b = document.createElement("button");
+          b.textContent =
+            "Second sighting · " +
+            q.region +
+            " · Day " +
+            (q.day + 1) +
+            " · " +
+            Math.round(Math.hypot(q.x - entry.x, q.z - entry.z)) +
+            " m apart · Map";
+          b.onclick = () => {
+            x = q.x;
+            z = q.z;
+            spot = { x, z };
+            label.value = title + " II";
+            pins.value = "";
+            folio.close();
+            draw();
+          };
+          prose.append(b);
+        }
         for (const thread of threads) {
           if (!thread.ids.includes(entry.id)) continue;
           const links = notes.filter(
@@ -411,7 +463,12 @@ export function atlas(
           if (!links.length) continue;
           const panel = document.createElement("div");
           panel.className = "echoes";
-          panel.textContent = thread.story;
+          panel.textContent =
+            thread.story +
+            (links.length >= 2 &&
+            (entry.second || links.some((t) => t.second || t.cast))
+              ? " " + thread.clue
+              : "");
           for (const link of links) {
             const b = document.createElement("button");
             b.textContent = catalogue[link.id][1];

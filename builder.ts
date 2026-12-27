@@ -15,7 +15,8 @@ import {
 } from "./homestead.ts";
 import { care, drill } from "./garrison.ts";
 import type { Encounters } from "./encounters.ts";
-import { cropSeconds } from "./settlement.ts";
+import { project, shopping } from "./expedition.ts";
+import { cropSeconds, shelterGap } from "./settlement.ts";
 import { give, use as equip, info } from "./provisions.ts";
 import { describe as supplies } from "./activities.ts";
 import * as T from "three";
@@ -199,8 +200,13 @@ export function builder(
       message ||
       warning ||
       (remove
-        ? "Returns all materials"
-        : "Tap ground to snap · Turn to rotate");
+        ? selected && selected.id === l.home?.spawn
+          ? "Removes your selected respawn bed"
+          : "Returns all materials"
+        : (kind() === "roof" || ["wall", "window", "door"].includes(kind())) &&
+            l.home?.pieces.length
+          ? shelterGap(l.home, q) || "Sheltered"
+          : "Tap ground to snap · Turn to rotate");
     get("advice").classList.toggle("bad", !message && !!warning);
     turn.textContent = remove ? "Next" : "↻ Turn";
     turn.disabled = remove && candidates.length < 2;
@@ -459,12 +465,57 @@ export function builder(
       html += `<button data-crop="${q.crop}" data-replant>Harvest & replant one</button>`;
     if (q.crop && !q.rich && l.bag.fiber && l.bag.leaf)
       html += "<button data-mulch>Mulch · 1 fibre + 1 herb</button>";
+    if (q.id === l.home?.spawn)
+      html += "<p>Moving this bed moves your return point.</p>";
     if (movable(q))
       html += "<button data-move>Move without dismantling</button>";
     if (q.kind === "chart" || q.kind === "bed" || q.kind === "board") {
       const near = list.filter((r) => Math.hypot(r.x - q.x, r.z - q.z) < 10);
       const count = (test: (r: Piece) => boolean) => near.filter(test).length;
       html += `<h3>Within ten paces</h3><p>${count((r) => r.kind === "bed")} beds · ${count((r) => !!r.store)} stores · ${count((r) => station(r.kind))} workshops · ${count((r) => !!r.animal)} animals · ${count((r) => grow(r) >= 1)} harvests ready</p><small>Crops and grazing use real time. Sleeping advances daylight.</small>`;
+      const plan = project(l),
+        raw = plan && shopping(plan, l.bag).short;
+      const countdown = (n: number) => (n <= 0 ? "ready" : Math.ceil(n) + "s");
+      const now = Date.now();
+      const stores = near
+        .filter((r) => r.store)
+        .map((r) => {
+          const name = (r.label || parts[r.kind] + " " + r.id)
+            .replaceAll("&", "&amp;")
+            .replaceAll("<", "&lt;")
+            .replaceAll(">", "&gt;");
+          const stacks = Object.entries(r.store!).map(
+            ([id, n]) => n + " " + items[id as Item].name,
+          );
+          return name + " · " + (stacks.join(", ") || "empty");
+        });
+      const tending = near.flatMap((r) =>
+        r.crop
+          ? [
+              (raw?.[r.crop] || plan?.inputs[r.crop] ? "◆ " : "") +
+                items[r.crop].name +
+                " ×" +
+                cropYield(r) +
+                " · " +
+                countdown((1 - grow(r, now)) * cropSeconds(r)) +
+                (r.rich ? " · mulched" : "") +
+                (r.watered ? " · watered" : ""),
+            ]
+          : r.animal
+            ? [
+                r.animal +
+                  " · feed " +
+                  countdown(((r.fed ?? 0) + 120000 - now) / 1000),
+              ]
+            : [],
+      );
+      html += "<p>" + (shelterGap(l.home, q) || "Under cover") + "</p>";
+      if (tending.length)
+        html +=
+          "<h3>Garden & pens</h3>" +
+          tending.join("<br>") +
+          "<p>Mulch adds two crops. Water adds one. Glass shortens growing time by 40%.</p>";
+      if (stores.length) html += "<h3>Camp stores</h3>" + stores.join("<br>");
     }
     if (q.kind === "pen" && q.animal)
       html +=
@@ -649,7 +700,15 @@ export function builder(
       house.showModal();
       if (farming(q.kind) || passive(q.kind))
         timer = window.setInterval(() => {
-          if (item && house.open && (item.crop || passive(item.kind))) paint();
+          if (
+            item &&
+            house.open &&
+            (item.crop ||
+              passive(item.kind) ||
+              (["bed", "chart", "board", "pen"].includes(item.kind) &&
+                !house.contains(document.activeElement)))
+          )
+            paint();
         }, 1000);
     }
   }

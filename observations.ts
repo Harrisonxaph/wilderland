@@ -516,6 +516,7 @@ export type Entry = {
   z: number;
   region: Zone;
   day: number;
+  second?: { x: number; z: number; day: number; region: Zone };
   memo?: string;
   cast?: true;
 };
@@ -530,6 +531,14 @@ export function validNotes(v: unknown): v is Entry[] {
       typeof n.id !== "string" ||
       !Object.hasOwn(catalogue, n.id) ||
       seen.has(n.id) ||
+      (n.second !== undefined &&
+        (!n.second ||
+          !zones.includes(n.second.region) ||
+          !Number.isSafeInteger(n.second.day) ||
+          n.second.day < 0 ||
+          ![n.second.x, n.second.z].every(
+            (t) => Number.isFinite(t) && Math.abs(t) <= 1e7,
+          ))) ||
       (n.memo !== undefined &&
         (typeof n.memo !== "string" || n.memo.length > 320)) ||
       (n.cast !== undefined &&
@@ -582,10 +591,26 @@ export function observations(w: World, entries: Entry[]) {
   ) {
     const first = entries.length;
     const record = (id: Subject) => {
-      if (seen.has(id)) return;
       // "Show on map" should lead back to the doorway, never an
       // unrelated point above a chamber or an unexplored patch of land.
       const spot = vault ? absolute(vault.site, 0, threshold + 1) : p;
+      if (seen.has(id)) {
+        const prior = entries.find((n) => n.id === id);
+        if (
+          prior &&
+          !prior.second &&
+          id !== "aurora" &&
+          Math.hypot(prior.x - spot.x, prior.z - spot.z) > 96
+        ) {
+          prior.second = {
+            x: Math.round(spot.x),
+            z: Math.round(spot.z),
+            region,
+            day,
+          };
+        }
+        return;
+      }
       entries.push({
         id,
         x: Math.round(spot.x),
