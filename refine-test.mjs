@@ -9,7 +9,7 @@ const p={x:48,y:1,z:0};
 const transfer=(life)=>readWorld(exportWorld({seed:732,...p,yaw:0,hour:12,seen:[],pins:[],changes:{},life})).life;
 const quiet=()=>{};
 function duel(weapon="sword",z=-1.4){
- const l=restore();give(l,{[weapon]:1,buckler:1,arrow:5});use(l,weapon);use(l,"buckler");
+ const l=restore();give(l,{[weapon]:weapon==="knife"?0:1,buckler:1,arrow:5});use(l,weapon);use(l,"buckler");
  const e=encounters(flat,l,{},quiet,quiet);
  e.step(p,0,false,false,[]);e.herd.clear();
  const c={...creature(w,1,-1),...p,z,home:{...p,z},species:"wolf",hp:300,elite:false,wolf:true};
