@@ -114,8 +114,8 @@ void main(){
 export const shoreFragment = `
 varying vec3 v;
 varying float depth;
-uniform float time,light;
-uniform vec3 h,sunDir,swimmer;
+uniform float time,light,confidence;
+uniform vec3 h,sunDir,moonDir,swimmer;
 uniform sampler2D foam,lake;
 uniform mat4 mirrorVP;
 void main(){
@@ -136,15 +136,15 @@ void main(){
  n=normalize(n);
  vec3 refl=reflect(-eye,n);
  float fres=pow(1.-clamp(dot(eye,n),0.,1.),4.);
- float flash=pow(max(0.,dot(refl,sunDir)),230.);
+ float flash=pow(max(0.,dot(refl,mix(moonDir,sunDir,light))),230.);
  vec4 image=mirrorVP*vec4(v,1.);
- vec2 uv=image.xy/max(.01,image.w)*.5+.5;
- float edge=smoothstep(.0,.06,min(min(uv.x,1.-uv.x),min(uv.y,1.-uv.y)));
- vec3 reflected=texture2D(lake,clamp(uv+n.xz*vec2(.064,.12),.001,.999)).rgb;
+ vec2 uv=image.xy/max(.01,image.w)*.5+.5+n.xz*vec2(.055,.105);
+ float edge=confidence*step(.01,image.w)*smoothstep(.0,.065,min(min(uv.x,1.-uv.x),min(uv.y,1.-uv.y)));
+ vec3 reflected=texture2D(lake,clamp(uv,.001,.999)).rgb;
  vec3 body=mix(vec3(.004,.092,.146),vec3(.034,.32,.294),exp(-max(depth,0.)*.83));
  body=mix(body,vec3(.38,.47,.29),shore*shore*.72);
  vec3 col=mix(body*(.6+swirl*.78)*(.11+light),mix(h*.74,reflected,edge),(.26+.6*fres)*(1.-.56*shore));
- col+=vec3(1.,.75,.4)*flash*2.;
+ col+=mix(vec3(.32,.44,.68),vec3(2.,1.5,.8),light)*flash;
  float band=depth+.19*(swirl-.5)+.095*(chop-.5)+.031*sin(time*1.64+swirl*15.);
  float lace=(1.-smoothstep(.009,.056,abs(band-.065)))*smoothstep(.37,.67,chop);
  lace+=.48*(1.-smoothstep(.01,.05,abs(band-.18)))*smoothstep(.44,.62,swirl);

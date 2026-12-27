@@ -3,6 +3,7 @@ type Point = { x: number; z: number };
 type Save = Point & {
   seed: number;
   yaw: number;
+  depth?: number;
   hour: number;
   seen: string[];
   pins: (Point & { name: string })[];

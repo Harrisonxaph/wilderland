@@ -1,5 +1,7 @@
+import { lagoon, submersion, followDiver } from "./diving.ts";
 import { coverBatch } from "./cover.ts";
-import { airborne, skyFragment, ridgeHaze } from "./atmosphere.ts";
+import { distantTerrain } from "./horizon.ts";
+import { airborne, skyFragment } from "./atmosphere.ts";
 import { shoreline, shoreVertex, shoreFragment } from "./shore.ts";
 import { cadence, foothold, solveLeg } from "./gait.ts";
 import { traveller } from "./traveller.ts";
@@ -36,13 +38,14 @@ const sun = new T.DirectionalLight(0xffdfaa, 2),
 scene.add(sun, sun.target, ambient);
 sun.castShadow = true;
 Object.assign(sun.shadow.camera, {
-  left: -22,
-  right: 22,
-  top: 22,
-  bottom: -22,
+  left: -34,
+  right: 34,
+  top: 34,
+  bottom: -34,
   near: 1,
   far: 110,
 });
+sun.shadow.camera.updateProjectionMatrix();
 sun.shadow.mapSize.set(1024, 1024);
 sun.shadow.normalBias = 0.045;
 sun.shadow.bias = -0.0003;
@@ -104,41 +107,8 @@ function batch(
   scene.add(mesh);
   return mesh;
 }
-// Displace an annular ridge and tint exposed summits.
-const ridge = new T.PlaneGeometry(1, 1, 320, 22),
-  rv = ridge.attributes.position,
-  tints = [];
-for (let i = 0; i < rv.count; i++) {
-  const a = ((i % 321) * 2 * PI) / 320,
-    k = Math.floor(i / 321),
-    r = 148 + k * 5,
-    x = sin(a) * r,
-    z = cos(a) * r;
-  const y =
-    (1 - Math.abs(k - 11) / 11) *
-      (23 +
-        noise(x / 43, z / 43) * 45 +
-        Math.abs(noise(x / 18, z / 18) - 0.45) * 36) +
-    noise(x / 6, z / 6) * 10 -
-    5;
-  rv.setXYZ(i, x, y, z);
-  tints.push(
-    ...new T.Color(
-      y > 42 + noise(x / 18, z / 18) * 18 ? 0xdfeaff : 0x344962,
-    ).toArray(),
-  );
-}
-ridge.setAttribute("color", new T.Float32BufferAttribute(tints, 3));
-const horizon = new T.Mesh(
-  ridge,
-  new T.MeshStandardMaterial({
-    flatShading: true,
-    side: T.DoubleSide,
-    vertexColors: true,
-  }),
-);
-ridgeHaze(horizon.material);
-scene.add(horizon);
+const horizon = distantTerrain(world, groundMap);
+scene.add(horizon.mesh);
 const mirror = reflection(),
   shore = shoreline();
 const water = new T.Mesh(
@@ -149,6 +119,7 @@ const water = new T.Mesh(
       light: { value: 1 },
       h: { value: fog.color },
       sunDir: sky.material.uniforms.dir,
+      moonDir: sky.material.uniforms.moon,
       foam: { value: clouds },
       swimmer: { value: new T.Vector3() },
       ...mirror.uniforms,
@@ -159,6 +130,7 @@ const water = new T.Mesh(
 );
 water.frustumCulled = false;
 scene.add(water);
+const depths = lagoon(scene, world, clouds);
 const grass: number[][] = [],
   flowers: number[][] = [];
 const capacity = 4900;
@@ -202,15 +174,20 @@ const distantPines = batch(pine(true), leaf, [], false, capacity);
 const oak = batch(broadleaf(false, false), leaf, [], true, capacity),
   willow = batch(broadleaf(true, false), leaf, [], true, capacity),
   farOak = batch(broadleaf(false, true), leaf, [], false, capacity);
-function canopy(o: NodeData, near: boolean) {
-  if (o.region === "Marshlands") return near ? willow : farOak;
+// Render cheap tree silhouettes through the shadow falloff even at low detail.
+const middleOak = batch(farOak.geometry, leaf, [], true, 512),
+  middleFir = batch(distantPines.geometry, leaf, [], true, 512),
+  middleTrunk = batch(farTrunksGeo(), trunks.material, [], true, 512);
+function canopy(o: NodeData, near: boolean, middle = false) {
+  if (o.region === "Marshlands")
+    return near ? willow : middle ? middleOak : farOak;
   if (
     o.region === "Meadows" ||
     (o.region === "Woodland" &&
       world.hash(Math.floor(o.x), Math.floor(o.z)) > 0.68)
   )
-    return near ? oak : farOak;
-  return near ? crowns : distantPines;
+    return near ? oak : middle ? middleOak : farOak;
+  return near ? crowns : middle ? middleFir : distantPines;
 }
 const trunkIndex = new Map<NodeData, number>();
 const distantRocks = batch(
@@ -220,8 +197,15 @@ const distantRocks = batch(
   false,
   capacity,
 );
+function farTrunksGeo() {
+  return new T.CylinderGeometry(0.085, 0.24, 5.2, 4, 1, true).translate(
+    0,
+    2.52,
+    0,
+  );
+}
 const farTrunks = batch(
-  new T.CylinderGeometry(0.085, 0.24, 5.2, 4, 1, true).translate(0, 2.52, 0),
+  middleTrunk.geometry,
   trunks.material,
   [],
   false,
@@ -256,12 +240,15 @@ function place(o: NodeData, hide = false) {
     )
     .setPosition(o.x, o.y, o.z);
 }
-// Keep compact near/far instance lists. Only the near lists cast shadows.
+// Keep compact near/far instance lists. Near and middle trees cast shadows.
 function regroup() {
   const groups = [
     oak,
     willow,
     farOak,
+    middleOak,
+    middleFir,
+    middleTrunk,
     farTrunks,
     trunks,
     crowns,
@@ -284,7 +271,12 @@ function regroup() {
     )
       continue;
     const near = distance < detailRange;
-    const mesh = o.tree ? canopy(o, near) : near ? stones : distantRocks;
+    const middle = distance < 44;
+    const mesh = o.tree
+      ? canopy(o, near, middle)
+      : near
+        ? stones
+        : distantRocks;
     o.slot = mesh.count++;
     o.hidden = false;
     place(o);
@@ -300,7 +292,7 @@ function regroup() {
     }
     mesh.setColorAt(o.slot, color);
     if (o.tree) {
-      const wood = near ? trunks : farTrunks;
+      const wood = near ? trunks : middle ? middleTrunk : farTrunks;
       if (near) trunkIndex.set(o, wood.count);
       wood.setMatrixAt(wood.count++, matrix);
     }
@@ -499,10 +491,33 @@ const hero = new T.Group(),
 scene.add(hero);
 hero.add(body);
 const { drape, limbs, skin, spine, neck } = traveller(body);
+body.scale.set(0.79, 1, 0.86);
 const el = (s: string) => document.querySelector<HTMLElement>(s)!,
   menu = document.querySelector("dialog")!,
   keys = new Set<string>();
-let swimming = false;
+let swimming = false,
+  depth = Number.isFinite(log.data.depth) ? Math.max(0, log.data.depth!) : 0;
+let vertical = 0,
+  divePointer = -1,
+  nudge = 0,
+  stroke = 0;
+const dive = el("#dive"),
+  rise = el("#rise");
+for (const [button, direction] of [
+  [dive, 1],
+  [rise, -1],
+] as const) {
+  button.onpointerdown = (e) => {
+    if (!swimming || divePointer !== -1) return;
+    button.setPointerCapture(e.pointerId);
+    divePointer = e.pointerId;
+    vertical = direction;
+    nudge = 0.43;
+    stroke = direction;
+  };
+  button.onlostpointercapture = (e) => release(e);
+}
+
 let yaw = log.data.yaw,
   pitch = 0.115,
   walk = -1,
@@ -569,11 +584,16 @@ function release(e: PointerEvent) {
     el("i").style.transform = "";
   }
   if (e.pointerId === look) look = -1;
+  if (e.pointerId === divePointer) {
+    divePointer = -1;
+    vertical = 0;
+  }
 }
 onpointerup = onpointercancel = release;
 function clearInput() {
   keys.clear();
-  walk = look = -1;
+  walk = look = divePointer = -1;
+  vertical = nudge = 0;
   u = v = 0;
   el("i").style.transform = "";
 }
@@ -734,19 +754,57 @@ renderer.setAnimationLoop((t) => {
   const groundY = floorAt(p.x, p.z);
   swimming = groundY < -0.92 && !jump;
   p.y = max(-0.92, groundY) + jump;
-  body.rotation.x = swimming ? -0.72 : 0;
+  if (!swimming) {
+    vertical = nudge = 0;
+    divePointer = -1;
+  }
+  const control = clamp(
+    vertical + key("Q") - key("E") - Number(swimming && keys.has("Space")),
+    -1,
+    1,
+  );
+  const diveInput =
+    control || (nudge > 0 ? stroke : depth > 0 && depth < 0.56 ? -1 : 0);
+  nudge = max(0, nudge - dt);
+  const previousDepth = depth;
+  depth = swimming
+    ? submersion(depth, diveInput, dt, p.x, p.z, hero.rotation.y, world)
+    : 0;
+  const submerged = depth >= 0.56;
+  const far = submerged ? 39 : 550;
+  if (camera.far !== far) {
+    camera.far = far;
+    camera.updateProjectionMatrix();
+  }
+  const prone = T.MathUtils.smoothstep(depth, 0, 0.96);
+  const verticalSpeed = dt ? clamp((depth - previousDepth) / dt, -1, 1) : 0;
+  body.rotation.x = swimming
+    ? -0.72 - prone * (0.72 + 0.24 * verticalSpeed)
+    : 0;
+  p.y -= depth;
+  body.position.z = -sin(body.rotation.x) * prone;
+  dive.hidden = !swimming;
+  rise.hidden = !swimming;
   const region = world.zone(p.x, p.z, groundY);
-  const name = region + (swimming ? " · Swimming" : "");
+  const name =
+    region +
+    (swimming
+      ? depth > 0.05
+        ? " · " + depth.toFixed(1) + " m"
+        : diveInput > 0 && !depth
+          ? " · Too shallow"
+          : " · Swimming"
+      : "");
   if (name !== zoneName) {
     zoneName = name;
     el("#atlas span").textContent = name;
     el("#jump").style.visibility = swimming ? "hidden" : "";
   }
   terrain.contact.value.copy(p);
-  horizon.position.set(p.x, 0, p.z);
+  horizon.follow(p.x, p.z);
   water.material.uniforms.swimmer.value.set(
     p.x,
-    groundY < -0.07 && !jump ? 0.25 + 0.75 * speed : 0,
+    !submerged && groundY < -0.07 && !jump ? 0.25 + 0.75 * speed : 0,
     p.z,
   );
   const velocity =
@@ -754,7 +812,9 @@ renderer.setAnimationLoop((t) => {
   const motion = swimming ? speed : velocity / 5;
   const seconds = t * 0.001;
   stride += dt * (swimming ? 1.6 + 3.4 * speed : cadence(velocity));
-  body.position.y = swimming ? 0.042 * sin(stride * 2) + 0.018 : 0;
+  body.position.y = swimming
+    ? 0.042 * sin(stride * 2) + 0.018 + prone * (0.92 - cos(body.rotation.x))
+    : 0;
   wind.value = seconds;
   const twist = sin(stride) * motion;
   spine.rotation.set(
@@ -785,14 +845,25 @@ renderer.setAnimationLoop((t) => {
     );
   for (const [index, { arm, leg, shin, elbow, ankle, s }] of limbs.entries()) {
     elbow.rotation.x =
-      0.18 + speed * (0.27 + 0.18 * cos(stride) * s) + (swimming ? 0.52 : 0);
+      0.36 + speed * (0.19 + 0.18 * cos(stride) * s) + (swimming ? 0.52 : 0);
     shin.rotation.x = -Math.max(0, s * cos(stride)) * 0.8 * speed - jump * 0.5;
-    arm.rotation.z = swimming ? s * (0.98 + 0.52 * cos(stride)) : 0;
-    arm.rotation.x = swimming
-      ? sin(stride) * 0.86
-      : s * twist * 0.77 - 0.11 * motion;
+    arm.rotation.z = swimming
+      ? s * (0.98 + 0.52 * cos(stride))
+      : s * (0.138 + 0.02 * sin(seconds * 2.7));
+    elbow.rotation.z = swimming ? 0 : -s * 0.194;
+    arm.rotation.x = swimming ? sin(stride) * 0.86 : s * twist * 0.77 - 0.16;
     leg.rotation.x = -arm.rotation.x + (jump ? s * 0.42 : 0);
     ankle.rotation.x = 0;
+    if (swimming && prone > 0) {
+      const phase = stride + (s > 0 ? Math.PI : 0);
+      arm.rotation.z +=
+        prone * (s * (1.79 + 0.98 * cos(phase)) - arm.rotation.z);
+      arm.rotation.x += prone * (0.45 * sin(phase) - arm.rotation.x);
+      elbow.rotation.x = 0.45 + 0.27 * sin(phase);
+      leg.rotation.x = 0.28 * sin(phase);
+      shin.rotation.x = -0.24 - 0.21 * cos(phase);
+      ankle.rotation.x = -0.34;
+    }
     if (grounded) {
       const f = contacts[index];
       const angles = solveLeg(
@@ -805,28 +876,34 @@ renderer.setAnimationLoop((t) => {
       ankle.rotation.x = angles.ankle;
     }
   }
-  const dist = camera.aspect < 1 ? 5.3 : 4.65;
-  camera.position
-    .set(
-      sin(yaw) * dist * cos(pitch),
-      dist * sin(pitch) + 1.45,
-      cos(yaw) * dist * cos(pitch),
-    )
-    .add(p);
-  camera.position.y = max(
-    camera.position.y,
-    floorAt(camera.position.x, camera.position.z) + 0.55,
-  );
-  for (let i = 1; i < 8; i++) {
-    const k = i / 8;
-    const h = floorAt(
-      p.x + (camera.position.x - p.x) * k,
-      p.z + (camera.position.z - p.z) * k,
-    );
+  if (submerged) {
+    followDiver(camera, p, depth, yaw, pitch, world);
+  } else {
+    const dist = camera.aspect < 1 ? 5.3 : 4.65;
+    camera.position
+      .set(
+        sin(yaw) * dist * cos(pitch),
+        dist * sin(pitch) + 1.45,
+        cos(yaw) * dist * cos(pitch),
+      )
+      .add(p);
     camera.position.y = max(
+      0.18,
       camera.position.y,
-      p.y + 1.6 + (h + 0.23 - p.y - 1.6) / k,
+      floorAt(camera.position.x, camera.position.z) + 0.55,
     );
+    for (let i = 1; i < 8; i++) {
+      const k = i / 8;
+      const h = floorAt(
+        p.x + (camera.position.x - p.x) * k,
+        p.z + (camera.position.z - p.z) * k,
+      );
+      camera.position.y = max(
+        camera.position.y,
+        p.y + 1.6 + (h + 0.23 - p.y - 1.6) / k,
+      );
+    }
+    camera.lookAt(p.x, p.y + 1.6, p.z);
   }
   occlusion();
   refreshMeadow();
@@ -838,7 +915,7 @@ renderer.setAnimationLoop((t) => {
       }
     });
   log.discover(p.x, p.z);
-  Object.assign(log.data, { x: p.x, z: p.z, hour, yaw });
+  Object.assign(log.data, { x: p.x, z: p.z, hour, yaw, depth });
   if (t - saved > 3000) {
     saved = t;
     if (recover(log.data.changes)) {
@@ -847,7 +924,6 @@ renderer.setAnimationLoop((t) => {
     }
     log.save();
   }
-  camera.lookAt(p.x, p.y + 1.6, p.z);
   sky.position.copy(camera.position);
   hour = (hour + dt / 15) % 24;
   const a = ((hour - 6) * PI) / 12,
@@ -880,6 +956,21 @@ renderer.setAnimationLoop((t) => {
   ambient.color.set(0x9abbec).lerp(daySky, day);
   ambient.groundColor.set(0x6e6386).lerp(bounce, day);
   sky.material.uniforms.zen.value.set(0x071029).lerp(blue, day);
+  depths.update(p, submerged, seconds, day);
+  terrain.submerged.value = submerged ? 1 : 0;
+  terrain.seconds.value = seconds;
+  sky.visible = air.points.visible = horizon.mesh.visible = !submerged;
+  scene.background = submerged ? fog.color : null;
+  if (submerged) {
+    const absorption = Math.exp(-0.072 * depth);
+    fog.color.set(0x196779).multiplyScalar((0.19 + 0.81 * day) * absorption);
+    fog.density = 0.076 + 0.002 * depth;
+    ambient.color.set(0x8fe6eb);
+    ambient.groundColor.set(0x629998);
+    ambient.intensity = 1.25 + day * 0.9;
+    sun.color.set(0xaffff1);
+    sun.intensity = 2.2 * day * absorption;
+  }
   water.material.uniforms.time.value = t * 0.001;
   water.material.uniforms.light.value = day;
   if (lastYaw !== yaw) {
@@ -902,7 +993,8 @@ renderer.setAnimationLoop((t) => {
   renderer.shadowMap.autoUpdate = false;
   const compact = detailRange < 32;
   // Stagger the offscreen pass with shadow updates.
-  const visibleWater = shore.select(camera);
+  if (submerged) camera.updateMatrixWorld();
+  const visibleWater = !submerged && shore.select(camera);
   groundView.setFromProjectionMatrix(
     groundVP.multiplyMatrices(
       camera.projectionMatrix,
@@ -910,9 +1002,7 @@ renderer.setAnimationLoop((t) => {
     ),
   );
   for (const group of groundBatches) group.select(groundView);
-  const reflectNow =
-    visibleWater &&
-    (!water.visible || frameNo === 0 || frameNo % (compact ? 8 : 4) === 1);
+  const reflectNow = mirror.due(camera, frameNo, compact, visibleWater);
   water.visible = visibleWater;
   if (reflectNow)
     mirror.render(
@@ -932,6 +1022,13 @@ renderer.setAnimationLoop((t) => {
         distantRocks,
       ],
       compact,
+      sky,
+      [
+        [trunks, farTrunks.geometry],
+        [crowns, distantPines.geometry],
+        [oak, farOak.geometry],
+        [willow, farOak.geometry],
+      ],
     );
   renderer.shadowMap.needsUpdate = frameNo++ % 2 === 0;
   renderer.render(scene, camera);
@@ -940,6 +1037,11 @@ renderer.setAnimationLoop((t) => {
       x: p.x,
       z: p.z,
       swimming,
+      depth,
+      submerged,
+      cameraY: camera.position.y,
+      bed: groundY,
+      kelp: depths.weeds.count,
       bones: skin.skeleton.bones.length,
       knee: limbs[0].shin.rotation.x,
       spineYaw: spine.rotation.y,
@@ -951,7 +1053,7 @@ renderer.setAnimationLoop((t) => {
       reflection: mirror.stats(),
       reflectNow,
       visibleWater,
-      waterTriangles: shore.geometry.drawRange.count / 3,
+      waterTriangles: visibleWater ? shore.geometry.drawRange.count / 3 : 0,
       wetTriangles: shore.total,
       oak: oak.count,
       willow: willow.count,

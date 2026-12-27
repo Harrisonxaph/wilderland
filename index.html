@@ -126,6 +126,30 @@
   #jump svg {
     width: 36px;
   }
+  #dive,
+  #rise {
+    right: calc(var(--x) + 2vw);
+    bottom: max(7vh, env(safe-area-inset-bottom));
+    width: 68px;
+    height: 68px;
+    flex-direction: column;
+    gap: 1px;
+    font: 14px Georgia;
+    background: #082934a6;
+    border-color: #cfeee5;
+    box-shadow: inset 0 0 0 4px #ffffff13;
+  }
+  #rise {
+    bottom: calc(max(7vh, env(safe-area-inset-bottom)) + 78px);
+  }
+  #dive[hidden],
+  #rise[hidden] {
+    display: none;
+  }
+  #dive:active,
+  #rise:active {
+    background: #387c86db;
+  }
   dialog {
     background: #10242dee;
     color: ivory;
@@ -201,11 +225,22 @@
     <path stroke-width="2.4" d="M7 16 16 6l9 10M16 7v17M9 27h14" />
   </svg>
 </button>
+<button id="rise" aria-label="Rise" hidden>
+  <svg viewBox="0 0 24 24">
+    <path d="M5 11 12 4 19 11M12 4v13M3 20q3-3 6 0t6 0 6 0" /></svg
+  >Rise
+</button>
+<button id="dive" aria-label="Dive" hidden>
+  <svg viewBox="0 0 24 24">
+    <path d="M5 13 12 20 19 13M12 20V7M3 4q3-3 6 0t6 0 6 0" /></svg
+  >Dive
+</button>
 <dialog>
   <strong>W I L D E R L A N D</strong>
   <p>
     Move with the stick or WASD<br />Drag to look around<br />Tap ↑ or press
-    Space to jump
+    Space to jump<br />In deep water, hold Dive (Q) or Rise (E).<br />Release to
+    hold your depth.
   </p>
   <p id="stats"></p>
   <button id="resume">Resume</button>

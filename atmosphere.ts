@@ -26,27 +26,6 @@ void main(){
  #include <colorspace_fragment>
 }`;
 
-// Keep summits visible above the denser valley haze.
-export function ridgeHaze(material: T.MeshStandardMaterial) {
-  material.onBeforeCompile = (shader) => {
-    shader.vertexShader =
-      "varying float ridgeHeight;\n" +
-      shader.vertexShader.replace(
-        "#include <begin_vertex>",
-        `#include <begin_vertex>
- ridgeHeight=position.y;`,
-      );
-    shader.fragmentShader =
-      "varying float ridgeHeight;\n" +
-      shader.fragmentShader.replace(
-        "#include <fog_fragment>",
-        `
- float layer=mix(.92,.44,smoothstep(3.,58.,ridgeHeight));
- gl_FragColor.rgb=mix(gl_FragColor.rgb,fogColor,layer);`,
-      );
-  };
-}
-
 // A fixed-size point field wraps around the camera. No per-particle CPU updates.
 export function airborne() {
   const coords = [];

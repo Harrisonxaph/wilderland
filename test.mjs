@@ -111,6 +111,47 @@ try {
   assert.equal((await record()).seed, 732);
   console.log(await state());
   await page.screenshot({ path: "/tmp/night.jpg" });
+  assert(await page.isVisible("#dive"));
+  assert.equal((await state()).depth, 0);
+  const diveButton = await page.locator("#dive").boundingBox();
+  await touch("touchStart", [
+    { x: diveButton.x + 30, y: diveButton.y + 30, id: 3 },
+  ]);
+  await page.waitForFunction(() => window.wilderland.depth > 0.91, null, {
+    timeout: 90000,
+  });
+  await touch("touchEnd", []);
+  const diver = await state();
+  assert(diver.submerged && diver.cameraY < 0 && !diver.visibleWater);
+  await page.keyboard.down("w");
+  await page.waitForFunction((z) => window.wilderland.z < z - 0.18, diver.z, {
+    timeout: 60000,
+  });
+  await page.keyboard.up("w");
+  const underwater = await state();
+  assert(underwater.submerged && underwater.depth <= -underwater.bed - 0.76);
+  await page.reload();
+  await page.waitForFunction(() => window.wilderland?.frames > 1, null, {
+    timeout: 90000,
+  });
+  const restoredDive = await state();
+  assert(restoredDive.submerged);
+  assert(Math.abs(restoredDive.depth - underwater.depth) < 1e-6);
+  assert((await page.locator("#atlas span").textContent()).includes(" m"));
+  const riseButton = await page.locator("#rise").boundingBox();
+  await touch("touchStart", [
+    { x: riseButton.x + 30, y: riseButton.y + 30, id: 4 },
+  ]);
+  await page.waitForFunction(
+    () => window.wilderland.depth === 0 && window.wilderland.visibleWater,
+    null,
+    { timeout: 90000 },
+  );
+  await touch("touchEnd", []);
+  assert((await state()).cameraY > 0);
+  console.log(
+    "Touch dive, underwater motion, depth reload and touch rise passed",
+  );
   assert.deepEqual(errors, []);
   await page.close();
 

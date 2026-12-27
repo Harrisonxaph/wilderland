@@ -41,14 +41,14 @@ export function outfit(spine: T.Bone, neck: T.Bone, attach: Attach) {
   // Gathered hood with a trailing peak, folded brim and a shadowed face.
   const rings = [
     [0.255, 1.34, 0.011],
-    [0.288, 1.43, 0.01],
-    [0.272, 1.61, 0.0],
-    [0.26, 1.731, 0.006],
-    [0.226, 1.807, 0.052],
-    [0.165, 1.865, 0.129],
-    [0.098, 1.891, 0.203],
-    [0.019, 1.859, 0.342],
-    [0, 1.844, 0.356],
+    [0.239, 1.43, 0.022],
+    [0.263, 1.553, 0.005],
+    [0.252, 1.698, 0.009],
+    [0.208, 1.78, 0.052],
+    [0.142, 1.827, 0.123],
+    [0.078, 1.837, 0.219],
+    [0.042, 1.79, 0.341],
+    [0, 1.74, 0.383],
   ];
   const hood = new T.LatheGeometry(
     rings.map(([r, y]) => new T.Vector2(r, y)),
@@ -77,7 +77,7 @@ export function outfit(spine: T.Bone, neck: T.Bone, attach: Attach) {
   for (const s of [-1, 1]) {
     for (let j = 0; j < 3; j++) {
       const y = 1.53 + 0.066 * j;
-      const z = hp.getZ(2) + 0.004;
+      const z = hp.getZ(2) + 0.002 + 0.003 * j;
       line(
         [
           [s * 0.013, y, z],
@@ -161,19 +161,34 @@ export function outfit(spine: T.Bone, neck: T.Bone, attach: Attach) {
     0.025,
     leather,
   );
-  piece(box(0.12, 0.085, 0.027), brass, 0, 0.91, -0.321);
-  piece(box(0.075, 0.046, 0.026), leather, 0, 0.91, -0.328);
+  piece(box(0.12, 0.085, 0.027), brass, 0, 0.91, -0.276);
+  piece(box(0.075, 0.046, 0.026), leather, 0, 0.91, -0.287);
 
-  // Overhanging flap, brass catches, wood toggle and a bound wool roll.
-  piece(box(0.45, 0.376, 0.2, 0.05), 0x73361e, 0, 1.091, 0.405);
-  piece(box(0.476, 0.165, 0.21, 0.046), 0xb76132, 0, 1.17, 0.423);
+  // Curved leather satchel with a rounded hanging flap and wrap straps.
+  const pouch = new T.LatheGeometry(
+    [
+      [0, -0.196],
+      [0.105, -0.18],
+      [0.194, -0.115],
+      [0.228, -0.028],
+      [0.211, 0.107],
+      [0.148, 0.168],
+      [0, 0.177],
+    ].map(([r, h]) => new T.Vector2(r, h)),
+    18,
+  ).scale(1, 1, 0.55);
+  piece(pouch, 0x793d20, 0, 1.088, 0.399);
+  const flap = new T.SphereGeometry(1, 16, 10).scale(0.218, 0.134, 0.078);
+  piece(flap, 0xa8552a, 0, 1.146, 0.464);
   line(
     [
-      [-0.214, 1.122, 0.515],
-      [0, 1.089, 0.535],
-      [0.214, 1.122, 0.515],
+      [-0.197, 1.108, 0.484],
+      [-0.103, 1.043, 0.498],
+      [0, 1.019, 0.498],
+      [0.103, 1.043, 0.498],
+      [0.197, 1.108, 0.484],
     ],
-    0.011,
+    0.009,
     leather,
   );
   const band = (x: number, width: number, r: number, col: number) =>
@@ -181,24 +196,45 @@ export function outfit(spine: T.Bone, neck: T.Bone, attach: Attach) {
       new T.CylinderGeometry(r, r, width, 14).rotateZ(PI / 2),
       col,
       x,
-      1.328,
-      0.421,
+      1.308,
+      0.42,
     );
-  band(0, 0.667, 0.091, 0x62918a);
+  band(0, 0.558, 0.073, 0x62918a);
   for (const s of [-1, 1]) {
-    band(s * 0.288, 0.018, 0.093, 0xe5bd73);
-    band(s * 0.313, 0.009, 0.093, 0xe5bd73);
-    band(s * 0.159, 0.043, 0.098, 0x422112);
-    band(s * 0.334, 0.009, 0.066, 0x304856);
-    band(s * 0.34, 0.006, 0.04, 0x96a6a2);
-    piece(box(0.044, 0.336, 0.034), 0x422112, s * 0.159, 1.092, 0.528);
-    piece(box(0.065, 0.057, 0.022), brass, s * 0.159, 1.073, 0.552);
-    piece(box(0.038, 0.03, 0.021), leather, s * 0.159, 1.073, 0.556);
-    piece(box(0.089, 0.176, 0.144, 0.027), leather, s * 0.247, 1.016, 0.402);
-    piece(box(0.095, 0.062, 0.157), 0xac582a, s * 0.249, 1.078, 0.403);
+    band(s * 0.242, 0.016, 0.075, 0xe5bd73);
+    band(s * 0.263, 0.007, 0.075, 0xe5bd73);
+    band(s * 0.135, 0.038, 0.079, 0x422112);
+    band(s * 0.28, 0.009, 0.057, 0x304856);
+    band(s * 0.285, 0.006, 0.034, 0x96a6a2);
+    line(
+      [
+        [s * 0.135, 1.31, 0.486],
+        [s * 0.14, 1.199, 0.515],
+        [s * 0.124, 1.128, 0.53],
+        [s * 0.108, 1.027, 0.503],
+        [s * 0.083, 0.953, 0.466],
+      ],
+      0.018,
+      leather,
+    );
+    piece(box(0.061, 0.053, 0.022), brass, s * 0.118, 1.082, 0.536);
+    piece(box(0.032, 0.026, 0.021), leather, s * 0.118, 1.082, 0.542);
+    piece(
+      new T.SphereGeometry(1, 10, 7).scale(0.075, 0.098, 0.068),
+      leather,
+      s * 0.214,
+      1.038,
+      0.39,
+    );
   }
-  piece(box(0.082, 0.082, 0.026).rotateZ(PI / 4), brass, 0, 1.168, 0.542);
-  piece(box(0.041, 0.041, 0.02).rotateZ(PI / 4), wine, 0, 1.168, 0.552);
+  piece(
+    new T.SphereGeometry(1, 12, 8).scale(0.052, 0.052, 0.021),
+    brass,
+    0,
+    1.141,
+    0.544,
+  );
+  piece(box(0.038, 0.038, 0.014).rotateZ(PI / 4), wine, 0, 1.141, 0.564);
   return mantle(spine);
 }
 
@@ -287,13 +323,14 @@ function mantle(spine: T.Bone) {
         (0.025 * sin(t * 2 - v * 2) + speed * 0.065 * sin(stride - 3 * v));
       for (let col = 0; col <= 24; col++) {
         const x = col / 24 - 0.5;
-        const r = v * (0.909 - 0.39 * x * x);
+        const r =
+          v * (0.884 - 0.72 * x * x + 0.052 * sin(6 * x) + 0.025 * cos(19 * x));
         const fold = sin(x * 32 + side * 7 + 0.32 * sin(4 * v + t * 2));
         pos.setXYZ(
           row * 25 + col,
-          x * (0.655 + 0.312 * v) + side,
+          x * (0.624 - 0.117 * sin(v * PI * 1.18) + 0.218 * v * v) + side,
           -r * cos(sweep) + v * v * 0.018 * fold,
-          0.085 - 0.52 * x * x + (0.014 + v * 0.035) * fold + r * sin(sweep),
+          0.092 - 0.74 * x * x + (0.014 + v * 0.035) * fold + r * sin(sweep),
         );
       }
     }

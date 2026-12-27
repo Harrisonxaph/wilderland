@@ -51,9 +51,13 @@ export function stream(scene: T.Scene, world: World, map: T.Texture) {
       }
     return ao;
   }
+  const submerged = { value: 0 },
+    seconds = { value: 0 };
   const contact = { value: new T.Vector3() };
   material.onBeforeCompile = (shader) => {
     shader.uniforms.contact = contact;
+    shader.uniforms.submerged = submerged;
+    shader.uniforms.seconds = seconds;
     shader.vertexShader =
       "attribute vec4 cover; varying vec4 weights; varying vec3 landPoint;\n" +
       shader.vertexShader.replace(
@@ -63,10 +67,18 @@ export function stream(scene: T.Scene, world: World, map: T.Texture) {
     landPoint=(modelMatrix*vec4(position,1.)).xyz;`,
       );
     shader.fragmentShader =
-      "varying vec4 weights; varying vec3 landPoint; uniform vec3 contact;\n" +
-      shader.fragmentShader.replace(
-        "#include <map_fragment>",
-        `
+      "varying vec4 weights; varying vec3 landPoint; uniform vec3 contact; uniform float submerged,seconds;\n" +
+      shader.fragmentShader
+        .replace(
+          "#include <lights_fragment_begin>",
+          T.ShaderChunk.lights_fragment_begin.replace(
+            "directionalLightShadow.shadowIntensity,",
+            "directionalLightShadow.shadowIntensity*(1.-smoothstep(24.,33.,distance(landPoint,contact))),",
+          ),
+        )
+        .replace(
+          "#include <map_fragment>",
+          `
         // Tile boundaries offset the second sample by integer UVs.
         vec3 fine=texture2D(map,vMapUv).rgb;
         vec3 broad=texture2D(map,mat2(.375,.25,-.25,.375)*vMapUv).rgb;
@@ -83,10 +95,27 @@ export function stream(scene: T.Scene, world: World, map: T.Texture) {
             weights.w*smoothstep(.6,.81,broad.r+.28*(fine.r-.5)));
         vec3 dp=landPoint-contact;
         float shadow=1.-smoothstep(0.,.48,dot(dp.xz,dp.xz)+.41*dp.y*dp.y);
+        if(submerged>.5){
+          vec2 uv=landPoint.xz*1.67;
+          float driftWave=.24*seconds;
+          vec2 a=uv+.61*sin(uv.yx*1.47+driftWave*2.7)+.4*sin(uv*.82-driftWave*3.);
+          float net=abs(sin(a.x+driftWave)+sin(a.y-driftWave)+.28*sin(a.x+a.y));
+          float glimmer=(1.-smoothstep(.0,.19,net))*(.5+.5*max(0.,sin(a.x*.6+driftWave)));
+          diffuseColor.rgb+=vec3(.31,.44,.28)*glimmer*(.78+.22*fine.x);
+          diffuseColor.rgb*=vec3(.78,1.08,1.16);
+        }
         float wet=1.-smoothstep(.0,.48,landPoint.y+.35*(fine.b-.55));
         diffuseColor.rgb*=max(.15,relief)*grainTint*mix(vec3(1.),vec3(.39,.42,.5),shadow)*(1.-wet*.33);
       `,
-      );
+        )
+        .replace(
+          "#include <fog_fragment>",
+          `
+        float haze=1.-exp(-fogDensity*fogDensity*vFogDepth*vFogDepth);
+        haze*=1.-.32*smoothstep(12.,40.,landPoint.y);
+        gl_FragColor.rgb=mix(gl_FragColor.rgb,fogColor,haze);
+      `,
+        );
   };
   let current = "";
   function load(x: number, z: number) {
@@ -196,5 +225,5 @@ export function stream(scene: T.Scene, world: World, map: T.Texture) {
       }
     return Array.from(tiles.values()).flatMap((t) => t.nodes);
   }
-  return { load, tiles, contact };
+  return { load, tiles, contact, submerged, seconds };
 }

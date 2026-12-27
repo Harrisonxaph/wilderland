@@ -2,13 +2,15 @@ import { chromium } from "playwright-core";
 import assert from "node:assert/strict";
 import { mkdir, writeFile } from "node:fs/promises";
 const shots = [
+  ["Coastlands", 21, -23, 10, "Underwater", 0, 2.38],
+  ["Meadows", 0, 0, 11, "Traveller", Math.PI],
   ["Meadows", 0, 0, 7.05],
   ["Mountains", -104, 2, 10],
+  ["Coastlands", 19, -4, 17, "LakeTurn"],
   ["Woodland", -107, 59, 15],
   ["Coastlands", 19, -4, 17],
   ["Marshlands", 4, -43, 8],
   ["Coastlands", 19, -4, 23, "Moonlight"],
-  ["Meadows", 0, 0, 11, "Traveller", Math.PI],
   ["Meadows", 0, 0, 11, "Stride"],
 ];
 await mkdir("review", { recursive: true });
@@ -18,7 +20,7 @@ const browser = await chromium.launch({
 });
 try {
   const results = [];
-  for (const [region, x, z, hour, name = region, yaw = 0] of shots) {
+  for (const [region, x, z, hour, name = region, yaw = 0, depth = 0] of shots) {
     const page = await browser.newPage({
       viewport:
         name === "Traveller"
@@ -32,7 +34,7 @@ try {
       if (m.type() === "error") errors.push(m.text());
     });
     await page.addInitScript(
-      ({ x, z, hour, yaw }) =>
+      ({ x, z, hour, yaw, depth }) =>
         localStorage.setItem(
           "wild.1.732",
           JSON.stringify({
@@ -41,17 +43,39 @@ try {
             z,
             hour,
             yaw,
+            depth,
             pins: [],
             seen: [],
             changes: {},
           }),
         ),
-      { x, z, hour, yaw },
+      { x, z, hour, yaw, depth },
     );
     await page.goto("http://127.0.0.1:3000/?inspect&hour=" + hour);
     await page.waitForFunction(() => window.wilderland?.frames >= 3, null, {
       timeout: 90000,
     });
+    if (name === "LakeTurn") {
+      const before = await page.evaluate(
+        () => window.wilderland.reflection.renders,
+      );
+      await page.mouse.move(750, 208);
+      await page.mouse.down();
+      await page.mouse.move(575, 208);
+      await page.mouse.up();
+      await page.waitForFunction(
+        (count) => {
+          const w = window.wilderland;
+          return (
+            w.yaw < -1 &&
+            w.reflection.renders > count &&
+            w.reflection.confidence === 1
+          );
+        },
+        before,
+        { timeout: 90000 },
+      );
+    }
     if (name === "Stride") {
       await page.keyboard.down("d");
       await page.waitForFunction(
@@ -88,7 +112,14 @@ try {
     if (name === "Moonlight") assert.equal(state.day, 0);
     if (region === "Woodland") assert(state.ferns > 0);
     if (region === "Mountains") assert(state.gravel > 0);
-    if (region === "Coastlands") assert(state.visibleWater);
+    if (depth) {
+      assert(state.submerged && state.swimming && state.depth === depth);
+      assert(state.cameraY < 0 && state.cameraY > state.bed);
+      assert(
+        !state.visibleWater && state.reflection.renders === 0 && state.kelp > 0,
+      );
+      assert(await page.isVisible("#rise"));
+    } else if (region === "Coastlands") assert(state.visibleWater);
     assert(state.waterTriangles <= state.wetTriangles);
     assert.equal(state.waterTriangles > 0, state.visibleWater);
     if (region === "Coastlands")
@@ -135,7 +166,8 @@ try {
       x: state.x,
       z: state.z,
       hour,
-      yaw,
+      yaw: state.yaw,
+      depth: state.depth,
       ...stats,
       triangles: state.triangles,
       draws: state.draws,

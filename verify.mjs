@@ -383,3 +383,192 @@ patch.rebuild([]);
 patch.select(bladeView);
 assert.equal(blades.count, 0);
 console.log("Visible grass vertices retained across 48 views:", visibleTips);
+
+import { distantTerrain } from "./horizon.ts";
+const vista = distantTerrain(w, new T.Texture());
+const distant = vista.mesh.geometry;
+const samples = distant.attributes.position;
+const topology = distant.index;
+let joins = 0;
+for (const [x, z] of [
+  [0, 0],
+  [48, -1],
+  [-49, 106],
+  [3072, -2304],
+  [-749, 2501],
+  [0, 0],
+]) {
+  s.load(x, z);
+  assert(vista.follow(x, z));
+  const rev = samples.version;
+  assert.equal(vista.follow(x + 0.1, z + 0.1), false);
+  assert.equal(samples.version, rev);
+  const border = new Map();
+  for (let i = 0; i < vista.landCount; i++) {
+    const a = samples.getX(i),
+      b = samples.getZ(i);
+    const u = a + vista.mesh.position.x,
+      v = b + vista.mesh.position.z;
+    assert.equal(samples.getY(i), Math.fround(w.height(u, v)));
+    if (Math.max(Math.abs(a), Math.abs(b)) === 168)
+      border.set(u + "," + v, samples.getY(i));
+  }
+  assert.equal(border.size, 672);
+  for (const { mesh } of s.tiles.values()) {
+    const points = mesh.geometry.attributes.position;
+    for (let i = 0; i < points.count; i++) {
+      const key =
+        points.getX(i) +
+        mesh.position.x +
+        "," +
+        (points.getZ(i) + mesh.position.z);
+      if (!border.has(key)) continue;
+      assert.equal(border.get(key), points.getY(i));
+      border.delete(key);
+      joins++;
+    }
+  }
+  assert.equal(border.size, 0);
+}
+let area = 0,
+  seaArea = 0;
+for (let i = 0; i < topology.count; i += 3) {
+  const [a, b, c] = topology.array.subarray(i, i + 3);
+  const projected =
+    ((samples.getX(c) - samples.getX(a)) * (samples.getZ(b) - samples.getZ(a)) -
+      (samples.getX(b) - samples.getX(a)) *
+        (samples.getZ(c) - samples.getZ(a))) /
+    2;
+  assert(projected > 0);
+  if (a < vista.landCount) area += projected;
+  else seaArea += projected;
+}
+assert.equal(area, 960 ** 2 - 336 ** 2);
+assert.equal(seaArea, area);
+console.log(
+  "Distant terrain retained",
+  joins,
+  "border samples across six windows,",
+  topology.count / 3,
+  "triangles",
+);
+
+import { reflectionSchedule, reflection } from "./reflection.ts";
+const lakeCam = new T.PerspectiveCamera(58, 16 / 9, 0.08, 550);
+const refreshCounts = [];
+for (const compact of [false, true]) {
+  for (const speed of [0, 0.013, 0.26]) {
+    const plan = reflectionSchedule();
+    let count = 0;
+    for (let i = 0; i < 240; i++) {
+      lakeCam.rotation.y = speed * i;
+      if (plan.due(lakeCam, i, compact, true)) {
+        assert(i === 0 || i % 2 === 1);
+        count++;
+      }
+    }
+    refreshCounts.push(count);
+  }
+}
+assert.deepEqual(refreshCounts, [41, 61, 120, 21, 31, 61]);
+console.log(
+  "Reflection updates in 240 frames, full then compact",
+  refreshCounts,
+);
+const schedule = reflectionSchedule();
+assert(schedule.due(lakeCam, 0, false, true));
+lakeCam.rotation.y += 1;
+assert(!schedule.due(lakeCam, 1, false, true));
+assert.equal(schedule.confidence.value, 0);
+assert(schedule.due(lakeCam, 3, false, true));
+assert.equal(schedule.confidence.value, 1);
+lakeCam.aspect = 390 / 844;
+assert(schedule.due(lakeCam, 4, false, true));
+assert(schedule.due(lakeCam, 5, true, true));
+assert(!schedule.due(lakeCam, 6, true, false));
+assert(schedule.due(lakeCam, 7, true, true));
+
+// Exercise clipping and restoration without requiring a second GPU context.
+const lake = reflection(),
+  high = new T.BoxGeometry(),
+  proxy = new T.TetrahedronGeometry();
+const tree = new T.Mesh(high),
+  sky = new T.Mesh(),
+  hidden = new T.Mesh();
+hidden.visible = false;
+sky.position.set(1, 2, 3);
+let currentTarget = null,
+  fail = false;
+const fakeRenderer = {
+  info: { render: { triangles: 4, calls: 1 } },
+  getRenderTarget() {
+    return currentTarget;
+  },
+  setRenderTarget(t) {
+    currentTarget = t;
+  },
+  render(scene, view) {
+    assert(currentTarget);
+    assert.equal(tree.geometry, proxy);
+    assert(sky.position.equals(view.position));
+    assert(!hidden.visible);
+    assert(view.projectionMatrix.elements.every(Number.isFinite));
+    assert(new T.Vector3(0, 1, -7).project(view).z >= -1);
+    assert(new T.Vector3(0, -1, -7).project(view).z < -1);
+    if (fail) throw Error("interrupted");
+  },
+};
+for (const y of [0.18, 1, 7]) {
+  lakeCam.position.set(0, y, 5);
+  lakeCam.lookAt(0, 0, -7);
+  lakeCam.updateProjectionMatrix();
+  const draw = () =>
+    lake.render(fakeRenderer, scene, lakeCam, [hidden], true, sky, [
+      [tree, proxy],
+    ]);
+  draw();
+  fail = true;
+  assert.throws(draw, /interrupted/);
+  fail = false;
+  assert.equal(currentTarget, null);
+  assert.equal(tree.geometry, high);
+  assert.equal(hidden.visible, false);
+  assert(sky.position.equals(new T.Vector3(1, 2, 3)));
+}
+assert.equal(lake.stats().height, 192);
+console.log("Reflection plane and pass restoration checked");
+
+import { submersion, followDiver } from "./diving.ts";
+const bath = generate(732);
+let descent = 0;
+for (let frame = 0; frame < 300; frame++) {
+  descent = submersion(descent, 1, 1 / 60, 21, -23, 0, bath);
+  assert(descent >= 0 && descent <= -bath.floorAt(21, -23) - 0.76);
+}
+assert(descent > 2);
+assert.equal(submersion(descent, 0, 0.065, 21, -23, 0, bath), descent);
+const diveEye = new T.PerspectiveCamera();
+let checks = 0;
+for (let i = 0; i < 32; i++)
+  for (const pitch of [-0.5, 0.1, 0.4, 0.75]) {
+    followDiver(
+      diveEye,
+      new T.Vector3(21, 0, -23),
+      descent,
+      (i * Math.PI) / 16,
+      pitch,
+      bath,
+    );
+    const { x, y, z } = diveEye.position;
+    assert(y < 0 && y > bath.floorAt(x, z));
+    checks++;
+  }
+assert.equal(submersion(descent, 0, 1 / 30, 0, 0, 0, bath), 0);
+for (let frame = 0; frame < 300; frame++)
+  descent = submersion(descent, -1, 1 / 60, 21, -23, 0, bath);
+assert.equal(descent, 0);
+console.log(
+  "Dive, hover, seabed, shore and rise passed with",
+  checks,
+  "camera samples",
+);
