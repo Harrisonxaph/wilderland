@@ -65,6 +65,9 @@ const shots = focused
       ["Meadows", 20, 41, 11, "Sunbow", 3.08],
       ["Woodland", -75, 70, 18.3, "Glimmerwood", -0.13],
       ...traces,
+      ["Coastlands", 35.212, -134.036, 10, "Wayside", 0.5515],
+      ["Mountains", 50.581, 88.035, 10, "Vespers", 1.2112],
+      ["Woodland", 24.06, -97.518, 10, "Font", 2.2738, 0, null, 356],
       ...drowned,
       ...diversity,
       ...environments,
@@ -237,7 +240,11 @@ try {
     }
     const state = await page.evaluate(() => window.wilderland);
     if (name === "Keeper") assert.deepEqual(state.traces, ["statue"]);
-    if (name === "Hart") assert.deepEqual(state.traces, ["carving"]);
+    if (name === "Hart") assert.deepEqual(state.traces, ["carving", "bell"]);
+    if (name === "Wayside") assert.deepEqual(state.traces, ["shrine", "font"]);
+    if (name === "Vespers") assert.deepEqual(state.traces, ["bell"]);
+    if (name === "Font")
+      assert.deepEqual(state.traces, ["gauge", "shrine", "font"]);
     if (name === "OldSteps") assert.deepEqual(state.traces, ["steps"]);
     if (name === "GrindingStone") assert.deepEqual(state.traces, ["quern"]);
     if (name === "HighWater") assert.deepEqual(state.traces, ["gauge", "font"]);

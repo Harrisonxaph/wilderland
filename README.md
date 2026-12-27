@@ -186,7 +186,7 @@ See [Phase 2 results](PHASE2.md) and the [Phase 1 baseline](VERIFICATION.md).
 
 See the [environment check and optional relic gallery](PHASE2.md#environment-check-and-devotional-relics) for the eight-seed survey and WebKit captures.
 
-Run `npm run visuals` against the local production server to capture 52 real WebGL views. Use `npm run visuals -- --diversity` for the [five biome close-ups](review/diversity.json), `npm run visuals -- --traces` for the six [land and shoreline views](review/traces.json) or `npm run visuals -- --drowned` for the two [submerged sites](review/drowned.json). The harness selects known coordinates using local saves in isolated browser contexts. These are rendered gameplay images with no post-processing.
+Run `npm run visuals` against the local production server to capture 55 real WebGL views. Use `npm run visuals -- --diversity` for the [five biome close-ups](review/diversity.json), `npm run visuals -- --traces` for the six [land and shoreline views](review/traces.json) or `npm run visuals -- --drowned` for the two [submerged sites](review/drowned.json). The harness selects known coordinates using local saves in isolated browser contexts. These are rendered gameplay images with no post-processing.
 
 | Full vegetation range | Compact vegetation range |
 | --- | --- |
