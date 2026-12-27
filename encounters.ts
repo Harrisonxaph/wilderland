@@ -366,7 +366,7 @@ export function encounters(
       const radius=territory?(night?6:4):(night?13:8.6);
       const alerted=c.provoked>0||c.alarm>0;
       const detects=d<(hunting?34:alerted?15:c.angry?territory?9:18:radius*(concealed?.78:1))
-        && (c.angry||hunting||alerted||!geometry.obscured(p,c));
+        && (c.angry||hunting||alerted||(!concealed&&d<5.6)||!geometry.obscured(p,c));
       const prior=c.angry;
       c.angry=c.wolf&&!safe&&!repel&&!fleeing&&!patrol.warning&&
         Math.hypot(p.x,p.z)>13 && detects && pursuing<2 &&

@@ -8,7 +8,8 @@
     "dev": "vite",
     "visuals": "node visuals.mjs --diversity",
     "ground": "node ground.mjs",
-    "ripples": "node ripples.mjs"
+    "ripples": "node ripples.mjs",
+    "pretest": "node combat-views.mjs"
   },
   "keywords": [],
   "author": "",
