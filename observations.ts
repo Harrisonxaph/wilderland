@@ -1,3 +1,4 @@
+import { beasts, type Species } from "./bestiary.ts";
 import { niches, historical, type Niche } from "./calendar.ts";
 import type { Stacks } from "./provisions.ts";
 import { absolute, fort, local, threshold, type Layout } from "./depth.ts";
@@ -97,7 +98,57 @@ const fieldNotes = Object.fromEntries(
     ],
   ]),
 ) as Record<Sample, string[]>;
+const sightings = {
+  clover:
+    "It kept its ears folded to its back until the grass stirred. A smear of honey marked the entrance to its burrow.",
+  briar:
+    "The ridge on its back stood up like a thorn hedge. It lowered its tusks and ran straight through the spot where I had stood.",
+  ember:
+    "The grasses turned rust red, then two black ears broke the line. The cat gathered its legs under it before the leap.",
+  fallow:
+    "The tips of its antlers look like unfurling fronds. Only the dark tongue, stripping oak leaves, gave it away.",
+  oak: "Moss has taken root in the grooves of its horns. The old trees round its resting place bear a ring of fresh scars.",
+  shade:
+    "I heard a second low growl, far to one side. One hunted in the open while the other came through the brush.",
+  snow: "Two long tracks in the snow, a gap, then a mark like a brushstroke where its white tail landed.",
+  cairn:
+    "There are bright chips in the horns. It bowed almost to the ground and then thundered past me in a straight line.",
+  flint:
+    "A line of pale spines slid between the rocks. When it wheeled about, the tail swept the gravel clean.",
+  reed: "The coloured fin slipped through the reeds without breaking a single stalk. I could hardly follow it.",
+  bog: "It held its ground at the edge of the peat. The snout lifted just before the tusks snapped together.",
+  fen: "It tipped its head up to whistle. A jet struck the mud beyond my heel, exactly in line with the narrow snout.",
+  foam: "Under each soft print I found the mark of a tiny forked claw. The whole little animal vanished among the shells.",
+  reef: "I counted four pairs of legs beneath the great shell. Both claws opened together before it turned in a full circle.",
+  brine:
+    "Its sail stood above the shingle, blue as the water. It closed the gap between us in one bound.",
+} satisfies Record<Exclude<Species, "stag" | "wolf">, string>;
+const tracks = {
+  hare: "M35 28Q12 3 26 4L40 24L54 4Q68 3 45 28Q59 47 40 49Q21 47 35 28M35 37h1m8 0h1m-8 5h6",
+  hart: "M33 24L15 12L11 4M23 17V5M33 24V10M47 24L65 12L69 4M57 17V5M47 24V10M27 24H53L43 47H37ZM32 29l4 3m12-3-4 3",
+  ram: "M24 36C-3 12 21 1 32 17L48 17C59 1 83 12 56 36Q61 19 54 21L45 46H35L26 21Q19 19 24 36ZM33 25l4 4m10-4-4 4",
+  crab: "M18 27Q40 12 62 27L56 39H24ZM18 28L7 19L4 6L17 13L21 7L22 18L18 28M62 28L73 19L76 6L63 13L59 7L58 18L62 28M33 20V14m14 6V14M20 33L9 38L6 46m54-13 11 5 3 8M26 39l-9 9m37-9 9 9",
+  boar: "M21 23L15 7L34 15H46L65 7L59 23L50 40H30ZM26 34Q7 39 12 20Q18 33 26 29M54 34Q73 39 68 20Q62 33 54 29M34 32h12l3 13h-18ZM35 37v4m10-4v4M28 22l6 3m18-3-6 3",
+  lynx: "M14 4L31 16H49L66 4L60 25L68 36L53 34L40 48L27 34L12 36L20 25ZM24 21l9 4m23-4-9 4m-12 9h10l-5 4Z",
+  drake:
+    "M4 40L19 26L13 9L26 20L32 5L39 16L49 4L52 17L68 22L76 34H48L39 43ZM53 24h5m-16 5-7 6m-5-8-7 6",
+};
+const beastNotes = Object.fromEntries(
+  (Object.keys(sightings) as (keyof typeof sightings)[]).map((id) => {
+    const data = beasts[id];
+    return [
+      "beast-" + id,
+      [
+        fauna,
+        data.name,
+        sightings[id] + " · Weakness · " + data.weak,
+        tracks[data.form as keyof typeof tracks],
+      ],
+    ];
+  }),
+) as Record<`beast-${keyof typeof sightings}`, string[]>;
 export const catalogue = {
+  ...beastNotes,
   ...pocketNotes,
   ...fieldNotes,
   skyhorn: [
@@ -619,7 +670,13 @@ export function observations(w: World, entries: Entry[]) {
           record("arch");
         for (const c of animals)
           if (Math.hypot(p.x - c.x, p.z - c.z, p.y - c.y) < 8)
-            record(c.wolf ? "wolf" : "stag");
+            record(
+              !c.species || c.species === "wolf" || c.species === "stag"
+                ? c.wolf
+                  ? "wolf"
+                  : "stag"
+                : `beast-${c.species}`,
+            );
       }
     }
     return entries.length !== first;

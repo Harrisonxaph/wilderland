@@ -606,7 +606,9 @@ el("#pause").onclick = () => {
 el("#resume").onclick = () => menu.close();
 onkeydown = (e) => {
   if (game.paused || menu.open || book.open) return;
-  if (["KeyB", "KeyG", "KeyF", "Tab", "KeyR"].includes(e.code)) {
+  if (
+    ["KeyB", "KeyG", "KeyF", "Tab", "KeyR", "KeyC", "KeyV"].includes(e.code)
+  ) {
     e.preventDefault();
     if (!e.repeat) game.key(e.code);
     return;
@@ -621,7 +623,10 @@ onkeydown = (e) => {
     leap();
   }
 };
-onkeyup = (e) => keys.delete(e.code);
+onkeyup = (e) => {
+  keys.delete(e.code);
+  if (e.code === "KeyC") game.unblock();
+};
 const stick = el("#stick");
 function move(e: PointerEvent) {
   if (e.pointerId === walk) {
@@ -852,10 +857,14 @@ renderer.setAnimationLoop((t) => {
   viewingSite = false;
   const dt = min(0.065, clock.getDelta()),
     key = (k: string) => Number(keys.has("Key" + k)),
-    x = u + key("D") - key("A"),
-    z = v + key("S") - key("W"),
+    roll = game.dodging > 0 && !swimming,
+    ix = u + key("D") - key("A"),
+    iz = v + key("S") - key("W"),
+    length = hypot(ix, iz),
+    x = roll ? (length > 0.2 ? ix / length : 0) : ix,
+    z = roll ? (length > 0.2 ? iz / length : 1) : iz,
     speed = min(1, hypot(x, z)),
-    step = (dt * 5) / max(1, hypot(x, z));
+    step = (dt * (roll ? 8 : game.guarding ? 2.5 : 5)) / max(1, hypot(x, z));
   const dx = x * cos(yaw) + z * sin(yaw),
     dz = z * cos(yaw) - x * sin(yaw);
   const slope = floorAt(p.x + dx * step, p.z + dz * step) - floorAt(p.x, p.z);

@@ -5,6 +5,7 @@ import assert from "node:assert/strict";
 import { generate } from "./world.ts";
 import { catchSpot, sites } from "./activities.ts";
 import { restore } from "./provisions.ts";
+import { beasts } from "./bestiary.ts";
 import { creature } from "./encounters.ts";
 import { obstacles } from "./obstacles.ts";
 const life = restore();
@@ -175,8 +176,11 @@ visit(
   false,
   undefined,
   [
-    { ...start, wolf: true },
-    { ...start, wolf: false },
+    ...Object.keys(beasts).map((species) => ({
+      ...start,
+      species,
+      wolf: beasts[species].temper !== "shy",
+    })),
   ],
   specimens,
   0.85,

@@ -264,14 +264,14 @@ function run(seed, region, { w, nodes, point, zone, dry, supplies }) {
   make("ingot", 3);
   make("steelpick");
   make("steelaxe");
-  take("Mixed seam", 8);
-  take("Shellstone", 5);
-  take("Windfall", 10);
+  take("Mixed seam", 9);
+  take("Shellstone", 7);
+  take("Windfall", 13);
   take("Copper cap");
   take("Resin tangle", 10);
   take(spots.Blackberry?.length >= 2 ? "Blackberry" : "Bilberry", 2);
   for (const c of fields) {
-    if (life.bag.leaf >= 17) break;
+    if (life.bag.leaf >= 20) break;
     if (geo.blocked(c.x, c.y, c.z, true)) continue;
     const plants = floraCell(w, c.x / 8, c.z / 8).flatMap((q) => q.plants);
     const candidates = resourceWindow(
@@ -293,10 +293,10 @@ function run(seed, region, { w, nodes, point, zone, dry, supplies }) {
         advance(job, job.duration + 0.01, life, c, changes, true, false, time),
         /×/,
       );
-      if (life.bag.leaf >= 17) break;
+      if (life.bag.leaf >= 20) break;
     }
   }
-  make("ingot", 11);
+  make("ingot", 12);
   make("sword");
   make("copperBar", 5);
   make("bronze", 5);

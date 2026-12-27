@@ -1,6 +1,16 @@
-# Wilderland · Phase 4.5
+# Wilderland · Phase 5
 
 Open [the production game](https://wilderland-three.vercel.app/) in a WebGL 2 browser. Move with the left stick or WASD, drag the view to orbit and press ↑ or Space to jump. Enter deep water to swim automatically and walk ashore to leave it. Tap **Pause** to see frame rates or switch on **Show FPS while playing**. Landscape gives the widest view.
+
+## Combat, creatures and world danger
+
+![A Gilded Reefwarden telegraphs its sweep](review/Gilded.jpg)
+
+Make an ash spear by hand in **Pack → Craft → Fieldcraft**. Build an oak roundshield at a workbench. Hold **Guard** facing the attacker, or raise it just before contact to parry. Tap **Dodge** while steering to evade. Attack during a counter opening for 50% extra damage. Keyboard controls are **R** for attack, **C** for guard and **V** for dodge.
+
+Read **Pack → Guide** for local weaknesses and ground hazards. Watch for prowlers outside settlements after dark. Weather remains harmless to health. Gear, meals and positioning determine your options. All five biomes remain open.
+
+[Phase 5 guide, screenshots and verification](PHASE5.md) · [Briarback](review/Briar.jpg) · [Dawn staff](review/Dawn.jpg) · [Cairnhorn](review/Cairn.jpg)
 
 ## Living world and survival
 
@@ -14,7 +24,7 @@ Follow the seasons in **Pack → Guide**. Visit a lost workshop, take a clay imp
 
 ![Fishing for ice char in the high rivers](review/IceChar.jpg)
 
-Open **Pack → Craft** to compare all 82 recipes. Start with any mixed seam and some fallen wood. Choose iron for faster bulk extraction or bronze for lower stamina costs and precise cuts. Add bellows, a jig or a condenser to permanent workstations. Equip arrows and bait from **Inventory → Gear**. Repair worn equipment in **Smithing** at a forge.
+Open **Pack → Craft** to compare all 86 recipes. Start with any mixed seam and some fallen wood. Choose iron for faster bulk extraction or bronze for lower stamina costs and precise cuts. Add bellows, a jig or a condenser to permanent workstations. Equip arrows and bait from **Inventory → Gear**. Repair worn equipment in **Smithing** at a forge.
 
 Open **Pack → Guide** for the two habitats in your biome, local supplies and the trail incense recipe. All eight professions contribute to portable protection against pollen, spores, midges, sea spray and wind chill. The fire bow lights incense without displacing your weapon. Equip a fly rod to target any regional fish from any fishable bank.
 
@@ -196,7 +206,7 @@ The default world uses seed 732. Append ?seed=812 to the preview to start or res
 
 ## Architecture
 
-- campaign.ts connects surface conditions, activity, combat, the traveller and the interface. activities.ts handles resource yields, fishing and station placement. provisions.ts contains item and recipe definitions, inventory, equipment, needs and save repair. equipment.ts handles item wear, bow combinations and timed effects. encounters.ts owns the local animals and projectiles. fieldArt.ts renders the new objects. kit.ts and kit.css supply the touch controls, pack, guide and feedback.
+- campaign.ts connects surface conditions, activity, combat, the traveller and the interface. activities.ts handles resource yields, fishing and station placement. provisions.ts contains item and recipe definitions, inventory, equipment, needs and save repair. equipment.ts handles item wear, bow combinations and timed effects. encounters.ts owns local animals, reactions and projectiles. bestiary.ts describes species and weapons. danger.ts handles ground hazards and settlement patrols. fieldArt.ts renders the new objects. kit.ts and kit.css supply the touch controls, pack, guide and feedback.
 
 - habitats.ts shares a seeded moisture field across terrain, vegetation, salvage, the map and local survival effects.
 - resources.ts indexes existing trees, deposits, flowers and fifteen additional types of ground cover in the active window. Each entry has a stable world-local ID, a position, a biome, a label, a resource category and a regeneration timer type. The `nearby` query takes a 3D position, a radius in metres and the saved changes. Results are ordered by distance. Use it around the player on the surface. The query does not check line of sight or determine whether the traveller can reach an object.
@@ -223,7 +233,7 @@ Use Node 24, npm ci and npm run build. Vite emits dist for Vercel. Serve dist at
 
 Run `python discovery_smoke.py` for the ten discovery views, journal, filtering, map recall and reloads. Run `python backups_smoke.py` to check the save download, rejected files, confirmation, recovery copy and switching seeds. Run `python phase2_smoke.py` for the touch journey, gathering, crafting, fighting and recovery checks. For an additional Linux WebKit check in Cloud, install the Python Playwright package and its WebKit browser with system dependencies, then run `python webkit_smoke.py` against the same production server. The script tests diving and orientation changes and saves three review captures. Run `python cave_smoke.py` against the same server to test entering, reloading and exiting each cave type. Run `python biome_smoke.py` to travel from spawn through all five biomes in one session and `python drowned_smoke.py` to cross the gateway, reload and surface. Run `python steps_smoke.py` to climb the stairs, reload partway up and descend. The recorded WebKit run used Playwright 1.62.0. GitHub Actions runs the Node and Chromium checks separately.
 
-See [Phase 4 results](PHASE4.md), [Phase 3 results](PHASE3.md), [Phase 2 results](PHASE2.md) and the [Phase 1 baseline](VERIFICATION.md).
+See [Phase 5 results](PHASE5.md), [Phase 4 results](PHASE4.md), [Phase 3 results](PHASE3.md), [Phase 2 results](PHASE2.md) and the [Phase 1 baseline](VERIFICATION.md).
 
 ## Phase 1 graphical review
 
@@ -231,7 +241,7 @@ See [Phase 4 results](PHASE4.md), [Phase 3 results](PHASE3.md), [Phase 2 results
 
 See the [environment check and optional relic gallery](PHASE2.md#environment-check-and-devotional-relics) for the eight-seed survey and WebKit captures.
 
-Run `npm run visuals` against the local production server to capture 55 real WebGL views. Use `npm run visuals -- --diversity` for the [five biome close-ups](review/diversity.json), `npm run visuals -- --traces` for the six [land and shoreline views](review/traces.json) or `npm run visuals -- --drowned` for the two [submerged sites](review/drowned.json). The harness selects known coordinates using local saves in isolated browser contexts. These are rendered gameplay images with no post-processing.
+Run `npm run visuals` against the local production server to capture the four encounters and the existing WebGL views. Use `npm run visuals -- --diversity` for the [five biome close-ups](review/diversity.json), `npm run visuals -- --traces` for the six [land and shoreline views](review/traces.json) or `npm run visuals -- --drowned` for the two [submerged sites](review/drowned.json). The harness selects known coordinates using local saves in isolated browser contexts. These are rendered gameplay images with no post-processing.
 
 | Full vegetation range | Compact vegetation range |
 | --- | --- |

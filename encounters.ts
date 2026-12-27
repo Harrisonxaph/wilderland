@@ -1,9 +1,22 @@
+import {
+  beasts,
+  attacks,
+  population,
+  arm,
+  damageFor,
+  oneHand,
+  type Weakness,
+  type Species,
+} from "./bestiary.ts";
+import { hazards, perimeter } from "./danger.ts";
 import { bowStats, quiver, wear } from "./equipment.ts";
 import { local as settlementPieces } from "./settlement.ts";
 import { obstacles } from "./obstacles.ts";
 import type { Cue } from "./ambience.ts";
 import {
   distance,
+  near,
+  items,
   give,
   type Position,
   type Survival,
@@ -25,6 +38,15 @@ const bearings = [
 export type Beast = Position & {
   id: string;
   wolf: boolean;
+  species: Species;
+  elite: boolean;
+  stagger: number;
+  exposed: number;
+  poise: number;
+  provoked: number;
+  retreat: number;
+  alarm: number;
+  locked: number;
   home: Position;
   angle: number;
   stride: number;
@@ -40,12 +62,17 @@ export type Beast = Position & {
   lunge: number;
 };
 export const maximum = (wolf: boolean) => (wolf ? 52 : 24);
+export const fullHealth = (s: Species, elite = false) =>
+  Math.round(beasts[s].hp * (elite ? 1.35 : 1));
+export const title = (c: Beast) =>
+  (c.elite ? "Gilded " : "") + beasts[c.species].name;
 export type Arrow = Position & {
   vx: number;
   vy: number;
   vz: number;
   life: number;
   damage: number;
+  kind: Weakness;
 };
 export const ranged = (id: Item | undefined) =>
   id === "bow" || id === "longbow" || id === "recurve";
@@ -72,7 +99,19 @@ export function creature(
       continue;
     if (!w.habitat(x, z) && k < 5) continue;
     if (zone === "Mountains" && !wolf && k < 4) continue;
+    const species = population(zone, wolf, w.hash(i - 1822, j + 731));
+    const elite =
+      wolf && Math.hypot(x, z) > 65 && w.hash(i + 931, j - 411) < 0.065;
     return {
+      species,
+      elite,
+      stagger: 0,
+      exposed: 0,
+      poise: 0,
+      provoked: 0,
+      retreat: 0,
+      alarm: 0,
+      locked: 0,
       x,
       z,
       y,
@@ -81,7 +120,7 @@ export function creature(
       wolf,
       angle: 0,
       stride: 0,
-      hp: maximum(wolf),
+      hp: fullHealth(species, elite),
       flash: 0,
       flee: 0,
       bite: 0,
@@ -107,7 +146,49 @@ export function encounters(
     arrows: Arrow[] = [];
   let tick = 0,
     cooldown = 0,
-    hurt = 0;
+    hurt = 0,
+    swing = 0,
+    rolling = 0,
+    fatigue = 0,
+    guardAge = 0,
+    facing = 0,
+    recoil = 0,
+    opening = 0,
+    nextTell = 0,
+    alert = "",
+    guarded = false;
+  let pending:
+    { id?: string; weapon: Item; angle: number; time: number } | undefined;
+  const hazardsHere = hazards(w, l),
+    patrol = perimeter(l);
+  function guard(yes: boolean, yaw = facing) {
+    facing = yaw;
+    if (!guarded) guardAge = 0;
+    guarded = yes && rolling <= 0 && !pending && l.hp > 0;
+  }
+  function dodge() {
+    if (fatigue > 0 || !l.hp || pending) return false;
+    if (l.energy < 16) {
+      notice("Dodge needs 16 stamina");
+      return false;
+    }
+    guarded = false;
+    rolling = 0.34;
+    fatigue = 1.12;
+    l.energy -= 16;
+    play("swipe");
+    return true;
+  }
+  function revive() {
+    patrol.reset();
+    pending = undefined;
+    herd.clear();
+    arrows.length = 0;
+    tick = hurt = cooldown = rolling = fatigue = opening = 0;
+    recoil = 0;
+    l.effects = { ...l.effects, respite: 10 };
+    guarded = false;
+  }
   function load(p: Position) {
     const next: Beast[] = [];
     const a = Math.floor(p.x / 22),
@@ -124,8 +205,17 @@ export function encounters(
             : creature(w, i, j, geometry.blocked);
         // Regrowth or a newly placed station can force a different home.
         // Moving the animal must not restore its health.
-        if (c && resident && c !== resident) c.hp = resident.hp;
-        if (c && distance(c.home, p) < 43) next.push(c);
+        if (c && resident && c !== resident) {
+          c.species = resident.species;
+          c.elite = resident.elite;
+          c.hp = resident.hp;
+          c.bite = 1.5;
+        }
+        if (
+          c &&
+          (distance(c.home, p) < 43 || (resident && distance(c, p) < 25))
+        )
+          next.push(c);
       }
     herd.clear();
     for (const c of next
@@ -133,28 +223,63 @@ export function encounters(
       .slice(0, 9))
       herd.set(c.id, c);
   }
-  function hit(c: Beast, damage: number) {
+  function stagger(c: Beast, seconds: number) {
+    c.windup = 0;
+    c.stagger = seconds;
+    c.bite = Math.max(c.bite, seconds + 0.48);
+    c.poise = 2.25;
+  }
+  function hit(c: Beast, base: number, kind: Weakness) {
+    const data = beasts[c.species];
+    const counter = c.exposed > 0;
+    const damage = damageFor(base, kind, data.weak, counter);
     play("hit");
     c.hp -= damage;
     c.flash = 0.21;
     c.flee = 5;
+    c.provoked = 7;
     c.angry = c.wolf;
+    if (counter) {
+      c.exposed = 0;
+      opening = 0;
+    }
+    if (
+      c.wolf &&
+      !c.poise &&
+      (kind === "axe" || (kind === "magic" && data.weak === kind) || counter)
+    )
+      stagger(c, 0.74);
     if (c.hp > 0) {
-      notice((c.wolf ? "Wolf" : "Stag") + " · −" + damage);
+      notice(
+        (counter ? "Counter" : data.weak === kind ? "Weak point" : title(c)) +
+          " · −" +
+          damage,
+      );
       return;
     }
-    changes[c.id] = Date.now() + 240000;
+    changes[c.id] = Date.now() + (c.elite ? 600000 : 240000);
     herd.delete(c.id);
-    give(l, { hide: 1, meat: c.wolf ? 1 : 2 });
+    const n = c.elite ? 3 : 1;
+    give(l, {
+      hide: 1,
+      meat: c.wolf ? 1 : 2,
+      [data.material]: n,
+      ...(c.elite ? { crystal: 1 } : {}),
+    });
     save();
-    notice("Hide +1 · Game meat +" + (c.wolf ? 1 : 2));
+    notice(
+      "Hide · Meat · " +
+        items[data.material].name +
+        " ×" +
+        n +
+        (c.elite ? " · Amethyst" : ""),
+    );
   }
   function target(p: Position, yaw: number, bow: boolean) {
-    const reach = bow
-      ? bowStats(l.gear.weapon, quiver(l)).range
-      : l.gear.weapon === "sword"
-        ? 3.15
-        : 2.55;
+    const reach =
+      bow && ranged(l.gear.weapon)
+        ? bowStats(l.gear.weapon, quiver(l)).range
+        : arm(l.gear.weapon).range;
     let best: Beast | undefined,
       score = Infinity;
     for (const c of herd.values()) {
@@ -164,8 +289,10 @@ export function encounters(
         ((p.x - c.x) * Math.sin(yaw) + (p.z - c.z) * Math.cos(yaw)) /
         Math.max(0.001, Math.hypot(c.x - p.x, c.z - p.z));
       if (bow && dot < 0.8 && d > 3) continue;
+      if (!bow && dot < -0.35 && d > 1.7) continue;
       const priority =
-        d * (bow ? 1 + 3 * (1 - dot) : 1) + (c.wolf && c.angry ? -2 : 0);
+        d * (bow ? 1 + 3 * (1 - dot) : 1) +
+        (c.exposed > 0 ? -4 : c.wolf && c.angry ? -2 : 0);
       if (priority < score) {
         score = priority;
         best = c;
@@ -173,34 +300,15 @@ export function encounters(
     }
     return best;
   }
-  function strike(p: Position, yaw: number) {
-    if (cooldown > 0) return;
-    const weapon = l.gear.weapon,
+  function release(p: Position, weapon: Item, angle: number, c?: Beast) {
+    const stats = arm(weapon),
       bow = ranged(weapon),
-      ammo = quiver(l),
-      stats = bowStats(weapon, ammo),
-      cost = bow ? stats.energy : weapon === "sword" ? 14 : 8;
-    if (bow && !ammo) {
-      notice("Out of arrows · Open Fletching");
-      return;
-    }
-    if (l.energy < cost) {
-      notice("Catch your breath");
-      return;
-    }
-    const c = target(p, yaw, bow);
-    if (c && geometry.obscured(p, c, bow)) {
-      notice(
-        bow ? "Shot blocked · Move sideways" : "Out of reach · Clear the path",
-      );
-      return;
-    }
-    play(bow ? "bow" : "swipe");
-    l.energy -= cost;
-    cooldown = bow ? stats.delay : weapon === "sword" ? 0.59 : 0.39;
-    const angle = c ? Math.atan2(p.x - c.x, p.z - c.z) : yaw;
-    if (bow) {
-      give(l, { [ammo!]: -1 });
+      magic = weapon === "wand";
+    if (bow || magic) {
+      const ammo = quiver(l),
+        shot = bowStats(weapon, ammo);
+      if (bow) give(l, { [ammo!]: -1 });
+      play(bow ? "bow" : "arc");
       const seconds = c
         ? Math.max(0.06, Math.hypot(p.x - c.x, p.z - c.z) / 28)
         : 1;
@@ -211,15 +319,139 @@ export function encounters(
         vx: -Math.sin(angle) * 28,
         vz: -Math.cos(angle) * 28,
         vy: c ? (c.y - p.y - 0.51) / seconds + 2.6 * seconds : 0,
-        life: (stats.range + 0.2) / 28,
-        damage: stats.damage,
+        life: ((bow ? shot.range : stats.range) + 0.2) / 28,
+        damage: bow ? shot.damage : stats.damage,
+        kind: bow ? "arrow" : "magic",
       });
-    } else if (c) {
+    } else {
+      play("swipe");
+      if (!c || distance(p, c) > stats.range || geometry.obscured(p, c)) return;
+      if (
+        stats.draw &&
+        (p.x - c.x) * Math.sin(angle) + (p.z - c.z) * Math.cos(angle) <
+          0.46 * Math.hypot(c.x - p.x, c.z - p.z)
+      )
+        return;
       const worn = wear(l, weapon);
-      hit(c, weapon === "sword" ? 33 : 14);
-      if (worn) notice("Sword worn · Repair at a forge");
+      hit(c, stats.damage, stats.kind);
+      if (worn) notice("Weapon worn · Repair at a forge");
     }
+  }
+  function strike(p: Position, yaw: number) {
+    if (cooldown > 0 || recoil > 0 || pending || rolling > 0 || !l.hp) return;
+    const weapon = l.gear.weapon ?? "knife",
+      bow = ranged(weapon),
+      ammo = quiver(l);
+    const stats = bow ? bowStats(weapon, ammo) : arm(weapon),
+      projectile = bow || weapon === "wand";
+    if (bow && !ammo) {
+      notice("Out of arrows · Open Fletching");
+      return;
+    }
+    if (l.energy < stats.energy) {
+      notice("Catch your breath");
+      return;
+    }
+    const c = target(p, yaw, projectile);
+    if (c && geometry.obscured(p, c, projectile)) {
+      notice(
+        projectile
+          ? "Shot blocked · Move sideways"
+          : "Out of reach · Clear the path",
+      );
+      return;
+    }
+    guarded = false;
+    l.energy -= stats.energy;
+    if (l.effects?.respite) {
+      delete l.effects.respite;
+      if (!Object.keys(l.effects).length) delete l.effects;
+    }
+    cooldown = swing = stats.delay;
+    const angle = c ? Math.atan2(p.x - c.x, p.z - c.z) : yaw;
+    if (arm(weapon).draw)
+      pending = { weapon, angle, id: c?.id, time: arm(weapon).draw };
+    else release(p, weapon, angle, c);
     return angle;
+  }
+  function counter(c: Beast) {
+    c.exposed = 1.25;
+    opening = 1.25;
+    stagger(c, 0.88);
+    play("parry");
+  }
+  function resolveBlow(p: Position, c: Beast, d: number) {
+    const pattern = beasts[c.species].pattern,
+      attack = attacks[pattern];
+    const dx = p.x - c.x,
+      dz = p.z - c.z,
+      side = Math.abs(dx * Math.cos(c.locked) - dz * Math.sin(c.locked)),
+      along = dx * Math.sin(c.locked) + dz * Math.cos(c.locked);
+    if (d > attack.reach || geometry.obscured(p, c)) return;
+    if (rolling > 0) {
+      counter(c);
+      return;
+    }
+    if (
+      pattern !== "sweep" &&
+      (along < 0 ||
+        side > (pattern === "spit" ? 0.78 : pattern === "rush" ? 0.96 : 1.38))
+    )
+      return;
+    const shield = l.gear.shield && oneHand(l.gear.weapon);
+    const front =
+      dx * Math.sin(facing) + dz * Math.cos(facing) >=
+      0.12 * Math.hypot(dx, dz);
+    const cost = shield ? 7 : 13;
+    const blocked = guarded && front && l.energy >= cost;
+    if (blocked) {
+      l.energy -= cost;
+      if (guardAge <= (shield ? 0.35 : 0.19)) {
+        counter(c);
+        return;
+      }
+      if (shield) {
+        play("parry");
+        notice("Blocked");
+        return;
+      }
+    }
+    const defence =
+      l.gear.coat === "mail"
+        ? 7
+        : l.gear.coat === "scale"
+          ? 5
+          : l.gear.coat === "coat"
+            ? 4
+            : 0;
+    const damage = Math.max(
+      1,
+      Math.round(
+        (attack.hit +
+          (c.elite ? 2 : 0) -
+          defence -
+          (l.effects?.guard ? 4 : 0)) *
+          (blocked ? 0.35 : 1),
+      ),
+    );
+    const worn = wear(l, l.gear.coat);
+    play("bite");
+    l.hp = Math.max(0, l.hp - damage);
+    hurt = 1.1;
+    if (
+      !blocked &&
+      (pattern === "rush" || pattern === "sweep") &&
+      !l.effects?.guard
+    ) {
+      recoil = 0.28;
+      pending = undefined;
+    }
+    notice(
+      (blocked ? "Deflected" : title(c)) +
+        " · −" +
+        damage +
+        (worn ? " · Armour worn" : ""),
+    );
   }
   function step(
     p: Position,
@@ -230,8 +462,44 @@ export function encounters(
     noise = 0,
     concealed = false,
     clock = 0,
+    yaw = facing,
   ) {
     geometry.index(nearby);
+    facing = yaw;
+    if (guarded) guardAge += dt;
+    {
+      // Integrate defensive windows before evaluating a strike.
+      rolling = Math.max(0, rolling - dt);
+      fatigue = Math.max(0, fatigue - dt);
+      opening = Math.max(0, opening - dt);
+      nextTell = Math.max(0, nextTell - dt);
+      recoil = Math.max(0, recoil - dt);
+    }
+    if (safe || !l.hp) {
+      pending = undefined;
+      guarded = false;
+      rolling = 0;
+    }
+    if (pending && (pending.time -= dt) <= 0) {
+      const a = pending;
+      pending = undefined;
+      if (l.gear.weapon === a.weapon)
+        release(p, a.weapon, a.angle, a.id ? herd.get(a.id) : undefined);
+    }
+    safe = safe || !!l.effects?.respite || !l.hp;
+    const risk = hazardsHere.step(
+      p,
+      dt,
+      safe || hurt > 0,
+      rolling > 0,
+      geometry.blocked,
+    );
+    if (risk?.startsWith("Hurt")) {
+      hurt = 1.1;
+      notice(risk);
+      play("thud");
+    }
+    alert = risk ?? "";
     tick -= dt;
     cooldown = Math.max(0, cooldown - dt);
     hurt = Math.max(0, hurt - dt);
@@ -239,8 +507,27 @@ export function encounters(
       load(p);
       tick = 1.75;
     }
+    const was = patrol.scout;
+    patrol.step(p, dt, night, safe, herd);
+    if (!was && patrol.scout) {
+      play("bellow");
+      save();
+    }
+    if (patrol.warning)
+      alert =
+        "Prowler outside · " + Math.ceil(patrol.warning) + "s · Light a fire";
+    else if (patrol.scout)
+      alert = patrol.leaving
+        ? "Prowler withdrawing"
+        : "Prowler outside · Shelter or fight";
+    const refuge = near(l, p, "fire");
+    let pursuing = 0;
     for (const c of herd.values()) {
       const d = distance(c, p);
+      const data = beasts[c.species],
+        pattern = data.pattern,
+        move = attacks[pattern],
+        scout = c.id === patrol.scout;
       c.flash = Math.max(0, c.flash - dt);
       c.lunge = Math.max(0, c.lunge - dt);
       // Passive distant animals do not need a path update every frame.
@@ -259,44 +546,81 @@ export function encounters(
                 (q.kind === "fire" || q.kind === "hearth") &&
                 distance(c, q) < 5.4,
             );
+      c.exposed = Math.max(0, c.exposed - delta);
+      c.poise = Math.max(0, c.poise - delta);
+      c.stagger = Math.max(0, c.stagger - delta);
+      c.retreat = Math.max(0, c.retreat - delta);
+      c.provoked = Math.max(0, c.provoked - delta);
+      c.alarm = Math.max(0, c.alarm - delta);
+      const territory = data.temper === "territorial";
+      const fleeing = (scout && patrol.leaving) || c.retreat > 0;
+      const hunting = scout && !patrol.warning && !patrol.leaving;
+      const radius = territory ? (night ? 6 : 4) : night ? 13 : 8.6;
+      const alerted = c.provoked > 0 || c.alarm > 0;
+      const detects =
+        d <
+          (hunting
+            ? 34
+            : alerted
+              ? 15
+              : c.angry
+                ? territory
+                  ? 9
+                  : 18
+                : radius * (concealed ? 0.78 : 1)) &&
+        (c.angry ||
+          hunting ||
+          alerted ||
+          (!concealed && d < 5.6) ||
+          !geometry.obscured(p, c));
+      const prior = c.angry;
       c.angry =
         c.wolf &&
         !safe &&
         !repel &&
+        !fleeing &&
+        !refuge &&
+        !patrol.warning &&
         Math.hypot(p.x, p.z) > 13 &&
-        d < (c.angry ? 18 : night ? 12 : 8.6);
+        detects &&
+        pursuing < 2 &&
+        (hunting || distance(c, c.home) < (territory ? 12 : 23));
+      if (c.angry) {
+        pursuing++;
+        if (!prior && !territory)
+          for (const ally of herd.values()) {
+            if (
+              ally !== c &&
+              ally.wolf &&
+              !ally.angry &&
+              beasts[ally.species].temper === "hunter" &&
+              distance(ally, c) < (night ? 15 : 10)
+            ) {
+              ally.alarm = 3;
+              break;
+            }
+          }
+      }
       c.moving = false;
+      if (!c.angry || c.stagger > 0) c.windup = 0;
+      if (c.stagger > 0) continue;
       if (c.windup > 0) {
-        c.windup = Math.max(0, c.windup - dt);
-        if (!c.windup && c.angry) c.lunge = 0.27;
-        if (
-          !c.windup &&
-          c.angry &&
-          d < 2.1 &&
-          hurt === 0 &&
-          !geometry.obscured(p, c)
-        ) {
-          play("bite");
-          const damage =
-            (l.gear.coat === "mail"
-              ? 7
-              : l.gear.coat === "scale"
-                ? 9
-                : l.gear.coat === "coat"
-                  ? 10
-                  : 14) - (l.effects?.guard ? 4 : 0);
-          const worn = wear(l, l.gear.coat);
-          l.hp = Math.max(0, l.hp - damage);
-          hurt = 0.78;
-          notice("Wolf bite · −" + damage + (worn ? " · Armour worn" : ""));
+        c.windup = Math.max(0, c.windup - delta);
+        if (!c.windup) {
+          c.lunge = 0.27;
+          if (!hurt) resolveBlow(p, c, d);
+          if (c.hp <= fullHealth(c.species, c.elite) * 0.36) c.retreat = 2.8;
         }
         continue;
       }
-      if (c.angry && d < 1.6 && !geometry.obscured(p, c)) {
+      if (c.angry && d < move.reach - 0.42 && !geometry.obscured(p, c)) {
         c.angle = Math.atan2(p.x - c.x, p.z - c.z);
-        if (c.bite <= 0) {
-          c.windup = 0.52;
-          c.bite = 2.2;
+        if (c.bite <= 0 && nextTell <= 0) {
+          c.locked = c.angle;
+          c.windup = move.tell;
+          c.bite = move.tell + move.rest;
+          nextTell = move.tell + 1.05;
+          play(move.cue);
         }
         continue;
       }
@@ -304,7 +628,7 @@ export function encounters(
       const visible =
         d < (concealed ? 2.45 : night ? 3.5 : 5) && !geometry.obscured(c, p);
       const panicked =
-        !c.wolf && (d < audible || visible || c.flee > 0) && !safe;
+        fleeing || (!c.wolf && (d < audible || visible || c.flee > 0) && !safe);
       if (!c.wolf && !safe && !panicked && noise > 0 && d < audible + 3) {
         c.angle = Math.atan2(p.x - c.x, p.z - c.z);
         c.moving = false;
@@ -317,12 +641,23 @@ export function encounters(
           ? Math.sin(c.home.x + c.stride * 0.19 + clock * 0.065) * 3
           : Math.atan2(goal.x - c.x, goal.z - c.z) +
             (panicked || repel ? Math.PI : 0);
-      const pace = panicked ? 4.8 : c.angry ? 3.5 : repel ? 2 : 0.64;
+      const pace = panicked
+        ? c.wolf
+          ? 2.45
+          : 4.8
+        : c.angry
+          ? pattern === "sweep"
+            ? 2.7
+            : 3.5
+          : repel
+            ? 2
+            : 0.64;
+      const flank = c.angry && pursuing === 2 && d > 3 ? 0.52 * c.sidestep : 0;
       // Try the preferred tangent first when following a rock or trunk.
       // Keep that handedness until another obstacle forces a change.
       const stride = pace * delta;
       for (const offset of bearings) {
-        const heading = yaw + offset * c.sidestep;
+        const heading = yaw + flank + offset * c.sidestep;
         const vx = Math.sin(heading),
           vz = Math.cos(heading);
         const x = c.x + vx * stride,
@@ -377,7 +712,7 @@ export function encounters(
             break;
           }
         if (victim) {
-          hit(victim, a.damage);
+          hit(victim, a.damage, a.kind);
           a.life = 0;
           break;
         }
@@ -390,6 +725,35 @@ export function encounters(
     obscured: geometry.obscured,
     impact: geometry.impact,
     strike,
+    guard,
+    dodge,
+    revive,
+    hazards: hazardsHere,
+    patrol,
+    get alert() {
+      return alert;
+    },
+    get duration() {
+      return swing;
+    },
+    get recoil() {
+      return recoil;
+    },
+    get guarding() {
+      return guarded;
+    },
+    get dodging() {
+      return rolling;
+    },
+    get fatigue() {
+      return fatigue;
+    },
+    get opening() {
+      return opening;
+    },
+    get winding() {
+      return !!pending;
+    },
     herd,
     arrows,
     target,

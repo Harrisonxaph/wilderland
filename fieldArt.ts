@@ -1,4 +1,8 @@
 import { quiver as loadedAmmo } from "./equipment.ts";
+import { beasts, attacks, oneHand, type Species } from "./bestiary.ts";
+import { wildForm, terrainRisk } from "./wildForms.ts";
+import { risks } from "./danger.ts";
+import type { Zone } from "./world.ts";
 import { ranged } from "./encounters.ts";
 import * as T from "three";
 import {
@@ -529,7 +533,104 @@ export function implement(id: Item) {
     : id.startsWith("steel")
       ? iron
       : 0x736962;
-  if (id === "arrow") {
+  if (id === "buckler") {
+    shape(
+      [
+        [0, 0, -0.075, 0.35, 0.35],
+        [0, 0, -0.045, 0.419, 0.419],
+        [0, 0, 0.026, 0.416, 0.416],
+        [0, 0, 0.102, 0.14, 0.14],
+      ],
+      brass,
+      16,
+      "z",
+    );
+    shape(
+      [
+        [0, 0, 0.04, 0.385, 0.385],
+        [0, 0, 0.105, 0.18, 0.18],
+      ],
+      0x265150,
+      16,
+      "z",
+    );
+    for (let j = 0; j < 12; j++) {
+      const a = (j * PI) / 6,
+        x = sin(a),
+        y = cos(a);
+      rod([x * 0.35, y * 0.35, 0.06], [x * 0.35, y * 0.35, 0.082], 0.018, edge);
+      if (j % 3 === 0)
+        rod([0, 0, 0.136], [x * 0.32, y * 0.32, 0.08], 0.041, brass, 0.009);
+    }
+    rod([0, 0, 0.105], [0, 0, 0.184], 0.11, iron, 0.066, 10);
+  } else if (id === "spear" || id === "wand") {
+    const staff = id === "wand",
+      h = staff ? 0.92 : 1.32;
+    rod([0, -0.64, 0], [0, h, 0], 0.038, oak, 0.031, 8);
+    rod([0, -0.72, 0], [0, -0.58, 0], 0.02, brass, 0.052);
+    for (let j = 0; j < 5; j++)
+      rod(
+        [0, h - j * 0.066, 0],
+        [0, h + 0.042 - j * 0.066, 0],
+        0.051,
+        j % 2 ? band : brass,
+      );
+    if (staff) {
+      for (const k of [-1, 1]) {
+        rod([0, h, 0], [k * 0.144, h + 0.18, 0], 0.054, wood, 0.032);
+        rod(
+          [k * 0.144, h + 0.18, 0],
+          [k * 0.098, h + 0.36, 0],
+          0.032,
+          brass,
+          0.006,
+        );
+      }
+      shape(
+        [
+          [0, h + 0.08, 0, 0.01, 0.01],
+          [0, h + 0.24, 0, 0.082, 0.082],
+          [0, h + 0.412, 0, 0.001, 0.001],
+        ],
+        0x57f6ee,
+        5,
+      );
+    } else
+      shape(
+        [
+          [0, h, 0, 0.032, 0.026],
+          [0, h + 0.12, 0, 0.097, 0.039],
+          [0, h + 0.48, 0, 0.002, 0.004],
+        ],
+        edge,
+        5,
+      );
+  } else if (id === "waraxe") {
+    rod([0, -0.23, 0], [0, 0.87, 0], 0.045, wood, 0.053);
+    shape(
+      [
+        [0, 0.78, -0.164, 0.053, 0.048],
+        [0, 0.746, 0.04, 0.09, 0.115],
+        [0, 0.71, 0.23, 0.058, 0.154],
+        [0, 0.61, 0.36, 0.047, 0.318],
+      ],
+      iron,
+      7,
+      "z",
+    );
+    shape(
+      [
+        [0, 0.61, 0.35, 0.048, 0.32],
+        [0, 0.61, 0.434, 0.007, 0.297],
+      ],
+      edge,
+      7,
+      "z",
+    );
+    for (const y of [-0.21, 0.42, 0.53, 0.88])
+      rod([0, y, 0], [0, y + 0.06, 0], 0.061, brass);
+    rod([-0.092, 0.75, 0], [0.092, 0.75, 0], 0.056, brass);
+  } else if (id === "arrow") {
     rod([0, 0, -0.52], [0, 0, 0.18], 0.019, oak);
     rod([0, 0, 0.14], [0, 0, 0.32], 0.055, iron, 0.001);
     block(0, 0, -0.46, 0.016, 0.105, 0.15, 0xecc675);
@@ -630,6 +731,7 @@ export function fieldArt(
   hand: T.Bone,
   spine: T.Bone,
   l: Survival,
+  offhand: T.Bone,
 ) {
   const group = new T.Group();
   scene.add(group);
@@ -675,8 +777,14 @@ export function fieldArt(
   }
   const camp = new Map<Station, { m: T.Mesh; coverage: { value: number } }>();
   const gear = new Map<Item, T.Mesh>();
-  const animals = [false, true].map((wolf) => {
-    const geo = animal(wolf);
+  const shield = new T.Mesh(implement("buckler"), ground);
+  offhand.add(shield);
+  shield.position.set(-0.125, -0.185, -0.09);
+  const animals = (Object.keys(beasts) as Species[]).map((id) => {
+    const geo =
+      id === "wolf" || id === "stag"
+        ? animal(id === "wolf")
+        : wildForm(model(), id);
     const step = new T.InstancedBufferAttribute(new Float32Array(9), 1);
     geo.setAttribute("gait", step);
     const mat = ground.clone();
@@ -697,7 +805,7 @@ export function fieldArt(
     mesh.receiveShadow = true;
     mesh.castShadow = true;
     group.add(mesh);
-    return { wolf, mesh, step };
+    return { id, mesh, step };
   });
   const marker = new T.Mesh(
     new T.OctahedronGeometry(0.082),
@@ -707,6 +815,74 @@ export function fieldArt(
   const arrows = new T.InstancedMesh(implement("arrow"), ground, 3);
   arrows.frustumCulled = false;
   group.add(arrows);
+  const stones = (Object.keys(risks) as Zone[]).map((zone) => {
+    const mesh = new T.InstancedMesh(terrainRisk(model(), zone), ground, 9);
+    mesh.receiveShadow = true;
+    mesh.frustumCulled = false;
+    group.add(mesh);
+    return { mesh, zone };
+  });
+  const sigil = new T.MeshBasicMaterial({
+    color: 0xff773e,
+    transparent: true,
+    depthWrite: false,
+    opacity: 0.76,
+    side: T.DoubleSide,
+  });
+  const bandMesh = new T.Mesh(
+    new T.RingGeometry(0.961, 1, 40).rotateX(-PI / 2),
+    sigil,
+  );
+  const lane = new T.Mesh(
+    new T.PlaneGeometry(1, 1).rotateX(-PI / 2),
+    sigil.clone(),
+  );
+  lane.material.opacity = 0.32;
+  const rim = new T.Mesh(bandMesh.geometry, sigil);
+  const stars = model();
+  for (let i = -1; i <= 1; i++)
+    stars.shape(
+      [
+        [i * 0.124, 0, 0, 0.008, 0.008],
+        [i * 0.124, 0.102, 0, 0.067, 0.067],
+        [i * 0.17, i ? 0.261 : 0.365, 0, 0.002, 0.002],
+      ],
+      0xffbd48,
+      5,
+    );
+  const crowns = new T.InstancedMesh(
+    stars.finish(),
+    new T.MeshBasicMaterial({ vertexColors: true }),
+    9,
+  );
+  crowns.frustumCulled = false;
+  const spark = model();
+  spark.shape(
+    [
+      [0, 0, -1.28, 0.007, 0.007],
+      [0, 0, -0.1, 0.16, 0.16],
+      [0, 0, 0.17, 0.008, 0.008],
+    ],
+    0x84ffef,
+    6,
+    "z",
+  );
+  for (let j = 0; j < 6; j++)
+    spark.rod(
+      [0, 0, 0.083],
+      [0.29 * sin((j * PI) / 3), 0.29 * cos((j * PI) / 3), -0.82],
+      0.051,
+      0x25bdd9,
+      0.004,
+      4,
+    );
+  const bolts = new T.InstancedMesh(
+    spark.finish(),
+    new T.MeshBasicMaterial({ vertexColors: true }),
+    3,
+  );
+  bolts.frustumCulled = false;
+  group.add(bandMesh, lane, rim, crowns, bolts);
   const dot = new T.Object3D(),
     color = new T.Color();
   const bob = new T.Mesh(
@@ -829,6 +1005,12 @@ export function fieldArt(
       spine.add(mesh);
     }
     for (const [id, m] of armour) m.visible = id === coat;
+    shield.visible = !job && !!held && !!l.gear.shield && oneHand(held);
+    shield.rotation.set(
+      foes.guarding ? -0.65 : 0.13,
+      foes.guarding ? -0.13 : -1.42,
+      0,
+    );
     quiver.visible = ranged(l.gear.weapon) && !!loadedAmmo(l);
     for (const [id, m] of gear) m.visible = id === held;
     if (held && !gear.has(held)) {
@@ -853,7 +1035,15 @@ export function fieldArt(
     if (victim) {
       marker.position.set(
         victim.x,
-        victim.y + (victim.wolf ? 1.38 : 2.05) + Math.sin(time * 4) * 0.045,
+        victim.y +
+          (beasts[victim.species].form === "hart"
+            ? 2.5
+            : beasts[victim.species].form === "ram"
+              ? 2.01
+              : 1.75) *
+            beasts[victim.species].size *
+            (victim.elite ? 1.18 : 1) +
+          Math.sin(time * 4) * 0.045,
         victim.z,
       );
       marker.rotation.y = time * 2;
@@ -861,18 +1051,31 @@ export function fieldArt(
         blocked ? 0x8795a3 : victim.windup ? 0xff6548 : 0xffe6a8,
       );
     }
-    for (const { wolf, mesh, step } of animals) {
+    for (const { id, mesh, step } of animals) {
       mesh.count = 0;
       for (const c of foes.herd.values()) {
-        if (c.wolf !== wolf || distance(p, c) > 33) continue;
+        if (c.species !== id || distance(p, c) > 33) continue;
+        const size = beasts[id].size * (c.elite ? 1.18 : 1),
+          move = attacks[beasts[id].pattern];
+        const daze = c.stagger > 0 ? Math.sin(time * 23) * 0.12 : 0;
+        dot.scale.setScalar(size);
         const snap = sin((Math.PI * c.lunge) / 0.27),
-          crouch = sin((Math.PI * c.windup) / 0.52);
+          crouch = sin((PI * c.windup) / move.tell);
+        const charge =
+          beasts[id].pattern === "rush"
+            ? 1.12
+            : beasts[id].pattern === "rake"
+              ? 0.75
+              : 0.3;
         const recoil = Math.max(0, c.flash) * 0.56;
-        const forward = 0.32 * snap - 0.13 * crouch - recoil;
+        const forward = charge * snap - 0.13 * crouch - recoil;
         dot.rotation.set(
-          0.16 * crouch - 0.14 * snap - recoil,
-          c.angle,
-          0,
+          (beasts[id].pattern === "spit" ? -0.29 : 0.21) * crouch -
+            0.14 * snap -
+            recoil,
+          c.angle +
+            (beasts[id].pattern === "sweep" ? snap * 2.7 - crouch * 0.68 : 0),
+          daze,
           "YXZ",
         );
         dot.position.set(
@@ -880,7 +1083,7 @@ export function fieldArt(
           c.y +
             0.04 +
             (c.moving ? 0.03 * Math.cos(c.stride * 2) : 0) +
-            snap * 0.08 -
+            snap * (beasts[id].pattern === "rake" ? 0.51 : 0.08) -
             crouch * 0.045,
           c.z + cos(c.angle) * forward,
         );
@@ -890,24 +1093,95 @@ export function fieldArt(
         mesh.setColorAt(
           i,
           color
-            .setHex(c.flash > 0 ? 0xff7350 : c.windup ? 0xff974f : 0xffffff)
-            .multiplyScalar(c.flash > 0 ? 3 : c.windup ? 2 : 1),
+            .setHex(
+              c.flash > 0
+                ? 0xff7350
+                : c.windup
+                  ? 0xffbf8c
+                  : c.stagger
+                    ? 0xace9ff
+                    : c.elite
+                      ? 0xffdf8a
+                      : 0xffffff,
+            )
+            .multiplyScalar(
+              c.flash > 0 ? 3 : c.windup || c.elite || c.stagger ? 2 : 1,
+            ),
         );
         step.setX(i, c.moving ? c.stride : 0);
       }
+      mesh.visible = mesh.count > 0;
       if (mesh.count) {
         mesh.instanceMatrix.needsUpdate = step.needsUpdate = true;
         mesh.instanceColor!.needsUpdate = true;
       }
     }
-    arrows.count = 0;
+    dot.scale.setScalar(1);
+    dot.rotation.set(0, 0, 0);
+    for (const { mesh, zone } of stones) {
+      mesh.count = 0;
+      for (const q of foes.hazards.patches)
+        if (q.zone === zone) {
+          dot.position.copy(q);
+          dot.updateMatrix();
+          mesh.setMatrixAt(mesh.count++, dot.matrix);
+        }
+      mesh.visible = !!mesh.count;
+      if (mesh.visible) mesh.instanceMatrix.needsUpdate = true;
+    }
+    const contact = foes.hazards.active;
+    rim.visible = !!contact;
+    if (contact) {
+      rim.position.set(contact.x, contact.y + 0.13, contact.z);
+      rim.scale.setScalar(1.65);
+    }
+    lane.visible = bandMesh.visible = false;
+    crowns.count = 0;
+    for (const c of foes.herd.values()) {
+      if (c.elite) {
+        dot.rotation.y = time;
+        dot.position.set(c.x, c.y + 1.92, c.z);
+        dot.updateMatrix();
+        crowns.setMatrixAt(crowns.count++, dot.matrix);
+      }
+      if (!c.windup) continue;
+      const kind = beasts[c.species].pattern,
+        attack = attacks[kind];
+      const round = kind === "sweep" || kind === "bite";
+      const mark = round ? bandMesh : lane;
+      mark.visible = true;
+      const d = round ? 0 : attack.reach / 2;
+      mark.position.set(
+        c.x + sin(c.locked) * d,
+        c.y + 0.13,
+        c.z + cos(c.locked) * d,
+      );
+      mark.rotation.y = c.locked;
+      if (round) mark.scale.setScalar(attack.reach);
+      else
+        mark.scale.set(
+          kind === "spit" ? 1.56 : kind === "rush" ? 1.92 : 2.76,
+          1,
+          attack.reach,
+        );
+      mark.material.opacity =
+        (round ? 0.65 : 0.17) + 0.29 * (1 - c.windup / attack.tell);
+    }
+    if (crowns.count) crowns.instanceMatrix.needsUpdate = true;
+    crowns.visible = !!crowns.count;
+    dot.rotation.set(0, 0, 0);
+    arrows.count = bolts.count = 0;
     for (const a of foes.arrows) {
       dot.position.copy(a);
       dot.lookAt(a.x + a.vx, a.y + a.vy, a.z + a.vz);
       dot.updateMatrix();
-      arrows.setMatrixAt(arrows.count++, dot.matrix);
+      const pool = a.kind === "magic" ? bolts : arrows;
+      pool.setMatrixAt(pool.count++, dot.matrix);
     }
     if (arrows.count) arrows.instanceMatrix.needsUpdate = true;
+    arrows.visible = !!arrows.count;
+    bolts.visible = !!bolts.count;
+    if (bolts.count) bolts.instanceMatrix.needsUpdate = true;
     bob.visible = line.visible = !!job && fishing(job.target);
     if (job && bob.visible && held) {
       const m = gear.get(held)!;

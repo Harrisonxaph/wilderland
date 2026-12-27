@@ -17,6 +17,7 @@ import { local, validHome, type Home } from "./settlement.ts";
 import type { Zone } from "./world.ts";
 
 export type Slot =
+  | "shield"
   | "weapon"
   | "axe"
   | "pick"
@@ -413,6 +414,30 @@ export const items = {
   cordial: meal("Sun cordial", "flask", 0, 8, 82),
   elixir: meal("Mountain elixir", "flask", 0, 80, 70),
   knife: item("Flint knife", "sword", "Quick strikes · 14 damage", "weapon"),
+  spear: item(
+    "Ash spear",
+    "spear",
+    "Thrust · 24 damage · 4.45 m · 12 stamina",
+    "weapon",
+  ),
+  waraxe: item(
+    "Bearded axe",
+    "axe",
+    "Heavy swing · 42 damage · 2.85 m · 21 stamina · staggers",
+    "weapon",
+  ),
+  buckler: item(
+    "Oak roundshield",
+    "shield",
+    "Melee guard · block for 7 stamina · tap just before impact to parry",
+    "shield",
+  ),
+  wand: item(
+    "Dawn staff",
+    "gem",
+    "Arc bolt · 29 damage · 18 m · 19 stamina · no arrows",
+    "weapon",
+  ),
   sword: item("Iron sword", "sword", "Longer reach · 33 damage", "weapon"),
   bow: item("Hunting bow", "bow", "26 damage · 12 stamina · 24 m", "weapon"),
   longbow: item(
@@ -470,6 +495,7 @@ export type Survival = TradeState & {
   energy: number;
   chill: number;
   stations: Partial<Record<Station, Position>>;
+  patrolRest?: number;
   harvests: number;
   home?: Home;
 };
@@ -498,6 +524,13 @@ export function restore(raw?: Survival): Survival {
     harvests: 0,
   };
   if (!raw?.bag) return life;
+  if (
+    raw.patrolRest &&
+    Number.isFinite(raw.patrolRest) &&
+    raw.patrolRest > 0 &&
+    raw.patrolRest <= 480
+  )
+    life.patrolRest = raw.patrolRest;
   if (raw.home && validHome(raw.home)) life.home = structuredClone(raw.home);
   delete life.bag.bread; // Starter rations are granted only once.
   for (const id of Object.keys(items) as Item[]) {
@@ -671,6 +704,10 @@ export const recipes: Recipe[] = [
   make("Cooking", "pie", { cap: 1, root: 1 }, "fire"),
   make("Cooking", "infusion", { honey: 1, leaf: 1 }, "fire", 2),
   make("Fishing", "lure", { berry: 1, oil: 1 }, undefined, 2),
+  make("Fieldcraft", "spear", { log: 2, stone: 1, fiber: 1 }),
+  make("Fieldcraft", "buckler", { log: 2, fiber: 2 }, "bench"),
+  make("Smithing", "waraxe", { ingot: 1, log: 1 }, "forge"),
+  make("Alchemy", "wand", { quartz: 2, log: 1, leaf: 2 }, "still"),
 ];
 export function stationPiece(
   l: Survival,
@@ -879,7 +916,7 @@ export function endure(
   return hazard;
 }
 export function revive(l: Survival) {
-  delete l.effects;
+  l.effects = { respite: 10 };
   l.hp = 85;
   l.food = 54;
   l.energy = 100;
