@@ -293,7 +293,7 @@ export function soundField(ctx: BaseAudioContext) {
     if (now < next) return;
     next = now + 0.16;
     for (const name of Object.keys(channels) as (keyof typeof channels)[])
-      channels[name].setTargetAtTime(mix[name], now, name==="birds"||name==="leaves"?.87:.42);
+      channels[name].setTargetAtTime(mix[name], now, name==="wind"||name==="leaves"?.87:.42);
     low.frequency.setTargetAtTime(mix.deep ? 360 : 13500, now, 0.095);
     if (now < call) return;
     const pan = rand() * 1.7 - 0.85;

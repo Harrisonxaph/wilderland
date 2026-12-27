@@ -765,7 +765,7 @@ export function interfaceKit(
     }
     if (!l.hp && !fallen.open) {
       actions.pause();
-      if (l.home?.spawn) {
+      if(l.bedroll){fallen.querySelector("p")!.textContent="Return to your camp once. Your permanent bed selection will remain.";get("return").textContent="Wake at the bedroll"}else if (l.home?.spawn) {
         fallen.querySelector("p")!.textContent =
           "Your bed is waiting. You keep your pack and equipment.";
         get("return").textContent = "Wake at my bed";
@@ -826,7 +826,7 @@ export function interfaceKit(
           Math.ceil(victim.hp) +
           " / " +
           fullHealth(victim.species, victim.elite) +
-          (victim.stagger > 0 ? " · Staggered" : ""),
+          (victim.stagger > 0 ? " · Staggered" : victim.burn?" · Burning":victim.chill?" · Slowed":victim.rooted?" · Rooted":!victim.angry&&victim.idle?" · "+victim.idle:""),
       );
     const site = job?.target ?? t;
     get("target").hidden = !site && !homeLabel;
