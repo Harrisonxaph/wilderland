@@ -6,12 +6,14 @@ const errors=[];
 try{
  const page=await browser.newPage({viewport:{width:932,height:480},hasTouch:true});
  page.setDefaultTimeout(40000);page.on('pageerror',e=>errors.push(e.message));page.on('console',m=>{if(m.type()==='error')errors.push(m.text())});
- const life=restore();give(life,{sword:1,buckler:1,wand:1,bow:1,arrow:24,tonic:2});
+ const life=restore();
+ life.home={serial:6,pieces:[["tower",-4,-6],["gate",0,-6],["palisade",2,-6],["beacon",-2,-6],["bivvy",4,-5],["dummy",-2,-3]].map(([kind,x,z],i)=>({kind,x,y:1,z,mat:"timber",dir:2,id:i+1}))};
+ give(life,{sword:1,buckler:1,wand:1,bow:1,arrow:24,tonic:2});
  await page.addInitScript(life=>{if(!localStorage.getItem("wild.1.732"))localStorage.setItem("wild.1.732",JSON.stringify({seed:732,x:0,z:0,yaw:0,hour:10,seen:[],pins:[],changes:{},life}))},life);
  await page.goto((process.env.WILDERLAND_URL||"http://127.0.0.1:3000/")+"?inspect&weather=clear&hour=10");
  await page.waitForFunction(()=>window.wilderland?.frames>=3);
  const snap=async name=>{let bytes=await page.screenshot({type:"jpeg",quality:90,path:"review/"+name+".jpg"});assert(bytes.length>20000)};
- await page.tap("#focus");await page.tap("#pace");await page.tap("#quick");await snap("Wheel");await page.tap("#field");await page.tap('[data-field="read"]');await snap("Field");
+ await snap("Camp");await page.tap("#focus");await page.tap("#pace");await page.tap("#quick");await snap("Wheel");await page.tap("#field");await page.tap('[data-field="read"]');await snap("Field");
  await page.tap("#tune");await page.tap('[data-set="left"]');
  await page.tap('[data-store="0"]');await page.tap("#tune");await page.tap('[data-pick="3"]');
  await page.waitForFunction(()=>wilderland.life.gear.weapon==="wand");

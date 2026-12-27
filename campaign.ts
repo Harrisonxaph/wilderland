@@ -66,6 +66,7 @@ export function campaign(
   play: (cue: Cue) => void,
   ground: T.Texture,
   record: (loot: import("./provisions.ts").Stacks, zone: Zone) => void,
+  dawn:()=>boolean,
 ) {
   const life = restore(saved);
   const p = hero.position;
@@ -166,6 +167,7 @@ export function campaign(
               ? "Alchemy"
               : "Fieldcraft",
       ),
+    foes,dawn,
   );
   function scan() {
     nextScan = 0.2;

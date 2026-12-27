@@ -8,7 +8,7 @@ export const lore={
  lightning:"Arc to one nearby enemy, or two in rain or on charge. Cover blocks arcs.",
  nature:"Heal on impact. A charged hit also roots. Tend nearby planted crops outside battle."
 };
-export function rollCost(l:Survival){const g=l.gear;return 16+Number(g.head==="helm")*2+(g.legs==="greaves"?2:g.legs==="wraps"?-2:0)}
+export function rollCost(l:Survival){const g=l.gear;return 16-(l.effects?.sea?2:0)+Number(g.head==="helm")*2+(g.legs==="greaves"?2:g.legs==="wraps"?-2:0)}
 export function physical(l:Survival,id:Item|undefined){
  const g=l.gear;
  if(id==="wand")return {energy:g.ring2?-3:0,impact:1,delay:1};

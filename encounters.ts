@@ -8,6 +8,7 @@ import {
   type Weakness,
   type Species,
 } from "./bestiary.ts";
+import {defences} from "./garrison.ts";
 import {physical,guardValue,rollCost,type Element} from "./outfit.ts";
 import {grant} from "./equipment.ts";
 import {hunt} from "./hunt.ts";
@@ -148,6 +149,7 @@ export function encounters(
   save: () => void,
   play: (cue: Cue) => void = () => {},
 ) {
+  const sentry=defences(l,()=>play("parry"));
   const trail=hunt(w,l);
   const geometry = obstacles(w, l, changes);
   const herd = new Map<string, Beast>(),
@@ -626,6 +628,8 @@ const ice:(Position&{left:number})[]=[];
       alert = patrol.leaving
         ? "Prowler withdrawing"
         : "Prowler outside · Shelter or fight";
+    sentry.tick(dt,p,herd);
+    if(sentry.warning&&!alert)alert="Bell · Creatures at the perimeter";
     const wasQuiet=!trail.state.rustle;
     trail.cycle(herd,p,clock,dt,night,noise,concealed,controls.stance);
     if(wasQuiet&&trail.state.rustle)play("pluck");

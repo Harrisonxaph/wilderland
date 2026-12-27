@@ -55,6 +55,7 @@ export function belt(l:Survival,foes:Encounters,pause:()=>void,save:()=>void,not
  panel.innerHTML=`<div class="kitIndex"><div id="fieldNote" role="status">${msg||"Wind to "+["S","SE","E","NE","N","NW","W","SW"][(Math.round(s.wind*4/Math.PI)+8)%8]+" · Noise "+s.noise.toFixed(1)+" m"+(s.cover?" · In cover":"")}</div>
  <div class="choices">${[["read","Inspect / skin"],["call","Call"],["bait","Bait"],["snare","Snare"],["scope",s.zoom?"Lower glass":"Far glass"]].map(([id,name])=>`<button data-field="${id}">${name}</button>`).join("")}</div>
  <p>Walk into the wind in Sneak. Approach remains and tracks to inspect them. Set a lure and withdraw.</p>
+ ${l.bag.roll?`<button data-camp="1">${l.bedroll?"Clear":"Set"} one-use bedroll respawn</button>`:""}
  <details id="staff" ${l.gear.weapon==="wand"?"open":""}><summary>Dawn staff · ${l.element||"fire"}</summary>
  <div class="choices">${elements.map(el=>`<button data-element="${el}" aria-pressed="${el===(l.element||"fire")}">${el}</button>`).join("")}</div><p>${lore[l.element??"fire"]}</p>
  ${l.element==="lightning"?"":'<button data-invoke="1">Field cast · 24 stamina</button>'}</details>
@@ -64,6 +65,10 @@ export function belt(l:Survival,foes:Encounters,pause:()=>void,save:()=>void,not
  get("field").onclick=()=>field();
  panel.onclick=e=>{
  const b=(e.target as HTMLElement).closest("button")?.dataset;if(!b)return;
+ if(b.camp&&l.bag.roll){
+ if(l.bedroll)delete l.bedroll;
+ else if(land()&&![...foes.herd.values()].some(c=>c.angry))l.bedroll={x:p.x,z:p.z};else return field("Find safe dry ground");
+ save();field(l.bedroll?"Bedroll marked for one return":"Bedroll packed");return}
  if(b.element){
  const el=elements.find(x=>x===b.element);if(!el)return;
  l.element=el;save();field("Attuned · "+el);(get("staff") as HTMLDetailsElement).open=true;return}

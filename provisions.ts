@@ -83,6 +83,7 @@ function kit(name: string, station: Station, hint: string): Definition {
   return { name, station, icon: station, hint };
 }
 export const items = {
+ bandage:meal("Herbal bandage","leaf",0,16,0),
  resinOil:{...meal("Ember oil","flask",0,0,0,["emberOil",60]),hint:"Burn on melee strikes for 60s"},
  biteOil:{...meal("Spine oil","flask",0,0,0,["spineOil",60]),hint:"Slow with arrows for 60s"},
 greaves:item("Bronze greaves","coat","Reduce bite and rake damage, heavier rolls","legs"),
@@ -523,6 +524,7 @@ export const info = (id: Item): Definition => items[id];
 export type Stacks = Partial<Record<Item, number>>;
 export type Survival = TradeState & {
   element?:Element;
+  bedroll?:{x:number;z:number};
   bag: Stacks;
   gear: Partial<Record<Slot, Item>>;
   hp: number;
@@ -538,6 +540,7 @@ const clamp = (n: number) => Math.max(0, Math.min(100, n));
 export function validPlans(l: Survival) {
   const ok = (id: Item) => recipes.some((r) => r.out === id);
   return (
+    (l.bedroll===undefined||!!l.bedroll&&l.bag.roll===1&&[l.bedroll.x,l.bedroll.z].every(v=>Number.isFinite(v)&&Math.abs(v)<1e7))&&
     (l.element===undefined||elements.includes(l.element))&&
     (l.pinned === undefined || ok(l.pinned)) &&
     (l.favourites === undefined ||
@@ -585,6 +588,7 @@ export function restore(raw?: Survival): Survival {
   }
   if (validTrades(raw)) {
     if (validPlans(raw)) {
+      if(raw.bedroll)life.bedroll={x:raw.bedroll.x,z:raw.bedroll.z};
       if(raw.element)life.element=raw.element;
       if (raw.pinned) life.pinned = raw.pinned;
       if (raw.favourites) life.favourites = [...raw.favourites];
@@ -868,6 +872,9 @@ export function use(l: Survival, id: Item) {
     return false;
   give(l, { [id]: -1 });
   if (boon) grant(l, ...boon);
+  if(["roast","stew","preserve"].includes(id))grant(l,"savoury",180);
+  if(["pie","feast","bread"].includes(id))grant(l,"fresh",150);
+  if(["bake","chowder","parcel","smoke","skewers","grilled","ration"].includes(id))grant(l,"sea",165);
   l.food = clamp(l.food + food);
   l.hp = clamp(l.hp + hp);
   l.energy = Math.min(capacity(l), l.energy + energy);
@@ -942,12 +949,12 @@ export function endure(
           (l.food < 15 ? 4 : 13) *
           (buffs?.endurance ? 1.6 : 1) *
           (buffs?.rested ? 1.25 : 1) *
-          recovery *
+          (buffs?.fresh?1.14:1)*recovery *
           (l.chill > 70 ? 0.55 : 1),
     );
   if (l.food <= 0) l.hp = clamp(l.hp - dt);
   else if (!buffs?.poison && !env.busy && l.food > 45)
-    l.hp = clamp(l.hp + dt * (env.fire ? 1.7 : 0.34));
+    l.hp = clamp(l.hp + dt * ((env.fire ? 1.7 : 0.34)+(buffs?.savoury?.33:0)));
   tickEffects(l, dt);
   l.energy = Math.min(capacity(l), l.energy);
   return hazard;

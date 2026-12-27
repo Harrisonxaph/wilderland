@@ -3,12 +3,12 @@
   "version": "1.0.0",
   "description": "",
   "scripts": {
-    "test": "node stage-preview.mjs && node phase5.mjs && node refine-test.mjs && node phase2.mjs && node professions.mjs && node local-expedition.mjs && node living-test.mjs",
+    "test": "node stage-preview.mjs && node phase5.mjs && node refine-test.mjs && node phase2.mjs && node professions.mjs && node local-expedition.mjs && node living-test.mjs && node settlement-test.mjs",
     "build": "tsc --noEmit && vite build",
     "dev": "vite",
     "refine-views": "node refine-view.mjs",
     "combat-views": "node combat-views.mjs",
-    "visuals": "node combat-views.mjs && node refine-view.mjs && node stage-shots.mjs",
+    "visuals": "node refine-view.mjs && node stage-shots.mjs",
     "ground": "node ground.mjs",
     "ripples": "node ripples.mjs"
   },

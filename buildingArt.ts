@@ -515,7 +515,7 @@ export function settlementView(
         (q) =>
           (detail ? "near" : "far") +
           (q.fitted ? 2 : q.open ? 1 : 0) +
-          (q.kind === "display"
+          (q.animal??"")+(q.shown??"")+(q.kind === "display"||q.kind==="trophy"
             ? Object.keys(q.store ?? {}).join(",")
             : q.kind === "orchard"
               ? Math.min(4, Math.floor((now - (q.since ?? 0)) / 60000))

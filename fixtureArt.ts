@@ -47,7 +47,80 @@ export function fixtureArt(q: Piece, detail: boolean, now: number) {
     );
     b(0, y - 0.06, 0, 1.35, 0.13, 1.35, beam);
   };
-  if (crossing(k)) {
+  if(k==="gate"||k==="palisade"){
+ for(let i=-4;i<=4;i++){
+ if(q.open&&Math.abs(i)<4)continue;
+ const x=i*.219,h=2.44+Math.abs(i)*.079;
+ s([[x,-.23,0,.119,.122],[x,h,0,.117,.12],[x,h+.31,0,.009,.01]],i%2?oak:beam,n);
+ if(detail)for(const y of [.39,2.19])b(x,y,.153,.05,.05,.047,gold)
+ }
+ if(!q.open)for(const y of [.39,2.19])b(0,y,.108,2,.13,.064,k==="gate"?iron:pine);
+ if(k==="gate"&&!q.open)r([-.87,.43,.113],[.87,2.12,.113],.07,iron)
+ }else if(k==="tower"||k==="platform"){
+ const hi=k==="tower",h=hi?2.25:.95,d=hi?2:1;
+ const steps=hi?11:5;
+ for(let i=0;i<steps;i++)b(0,h*(i+.68)/steps-.043,-d+(i+.5)*d*1.18/steps,1.81,.14,d*1.18/steps+.014,i%2?oak:pine);
+ for(const x of [-.84,.84]){
+ r([x,-.06,-d],[x,h-.03,.18*d],.101,beam);
+ for(const z of [.21*d,d-.1])b(x,(h+.71)/2,z,.16,h+1.02,.16,beam);
+ b(x,h+.84,d*.54,.11,.14,d,oak);
+ if(hi)r([x,.2,.21*d],[x,h-.1,d-.1],.09,pine)
+ }
+ for(let i=0;i<5;i++)b(0,h-.069,d*(.257+i*.16),1.94,.135,d*.16-.006,pine);
+ b(0,h+.65,d-.1,1.76,.115,.15,oak)
+ }else if(k==="spikes"||k==="tripwire"){
+ for(let j=-3;j<=3;j++){
+ if(k==="tripwire"&&Math.abs(j)<3)continue;
+ const x=.285*j;s([[x,-.11,0,.092,.093],[x,.5,.14,.081,.08],[x,.81,.22,.005,.005]],j%2?pine:oak,5)
+ }
+ b(0,.32,.08,1.92,k==="tripwire"?.026:.12,.071,k==="tripwire"?flax:beam)
+ }else if(k==="trench"||k==="berm"){
+ for(let j=-2;j<=2;j++)b(0,k==="trench"?.03:.18-.088*Math.abs(j),j*(k==="trench"?.108:.366),1.98,k==="trench"?.13:.55-.18*Math.abs(j),k==="trench"?.115:.4,Math.abs(j)===2?0x866643:0x473724)
+ }else if(k==="bivvy"){
+ for(const x of [-.94,.94])for(const z of [-.83,.83])r([x,0,z],[0,1.84,z],.067,beam);
+ b(0,1.78,0,.12,.14,2,oak);
+ for(let i=0;i<9;i++)for(const sign of [-1,1])b(sign*(.95-i*.11),i*.207+.21,0,.18,.24,1.86,i%2?0x937342:0x94784e);
+ b(0,.07,0,1.13,.14,1.82,0x774b33)
+ }else if(k==="beacon"||k==="bell"||k==="dummy"||k==="stand"||k==="trophy"){
+ panel(.11,.97,.8);b(0,.94,0,.15,1.88,.15,beam);
+ if(k==="beacon"){
+ pot(0,1.32,0,.27,iron);
+ for(let i=-1;i<=1;i++)s([[.085*i,1.77,0,.109,.11],[0,2.29-.16*Math.abs(i),0,.006,.008]],i?0xff8f23:0xffdb81,6)
+ }else if(k==="bell"){
+ b(0,1.94,0,1.1,.129,.22,beam);
+ s([[0,1.1,.2,.37,.36],[0,1.28,.2,.25,.24],[0,1.76,.2,.173,.17]],gold,n);
+ b(0,1.06,.2,.12,.18,.12,iron)
+ }else{
+ b(0,1.31,0,1.15,.109,.11,pine);
+ if(k==="dummy"||q.shown){
+ s([[0,.77,0,.27,.18],[0,1.29,0,.41,.23],[0,1.46,0,.219,.18]],q.shown==="mail"?iron:q.shown==="scale"?0x4e9383:q.shown?oak:flax,n);
+ if(k==="dummy")pot(0,1.46,0,.18,flax);
+ for(const y of [.86,1.28])b(0,y,.2,.53,.058,.063,k==="stand"?gold:brick)
+ }
+ if(k==="trophy"&&q.store&&Object.keys(q.store).length){
+ pot(0,1.15,.17,.17,flax);
+ for(const side of [-1,1])for(let j=0;j<4;j++)r([0,1.29,.19],[side*(.62-j*.11),1.47+j*.16,.19],.035,flax);
+ }
+ }
+ }else if(k==="pen"){
+ for(const x of [-.9,.9])for(const z of [-.9,.9])b(x,.44,z,.11,1.1,.11,beam);
+ for(const j of [-.9,.9])for(const y of [.28,.75]){b(0,y,j,1.84,.104,.073,oak);b(j,y,0,.08,.104,1.84,oak)}
+ if(q.animal){
+ const a=q.animal==="hare"?.58:1;
+ s([[0,.44*a,0,.16*a,.29*a],[0,.66*a,0,.24*a,.44*a],[0,.87*a,0,.17*a,.31*a]],0xa6683f,n);
+ s([[0,.82*a,.34*a,.14*a,.21*a],[0,1.18*a,.36*a,.168*a,.164*a]],pine,n);
+ for(const x of [-.109*a,.109*a]){
+ for(const z of [-.22*a,.22*a])b(x,.25*a,z,.081*a,.5*a,.082*a,beam);
+ r([x,1.09*a,.34*a],[1.8*x,1.48*a,.31*a],.048*a,pine)
+ }
+ }
+ }else if(["aid","chart","ammoBox","cabinet","repairBench"].includes(k)){
+ legs(.8);panel(.8);
+ if(k==="chart"){b(0,.861,0,1.04,.035,.79,flax);for(let i=-2;i<=2;i++)b(.12*i,.887,Math.cos(i)*.13,.127,.014,.066,0x458887)}
+ if(k==="aid"||k==="cabinet"){if(k==="cabinet")panel(1.47);for(let i=-2;i<=2;i++)pot(.22*i,.87,.106,.112,i%2?0x52958a:0xad4339)}
+ if(k==="repairBench"){b(0,1,0,.76,.27,.39,iron);r([-.34,1.14,0],[.49,1.16,.29],.05,oak)}
+ if(k==="ammoBox"){b(0,1,0,1.19,.34,.67,oak);for(let i=-2;i<=2;i++)r([i*.135,1,0],[i*.192,1.6,.14],.026,flax)}
+ }else if (crossing(k)) {
     const count = detail ? 14 : 7;
     for (let i = 0; i < count; i++)
       b(

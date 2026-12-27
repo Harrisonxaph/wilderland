@@ -72,3 +72,24 @@ for(const element of elements){
  assert.throws(()=>transfer({...l,element:"fifth"}));
  console.log("PASS 5.3 equipment, costs, four staff elements and backup validation")
 }
+
+import {defences,drill,care} from "./garrison.ts";
+import {surface,toggleDoor,obstructs,sheltered} from "./settlement.ts";
+{
+ const {e,l,c}=duel();
+ const [gate,tower,bivvy,pen,wire,bell]=["gate","tower","bivvy","pen","tripwire","bell"].map((kind,i)=>({...p,id:i+1,kind,mat:"timber",dir:0,x:i<4?p.x+i*5:i===5?p.x-3:p.x,z:i===4?-1:0}));
+ const h=l.home={serial:6,pieces:[gate,tower,bivvy,pen,wire,bell]};
+ assert(obstructs(h,gate.x,1,gate.z,true));assert(toggleDoor(h,gate,{x:0,z:1}));assert(!obstructs(h,gate.x,1,gate.z,true));
+ assert(surface(h,tower.x,tower.z+1,1)>3);assert(sheltered(h,bivvy));
+ let rang=0;const patrol=defences(l,()=>rang++);patrol.tick(.2,p,e.herd);
+ assert(c.stagger>=1&&rang===1);assert.match(drill(l),/Practice/);
+ e.herd.clear();const prey={...c,...pen,id:c.id,wolf:false,species:"stag"};e.herd.set(c.id,prey);
+ give(l,{berry:2,roll:1,roast:1,grilled:1});l.bedroll={x:1,z:4};
+ assert.match(care(l,pen,e.herd,{}),/Fed/);assert(!e.herd.size);
+ care(l,pen,e.herd,{},Date.now()+130000);assert(l.bag.horn);
+ for(const id of ["bread","roast","grilled"]){l.food=15;assert(use(l,id))}
+ const saved=transfer(l);
+ assert(saved.effects.fresh&&saved.effects.savoury&&saved.effects.sea);
+ assert(saved.home.pieces[3].animal==="hart"&&saved.bedroll.z===4);
+ console.log("PASS 5.4 gate, elevation, shelter, early warning, trap, taming, practice, camp return and meals")
+}

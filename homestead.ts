@@ -32,9 +32,49 @@ export const furnishings = {
   bridge: "Footbridge",
   dock: "Fishing dock",
   trap: "Fish trap",
+palisade:"Pointed palisade",
+gate:"Banded gate",
+tower:"Lookout tower",
+platform:"Archery stand",
+spikes:"Stake line",
+tripwire:"Snare wire",
+trench:"Defensive ditch",
+berm:"Earth bank",
+bell:"Warning bell",
+beacon:"Fire post",
+dummy:"Sparring figure",
+stand:"Armour stand",
+ammoBox:"Arrow chest",
+cabinet:"Apothecary cabinet",
+aid:"Healing table",
+repairBench:"Mender’s bench",
+chart:"Cartographer’s desk",
+trophy:"Trophy mount",
+pen:"Grazing pen",
+bivvy:"Trail shelter",
 };
 export type Fixture = keyof typeof furnishings;
 export const fixtureCost: Record<Fixture, Stacks> = {
+palisade:{"log":5,"fiber":1},
+gate:{"log":4,"ingot":1},
+tower:{"log":8,"cord":2},
+platform:{"log":3,"cord":1},
+spikes:{"log":2,"flint":1},
+tripwire:{"fiber":3,"flint":1},
+trench:{"stone":2,"log":1},
+berm:{"stone":3,"clay":2},
+bell:{"bronze":1,"log":2},
+beacon:{"log":1,"pitch":1},
+dummy:{"log":2,"hide":1,"fiber":3},
+stand:{"log":2,"hide":1},
+ammoBox:{"log":2,"cord":1},
+cabinet:{"log":3,"pottery":1},
+aid:{"log":2,"fiber":2},
+repairBench:{"log":2,"stone":2},
+chart:{"log":3,"fiber":1},
+trophy:{"log":2,"bone":1},
+pen:{"log":4,"cord":1},
+bivvy:{"log":2,"hide":1,"cord":1},
   kiln: { stone: 5, clay: 2 },
   smoker: { log: 4, stone: 2 },
   drying: { willow: 1, cord: 1 },
@@ -70,14 +110,34 @@ export const fixtureCost: Record<Fixture, Stacks> = {
 export const fixture = (k: string): k is Fixture =>
   Object.hasOwn(furnishings, k);
 export const stores = (k: string) =>
-  ["chest", "display", "cupboard", "barrel", "jar"].includes(k);
+  ["ammoBox","cabinet","trophy","chest", "display", "cupboard", "barrel", "jar"].includes(k);
 export const crossing = (k: string) => k === "dock" || k === "bridge";
 export const walkable = (k: string) =>
   crossing(k) ||
-  ["path", "rug", "border", "channel", "seat", "glass", "trap"].includes(k);
+  ["berm","trench","tripwire","bivvy","platform","tower","path", "rug", "border", "channel", "seat", "glass", "trap"].includes(k);
 export const farming = (k: string) => ["glass", "plot"].includes(k);
 export const passive = (k: string) => ["orchard", "hive", "trap"].includes(k);
 export const lessons: Partial<Record<Fixture, string>> = {
+palisade:"Blocks passage and shots.",
+gate:"Open to pass through.",
+tower:"Climb the rear steps to shoot over a fence.",
+platform:"Raised firing position.",
+spikes:"Stagger approaching threats. Each creature recovers before it can be caught again.",
+tripwire:"Holds pursuers briefly.",
+trench:"Loose soil slows charging creatures.",
+berm:"Raised earth slows enemies. Stand on it for height.",
+bell:"Sounds when an enemy approaches.",
+beacon:"Keeps hunters away from its light.",
+dummy:"Practice your timing with a training target.",
+stand:"Display a copy of your worn coat.",
+ammoBox:"Stow ammunition or fletch arrows.",
+cabinet:"Store brews and mill soothing herbs.",
+aid:"Make bandages and trail remedies.",
+repairBench:"Use one stone to restore a worn metal item.",
+chart:"Survey your local settlement and field signs.",
+trophy:"Store hunting finds to display an antler crown.",
+pen:"Lure a nearby grazing animal with apples or berries. Feed it to collect fibre.",
+bivvy:"Safe from cold and rain under cover. Rest for the journey.",
   well: "A full bucket keeps nearby crops watered.",
   trough: "Water for livestock and neighbouring beds.",
   channel: "Water runs to beds and orchards within 5 m.",
@@ -99,6 +159,9 @@ export const lessons: Partial<Record<Fixture, string>> = {
 };
 export type Process = { need: Stacks; out: Stacks; name: string };
 export const processes: Partial<Record<Fixture, Process[]>> = {
+ aid:[{need:{leaf:1,fiber:1},out:{bandage:2},name:"Wrap bandages"},{need:{honey:1,leaf:1},out:{tonic:1},name:"Make poultice"}],
+ ammoBox:[{need:{log:1,flint:1},out:{arrow:10},name:"Cut a sheaf"}],
+ cabinet:[{need:{iris:1,honey:1},out:{antidote:2},name:"Press antidote"}],
   kiln: [
     { name: "Fire stoneware", need: { clay: 2 }, out: { pottery: 4 } },
     { name: "Char timber", need: { log: 2 }, out: { charcoal: 7 } },
@@ -176,7 +239,7 @@ export function comfort(list: Piece[], p: Position) {
       "rug",
       "lamp",
       "vase",
-      "display",
+      "trophy","chart","display",
     ].filter((k) => types.has(k as Piece["kind"])).length,
   );
 }
