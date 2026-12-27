@@ -1,7 +1,6 @@
 import type { Trace } from "./traces.ts";
 
 type Field = (x: number, z: number) => number;
-type Point = { x: number; z: number };
 export const sacred = ["shrine", "bell", "font"] as const;
 export type Devotion = (typeof sacred)[number];
 export const devotional = (kind: string): kind is Devotion =>
@@ -12,7 +11,7 @@ export type NaturalNode = (
   b: number,
 ) => { tree: boolean; s: number } | undefined;
 // Reject sites over seeded nodes even when those nodes are depleted.
-function occupied(
+export function occupied(
   x: number,
   z: number,
   sin: number,
@@ -48,7 +47,6 @@ export function sacredSites(
   water: Field,
   excluded: (x: number, z: number) => boolean,
   result: Trace[],
-  camp: readonly Point[],
   node: NaturalNode,
 ) {
   const home = i === 0 && j === 0;
@@ -116,13 +114,6 @@ export function sacredSites(
       return;
     }
   }
-  const first = result.length;
   if (home) sacred.forEach(find);
   else find(sacred[Math.floor(hash(i - 359, j + 5107) * 3)], 0);
-  // Suppress a conflicting discovery, without rerolling its neighbours.
-  for (let n = result.length - 1; n >= first; n--)
-    if (
-      camp.some((p) => Math.hypot(p.x - result[n].x, p.z - result[n].z) < 2.65)
-    )
-      result.splice(n, 1);
 }

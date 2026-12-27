@@ -113,3 +113,98 @@ assert.equal(
 console.log(
   "Relic cover, camp precedence, animal clearance and blocked casts passed",
 );
+
+import { observations, catalogue, validNotes } from "./observations.ts";
+import { exportWorld, readWorld } from "./backups.ts";
+import { bend } from "./geology.ts";
+import { varieties } from "./resources.ts";
+
+const notes = [];
+const visit = observations(w, notes);
+const subjects = () => notes.map((n) => n.id);
+for (const s of w.history.nearby(0, 0, 180)) {
+  const region = w.zone(s.x, s.z, s.y);
+  const p = { ...place(s, 0, 2.4), y: s.y + 1 };
+  if (s.piers) {
+    visit({ ...p, y: -0.92 }, region, 0, false, undefined, []);
+    assert(!subjects().includes(s.kind));
+  }
+  visit(p, region, 0, !!s.piers, undefined, []);
+  assert(subjects().includes(s.kind));
+  const prior = structuredClone(notes);
+  visit(p, region, 17, !!s.piers, undefined, []);
+  assert.deepEqual(notes, prior);
+}
+for (const s of w.formations.nearby(0, 0, 180)) {
+  if (!s.length) {
+    visit({ ...s, y: s.base }, "Coastlands", 1, false, undefined, []);
+    continue;
+  }
+  const sea = s.kind === "Sea cave";
+  for (const t of [3, s.length - 5]) {
+    const p = { x: s.x + bend(s, t), y: s.base, z: s.z + s.dir * t };
+    visit(p, "Mountains", 1, false, undefined, []);
+    assert(!subjects().includes(s.kind));
+    if (sea) visit(p, "Coastlands", 1, false, s, []);
+    assert(!subjects().includes(s.kind));
+    visit(p, sea ? "Coastlands" : "Mountains", 1, sea, s, []);
+    assert.equal(subjects().includes(s.kind), t > 3);
+  }
+}
+for (const p of [
+  { x: w.grove.x, z: w.grove.z + 6 },
+  w.rivers.greatFalls.pool,
+  w.land.vent,
+  w.land.coast,
+  w.land.rift,
+  w.land.pit,
+]) {
+  const y = w.floorAt(p.x, p.z);
+  visit({ ...p, y }, w.zone(p.x, p.z, y), 1, false, undefined, []);
+}
+const start = { x: 0, z: 0, y: w.floorAt(0, 0) };
+const specimens = Object.keys(varieties).map((kind) => ({
+  kind,
+  point: [0, start.y, 0],
+}));
+visit(
+  start,
+  "Meadows",
+  1,
+  false,
+  undefined,
+  [
+    { ...start, wolf: true },
+    { ...start, wolf: false },
+  ],
+  specimens,
+  0.85,
+);
+assert.deepEqual(subjects().sort(), Object.keys(catalogue).sort());
+assert(validNotes(notes));
+const worldFile = {
+  ...start,
+  seed: 732,
+  yaw: 0,
+  hour: 12,
+  changes: {},
+  pins: [],
+  seen: [],
+  notes,
+};
+assert.deepEqual(readWorld(exportWorld(worldFile)).notes, notes);
+for (const bad of [
+  { id: "__proto__" },
+  { day: -1 },
+  { x: "0" },
+  { region: "Bog" },
+  { id: notes[1].id },
+]) {
+  const copy = structuredClone(worldFile);
+  Object.assign(copy.notes[0], bad);
+  assert.throws(() => readWorld(exportWorld(copy)));
+}
+console.log(
+  "First sightings, immersion, cave interiors, notes and backup validation passed",
+  notes.length,
+);

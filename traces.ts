@@ -1,3 +1,5 @@
+import { discoveries, isWonder, type Wonder } from "./discoveries.ts";
+import type { Zone } from "./world.ts";
 import {
   sacredSites,
   devotional,
@@ -8,7 +10,8 @@ import { drownedSites, type Pier } from "./drowned.ts";
 import type { Vector3 } from "three";
 
 type Field = (x: number, z: number) => number;
-type Kind =
+export type Kind =
+  | Wonder
   | Devotion
   | "steps"
   | "carving"
@@ -35,6 +38,11 @@ export type Trace = {
 // Side and approach radii in the local frame. Most monuments have
 // a single upright base, while the bell spans two piers.
 const bases: Partial<Record<Kind, [number, number]>> = {
+  orrery: [1.21, 1.21],
+  lanterns: [1.24, 1.22],
+  hind: [1.12, 1.13],
+  lotus: [1.08, 1.07],
+  fossil: [1.44, 0.94],
   bell: [1.52, 0.82],
   font: [1.11, 1.06],
   shrine: [1.11, 1.06],
@@ -59,6 +67,7 @@ export function traces(
   excluded: (x: number, z: number) => boolean,
   camp: readonly { x: number; z: number }[],
   node: NaturalNode,
+  zone: (x: number, z: number, y: number) => Zone,
 ) {
   const cache = new Map<string, Trace[]>();
   function sites(i: number, j: number) {
@@ -204,7 +213,17 @@ export function traces(
       find(k < 0.35 ? "channel" : k < 0.7 ? "quern" : "gauge", 0, 0, 0);
     }
     drownedSites(i, j, hash, floor, excluded, result);
-    sacredSites(i, j, hash, floor, water, excluded, result, camp, node);
+    const first = result.length;
+    sacredSites(i, j, hash, floor, water, excluded, result, node);
+    discoveries(i, j, hash, floor, water, zone, excluded, node, result);
+    // Filter after both passes so packing a legacy camp never rerolls neighbours.
+    for (let n = result.length - 1; n >= first; n--)
+      if (
+        camp.some(
+          (p) => Math.hypot(p.x - result[n].x, p.z - result[n].z) < 2.65,
+        )
+      )
+        result.splice(n, 1);
     if (cache.size >= 24) cache.delete(cache.keys().next().value!);
     cache.set(key, result);
     return result;
@@ -238,7 +257,7 @@ export function traces(
       if (Math.abs(a) > 6 || Math.abs(b) > 6) continue;
       const u = Math.abs(a * s.cos - b * s.sin),
         v = a * s.sin + b * s.cos;
-      if (devotional(s.kind)) {
+      if (devotional(s.kind) || isWonder(s.kind)) {
         if (
           grass
             ? u < (s.kind === "bell" ? 1.19 : 0.86) && Math.abs(v) < 0.67
@@ -338,8 +357,10 @@ export function traces(
     return h;
   }
   // The courtyard tablet and jar ledges form a continuous barrier.
-  function nearestU(p: Pier, u: number) {
-    return p.x === 0 ? Math.max(-1.72, Math.min(1.72, u)) : p.x;
+  function nearestU(p: Pier, u: number, site: Trace) {
+    return site.kind !== "crown" && p.x === 0
+      ? Math.max(-1.72, Math.min(1.72, u))
+      : p.x;
   }
   // Only the central dive probe uses pier tops. Ignore them for the long
   // head and boot probes so turning beside a pier cannot lift the swimmer.
@@ -350,7 +371,7 @@ export function traces(
         v = (x - s.x) * s.sin + (z - s.z) * s.cos;
       for (const pier of s.piers) {
         if (
-          Math.hypot(u - nearestU(pier, u), v - pier.z) <
+          Math.hypot(u - nearestU(pier, u, s), v - pier.z) <
           pier.r + 0.76 - 1e-6
         )
           bed = Math.max(bed, s.y + pier.top);
@@ -367,7 +388,7 @@ export function traces(
           if (depth <= -s.y - pier.top - 0.76 + 1e-5) continue;
           const q = place(
               s,
-              nearestU(pier, (p.x - s.x) * s.cos - (p.z - s.z) * s.sin),
+              nearestU(pier, (p.x - s.x) * s.cos - (p.z - s.z) * s.sin, s),
               pier.z,
             ),
             dx = p.x - q.x,

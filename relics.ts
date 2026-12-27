@@ -1,3 +1,5 @@
+import { carveWonder } from "./wonderArt.ts";
+import { isWonder } from "./discoveries.ts";
 import { devotional } from "./sanctuary.ts";
 import * as T from "three";
 import { stride, type Trace } from "./traces.ts";
@@ -135,7 +137,9 @@ export function relicGeometry(site: Trace) {
       rand() < 0.52 ? lichen : ash,
     );
   }
-  if (devotional(site.kind)) {
+  if (isWonder(site.kind)) {
+    carveWonder(site.kind, { form, join, face, sun, groove, rand });
+  } else if (devotional(site.kind)) {
     const bronze = 0x50877a,
       brass = 0xe6b563,
       rust = 0x926334,
@@ -1366,6 +1370,8 @@ export function relics(w: World, ground: T.Texture, ripples = ground) {
    float patina=patchA.r*.44+patchA.g*.23+chip.g*.33;
    float moss=smoothstep(.57,.74,patina+.075*abs(rockN.y)+.035*sin(cut.y*4.+cut.x));
    vec3 base=diffuseColor.rgb;
+   float glow=smoothstep(1.13,1.36,max(base.r,max(base.g,base.b)));
+   totalEmissiveRadiance+=glow*base*(.53+.15*sin(seconds*1.6+cut.y*2.+cut.x));
    diffuseColor.rgb=mix(base,vec3(.118,.157,.038),moss*.87);
    diffuseColor.rgb*=clamp(.17+.86*patchA.g+.71*chip.g,.31,1.56);
    diffuseColor.rgb+=vec3(.13,.135,.074)*smoothstep(.71,.81,chip.r*.61+patchA.b*.39);

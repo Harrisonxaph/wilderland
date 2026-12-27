@@ -1,3 +1,4 @@
+import { validNotes } from "./observations.ts";
 import { info, items, restore, type Item } from "./provisions.ts";
 import type { Save } from "./journal.ts";
 
@@ -73,6 +74,7 @@ export function readWorld(source: string): Save {
           n >= 0,
       ),
   );
+  check(s.notes === undefined || validNotes(s.notes));
   if (s.life !== undefined) {
     const l = s.life;
     check(plain(l) && plain(l.bag) && plain(l.gear) && plain(l.stations));
@@ -114,6 +116,7 @@ export function readWorld(source: string): Save {
     depth: s.depth,
     cave: s.cave,
     seen: s.seen,
+    notes: s.notes,
     pins: s.pins,
     changes: s.changes,
     life: s.life,

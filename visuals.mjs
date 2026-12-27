@@ -239,17 +239,46 @@ try {
       }
     }
     const state = await page.evaluate(() => window.wilderland);
+    const encounter = {
+      Keeper: "statue",
+      Hart: "carving",
+      Wayside: "shrine",
+      Vespers: "bell",
+      Font: "font",
+      HighWater: "gauge",
+      GrindingStone: "quern",
+      DryChannel: "channel",
+      DrownedGate: "gate",
+      FloodCourt: "court",
+      Aurora: "aurora",
+    }[name];
+    if (encounter)
+      assert(
+        state.notes.includes(encounter),
+        name + " missing field note for " + encounter,
+      );
     if (name === "Keeper") assert.deepEqual(state.traces, ["statue"]);
-    if (name === "Hart") assert.deepEqual(state.traces, ["carving", "bell"]);
-    if (name === "Wayside") assert.deepEqual(state.traces, ["shrine", "font"]);
+    if (name === "Hart")
+      assert.deepEqual(state.traces, ["carving", "bell", "hind"]);
+    if (name === "Wayside")
+      assert.deepEqual(state.traces, ["shrine", "font", "lanterns", "fossil"]);
     if (name === "Vespers") assert.deepEqual(state.traces, ["bell"]);
     if (name === "Font")
-      assert.deepEqual(state.traces, ["gauge", "shrine", "font"]);
+      assert.deepEqual(state.traces, [
+        "gauge",
+        "shrine",
+        "font",
+        "lotus",
+        "fossil",
+      ]);
     if (name === "OldSteps") assert.deepEqual(state.traces, ["steps"]);
     if (name === "GrindingStone") assert.deepEqual(state.traces, ["quern"]);
-    if (name === "HighWater") assert.deepEqual(state.traces, ["gauge", "font"]);
-    if (name === "DryChannel") assert.deepEqual(state.traces, ["channel"]);
-    if (name === "DrownedGate") assert.deepEqual(state.traces, ["gate"]);
+    if (name === "HighWater")
+      assert.deepEqual(state.traces, ["gauge", "font", "lotus", "fossil"]);
+    if (name === "DryChannel")
+      assert.deepEqual(state.traces, ["channel", "hind"]);
+    if (name === "DrownedGate")
+      assert.deepEqual(state.traces, ["gate", "crown"]);
     else if (name === "FloodCourt") assert.deepEqual(state.traces, ["court"]);
     else if (state.cave || state.submerged || name === "Traveller")
       assert.deepEqual(state.traces, []);

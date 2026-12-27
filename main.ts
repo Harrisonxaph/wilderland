@@ -1,3 +1,4 @@
+import { observations } from "./observations.ts";
 import { campaign } from "./campaign.ts";
 import { patchGeometry } from "./patchArt.ts";
 import {
@@ -670,6 +671,8 @@ let frameNo = 0;
 const clock = new T.Timer(),
   p = hero.position;
 const book = atlas(log, world, clearInput);
+const observe = observations(world, log.data.notes!);
+let nextVisit = 0;
 p.x = log.data.x;
 p.z = log.data.z;
 let resourcesDirty = false,
@@ -1041,6 +1044,24 @@ renderer.setAnimationLoop((t) => {
     },
     seconds,
   );
+  if (t >= nextVisit && game.life.hp) {
+    nextVisit = t + 300;
+    if (
+      observe(
+        p,
+        region,
+        dayIndex,
+        submerged,
+        cave,
+        game.herd.values(),
+        resources?.patches,
+        front.aurora,
+      )
+    ) {
+      el("#atlas").classList.add("newNote");
+      el("#notes").classList.add("newNote");
+    }
+  }
   const compact = detailRange < 32;
   const drops = weather.update(
     front,
@@ -1296,6 +1317,7 @@ renderer.setAnimationLoop((t) => {
         groundMap.image.width === 256,
       reflection: mirror.stats(),
       reflectNow,
+      notes: log.data.notes?.map((n) => n.id),
       traces: remnants.group.visible
         ? remnants.group.children.filter((m) => m.visible).map((m) => m.name)
         : [],

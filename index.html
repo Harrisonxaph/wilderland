@@ -93,7 +93,7 @@
 </button>
 <dialog id="book">
   <nav>
-    <strong>WILDERLAND</strong
+    <button id="notes">Field notes</button
     ><button id="minus" aria-label="Zoom out">−</button
     ><button id="plus" aria-label="Zoom in">+</button
     ><button id="center">Locate</button><button id="closeMap">Close</button>
@@ -115,6 +115,25 @@
     >Drag to pan · Tap to select · Dots mark habitats · Gold marks you · North
     is up</small
   >
+</dialog>
+<dialog id="folio" aria-labelledby="folioTitle">
+  <nav>
+    <h2 id="folioTitle">Field notes</h2>
+    <button id="toMap">Back to map</button>
+  </nav>
+  <div id="pages">
+    <div id="indexPane">
+      <select id="noteFilter" aria-label="Filter field notes"></select>
+      <div id="subjects" aria-label="Observations"></div>
+    </div>
+    <article>
+      <div id="caption"></div>
+      <svg viewBox="0 0 80 56" aria-hidden="true"><path id="sketch"/></svg>
+      <h3 id="noteTitle"></h3>
+      <p id="prose"></p>
+      <button id="recall">Show on map</button>
+    </article>
+  </div>
 </dialog>
 <div id="warning"></div>
 <link rel="stylesheet" href="/kit.css" />

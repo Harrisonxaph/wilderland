@@ -1,9 +1,11 @@
+import { catalogue, validNotes, type Entry } from "./observations.ts";
 import { backupPanel } from "./backups.ts";
 import { items, type Station, type Survival } from "./provisions.ts";
 import { biomes, type Changes, type World } from "./world.ts";
 type Point = { x: number; z: number };
 export type Save = Point & {
   life?: Survival;
+  notes?: Entry[];
   seed: number;
   yaw: number;
   depth?: number;
@@ -55,6 +57,7 @@ export function journal(params: URLSearchParams) {
   } catch {
     warn();
   }
+  if (!validNotes(data.notes)) data.notes = [];
   const seen = new Set(data.seen);
   let restoring = false;
   function save() {
@@ -213,6 +216,80 @@ export function atlas(
     book.showModal();
     list();
     center();
+  };
+  const folio = get<HTMLDialogElement>("folio");
+  const subjects = get("subjects");
+  const show = get("recall");
+  get("toMap").onclick = () => folio.close();
+  get("notes").onclick = () => {
+    folio.showModal();
+    get("atlas").classList.remove("newNote");
+    get("notes").classList.remove("newNote");
+    const notes = data.notes!;
+    subjects.replaceChildren();
+    function read(entry?: Entry) {
+      const [category, title, text, path] = entry
+        ? catalogue[entry.id]
+        : [
+            "First impressions",
+            "An empty page",
+            "Walk close to unusual stonework, wildlife and natural landmarks. Your first sighting of each will be sketched here.",
+            "M5 45l18-26 10 14L47 8l28 37M17 45l6-8 9 10 14-21 7 11 4-6 10 14M25 51h36",
+          ];
+      for (const row of subjects.children)
+        row.setAttribute(
+          "aria-pressed",
+          String((row as HTMLElement).dataset.entry === entry?.id),
+        );
+      get("caption").textContent = entry
+        ? entry.region + " · Day " + (entry.day + 1)
+        : category;
+      get("sketch").setAttribute("d", path);
+      get("noteTitle").textContent = title;
+      get("prose").textContent = text;
+      show.hidden = !entry;
+      if (entry)
+        show.onclick = () => {
+          x = entry.x;
+          z = entry.z;
+          spot = { x, z };
+          label.value = title;
+          pins.value = "";
+          folio.close();
+          draw();
+        };
+    }
+    get("indexPane").hidden = !notes.length;
+    const filter = get<HTMLSelectElement>("noteFilter");
+    const groups = new Set(notes.map((n) => catalogue[n.id][0]));
+    filter.replaceChildren(
+      new Option("All entries", ""),
+      ...[...groups].map((name) => new Option(name, name)),
+    );
+    filter.hidden = groups.size < 2;
+    filter.onchange = () => {
+      let selected: Entry | undefined;
+      for (const [i, n] of [...notes].reverse().entries()) {
+        const match = !filter.value || catalogue[n.id][0] === filter.value;
+        (subjects.children[i] as HTMLElement).hidden = !match;
+        if (match && !selected) selected = n;
+      }
+      subjects.scrollTop = 0;
+      read(selected);
+    };
+    for (const entry of [...notes].reverse()) {
+      const [category, title] = catalogue[entry.id];
+      const row = document.createElement("button"),
+        tag = document.createElement("span");
+      row.dataset.entry = entry.id;
+      row.onclick = () => read(entry);
+      tag.textContent = category;
+      row.append(tag, title);
+      subjects.append(row);
+    }
+    read(notes.at(-1));
+    subjects.scrollTo(0, 0);
+    folio.scrollTop = 0;
   };
   get("closeMap").onclick = () => book.close();
   book.onclose = () => {

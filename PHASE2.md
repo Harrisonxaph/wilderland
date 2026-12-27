@@ -2,6 +2,36 @@
 
 [Play the production game](https://wilderland-three.vercel.app/) · [Controls and first expedition](README.md) · [Art sources](ART.md) · [Build checks](https://github.com/Harrisonxaph/wilderland/actions)
 
+## Discovery and field notes
+
+A gold dot on the biome button means there is a new entry. **Biome name → Field notes** opens the illustrated journal from the map. The list shows only what the traveller has encountered. Filter by subject, select a sketch and tap **Show on map** to recall the first observation. This selects the location and fills in a suggested waypoint name. Tap **Mark** to keep a permanent pin. Neither opening the book nor recalling a page spends resources or creates a waypoint.
+
+There are 41 possible subjects. Repeated examples share a page. Previous exploration cells do not prove a close encounter, so a returning traveller begins recording on the next visit. The pages contain original drawings and brief observations, with no tracking of missing entries or rewards. The notes describe a particular traveller’s interpretation of the landscape.
+
+### Verification
+
+- The discovery test visits 17 types of outdoor and underwater sites, four cave interiors and seven natural landmarks. It exercises two animal species, ten ground cover varieties and the aurora with test inputs. It checks all 41 entries, deduplication, separate surface and interior triggers, save round-tripping and rejection of malformed, duplicate or unknown records.
+- Across eight seeds, 392 terrain regions yielded 53 bronze sky instruments, 33 lantern trees, 35 antlered sentinels, 19 moonpetal clusters, 23 fossils and 108 drowned crowns. This is a fixed sample. A region can lack a particular biome or have no safe site. The default seed has all six in its starting region. Tests check placement, finite mesh data, collisions, clearance for diving and disposal of streamed geometry.
+- I compared the result with [the preceding release](https://github.com/Harrisonxaph/wilderland/commit/a692f9839776484d004acfa8f05ffa2039ed3a9a). The 22,395 tree and deposit records in 512 sampled chunks and 512 previous site records within 1,200 m of spawn matched across those seeds. Small plants can clear at new bases. Camps retain priority over the new sites.
+- The updated environment survey accepted 834 animal starts, 275 casts and 17,542 possible fire placements with zero sampled conflicts. The older survey below covers the preceding set of sites.
+- Run `python discovery_smoke.py` against the production build on port 3000 in Linux WebKit. It carries the pages between ten known locations on seed 732, uses touch to open entries and recall map locations, checks that pins are unchanged, reloads on land and underwater, and exercises category filtering and portrait rotation.
+- Locations use proximity and immersion checks. Branches or a camera facing away from the subject can hide a find when it is recorded. Wildlife moves after a sighting. The map shows the surface above a cave and cannot give directions through it. The field notes depend on the same per-seed local save and backups as inventory and travel. No new physical iPhone or iPad timings were taken.
+
+<details>
+<summary>Reveal the new discoveries and journal in gameplay screenshots</summary>
+
+| Inland | Water and shore |
+| --- | --- |
+| [![A bronze armillary](review/Astronomer.jpg)](review/Astronomer.jpg) | [![Moonpetals at dusk](review/Moonpetal.jpg)](review/Moonpetal.jpg) |
+| [![Amber gills in the woods](review/Sporelight.jpg)](review/Sporelight.jpg) | [![An ancient shell](review/Spiral.jpg)](review/Spiral.jpg) |
+| [![The antlered sentinel](review/Antlers.jpg)](review/Antlers.jpg) | [![A crown under the sea](review/Crown.jpg)](review/Crown.jpg) |
+
+[The climb](review/Exodus.jpg) · [Twin constellations](review/StarMap.jpg) · [The water line](review/Floodline.jpg) · [The shoal](review/Shoal.jpg)
+
+[Landscape field notes](review/FieldNotes.jpg) · [Portrait field notes](review/PortraitNotes.jpg)
+
+</details>
+
 ## What changes in play
 
 A fresh character or an existing Phase 1 traveller receives a flint knife, hatchet, pick, willow rod and two loaves. Recipes are visible from the start. Equipment, materials and proximity to a placed station determine what can be made. There is no XP, character or skill level, training tree, experience meter or level gate. All five biomes stay open. This build stops at Phase 2.
@@ -44,7 +74,7 @@ At 932 × 430 in the Cloud WebKit run, the fishing capture reported 61 draw call
 - The existing per-seed local storage key `wild.1.<seed>` and the terrain, landmark and resource ID generators are unchanged. The optional `life` record contains the inventory, equipped slots, station positions and survival state. Old plant changes still expire. Walking across flowers now leaves them available to pick. Harvested plants, trees and minerals recover after 5 minutes, 2 hours and 4 hours. Shoals take 45 seconds and downed animals take 4 minutes. These expiries use wall time. Hunger and cold accrue only while playing.
 - The review found and corrected a reload that could replenish the last loaf, passive recovery at zero health, a race between returning home and saving the previous position, and attacks from inside caves. The death dialog now keeps play paused through the reload. Recovery retains inventory, equipment, stations and exploration.
 - The pack and map pause simulation. A work action can be interrupted by movement or injury. Selection uses the existing local resource window, sampled at 5 Hz. The camera moves over the shoulder to clear the view while fishing or using a bow. Nearby work surfaces fade across the camera ray.
-- Two instanced batches draw up to nine local animals in total. The game reuses equipment geometry and bounds loaded actors and arrows. The adaptive resolution, detail ranges and reflection budget remain active. Mesh tests check 17 models for finite vertices, normals and colours. The build emits a Vite size warning for the single JavaScript bundle at about 800 kB minified, 234 kB gzip.
+- Two instanced batches draw up to nine local animals in total. The game reuses equipment geometry and bounds loaded actors and arrows. The adaptive resolution, detail ranges and reflection budget remain active. Mesh tests check 17 models for finite vertices, normals and colours. The build emits a Vite size warning for the single JavaScript bundle at about 822 kB minified, 245 kB gzip.
 - The activity, item, combat, rendering and interface modules have separate responsibilities. Recipes and slots are data. A future change to progression can consume activity outcomes without changing the map or assigning unlocks to biomes.
 
 ## Follow-up audit

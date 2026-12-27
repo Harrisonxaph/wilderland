@@ -328,6 +328,7 @@ export function campaign(
     get paused() {
       return ui.kit.open || ui.fallen.open;
     },
+    herd: foes.herd,
     inspect: () => ({
       life,
       targets: targets.map((t) => t.label),

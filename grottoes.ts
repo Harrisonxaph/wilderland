@@ -1,3 +1,4 @@
+import { mural } from "./murals.ts";
 import * as T from "three";
 import { bend, span, vault, caveBed, type Site } from "./geology.ts";
 import type { World } from "./world.ts";
@@ -416,7 +417,10 @@ function carve(w: World, s: Site, detail: boolean) {
         }
       }
       for (let i = 0; i < 23; i++) {
-        const x = bend(s, L) + (rnd() - 0.5) * span(s, L) * 1.73;
+        const offset = (rnd() - 0.5) * span(s, L) * 1.73;
+        const x =
+          bend(s, L - 1.72) +
+          Math.sign(offset) * Math.max(2.77, Math.abs(offset));
         const y = bed(L, x);
         const h = (gem ? 6 : 3.5) * (0.31 + rnd());
         if (gem)
@@ -430,6 +434,7 @@ function carve(w: World, s: Site, detail: boolean) {
           );
         else lump(x, y + 1, L - 0.18, 1.47, h, 1.28);
       }
+      mural(s, bed(L - 1.72, bend(s, L - 1.72)), quad);
     }
   }
   const geometry = new T.BufferGeometry();

@@ -92,6 +92,16 @@ try {
   await page.setViewportSize({ width: 390, height: 844 });
   await page.screenshot({ path: "/tmp/mobile.jpg" });
   await page.tap("#atlas");
+  const journalState = await state();
+  await page.tap("#notes");
+  assert(await page.isVisible("#folio"));
+  assert.equal(
+    await page.locator("#subjects button").count(),
+    journalState.notes.length,
+  );
+  assert.equal(await page.isVisible("#recall"), journalState.notes.length > 0);
+  await page.tap("#toMap");
+  assert.equal((await state()).frames, journalState.frames);
   await page.tap("#chart", { position: { x: 220, y: 170 } });
   await page.fill("#label", "Old ford");
   await page.tap("#pin");

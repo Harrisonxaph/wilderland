@@ -1561,6 +1561,7 @@ import { grottoes } from "./grottoes.ts";
 
 // Relics should be rare, stable across streaming and absent from the spawn view.
 {
+  const { wonders, isWonder } = await import("./discoveries.ts");
   const { sacred, devotional } = await import("./sanctuary.ts");
   const { place, stride } = await import("./traces.ts");
   const { relicGeometry, relics } = await import("./relics.ts");
@@ -1578,6 +1579,12 @@ import { grottoes } from "./grottoes.ts";
       "gate",
       "court",
       ...sacred,
+      "hind",
+      "lanterns",
+      "lotus",
+      "crown",
+      "fossil",
+      "orrery",
     ],
   );
   const counts = {
@@ -1592,8 +1599,11 @@ import { grottoes } from "./grottoes.ts";
     shrine: 0,
     bell: 0,
     font: 0,
+    ...Object.fromEntries(
+      [...Object.values(wonders), "crown"].map((k) => [k, 0]),
+    ),
   };
-  for (const s of sites.filter((s) => devotional(s.kind))) {
+  for (const s of sites.filter((s) => devotional(s.kind) || isWonder(s.kind))) {
     const oldCamp = generate(732, [{ x: s.x + 0.7, z: s.z }]);
     assert.deepEqual(
       oldCamp.history.nearby(0, 0, 180),
@@ -1611,15 +1621,31 @@ import { grottoes } from "./grottoes.ts";
         basins++;
         const entries = world.history.nearby(i * 320, j * 320, 180);
         assert(
-          entries.filter((s) => !s.piers && !devotional(s.kind)).length <=
-            (!i && !j ? 6 : 1),
+          entries.filter(
+            (s) => !s.piers && !devotional(s.kind) && !isWonder(s.kind),
+          ).length <= (!i && !j ? 6 : 1),
         );
         assert(
           entries.filter((s) => devotional(s.kind)).length <=
             (!i && !j ? 3 : 1),
         );
-        assert(entries.filter((s) => s.piers).length <= (!i && !j ? 2 : 1));
+        assert(
+          entries.filter((s) => s.piers && s.kind !== "crown").length <=
+            (!i && !j ? 2 : 1),
+        );
+        assert(
+          entries.filter((s) => isWonder(s.kind)).length <= (!i && !j ? 6 : 1),
+        );
         for (const s of entries) {
+          if (isWonder(s.kind)) {
+            if (!s.piers)
+              assert.equal(s.kind, wonders[world.zone(s.x, s.z, s.y)]);
+            assert(
+              entries.every(
+                (t) => s === t || Math.hypot(s.x - t.x, s.z - t.z) >= 22,
+              ),
+            );
+          }
           counts[s.kind]++;
           assert(!seen.has(s.id));
           seen.add(s.id);

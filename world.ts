@@ -228,6 +228,7 @@ export function generate(
       !!rivers.section(x, z),
     camp,
     naturalNode,
+    zone,
   );
   // Check sites against the same seeded resources used by the chunk builder.
   // This layer deliberately has no dependency on historical sites.

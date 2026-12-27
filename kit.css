@@ -1141,3 +1141,74 @@ body.siting > :not(canvas):not(#kit) {
     max-width: 44%;
   }
 }
+
+/* A binding and an illustrated leaf, inside the paused map. */
+#book #notes { color: #ffdf9a; border-color: #e5b969; }
+#notes.newNote::before, #atlas.newNote::after {
+  content: ""; width: 7px; height: 7px; border-radius: 50%;
+  background: #ffe295; box-shadow: 0 0 7px #f7bc53; margin: 0 5px;
+}
+#folio {
+  padding: 14px; background: #12282c; width: min(94vw,740px);
+  max-height: 94dvh; overflow-y:auto; text-align:left; line-height:1.35;
+}
+#folio * {touch-action:pan-y;}
+#folio,#folio nav,#subjects {touch-action:pan-y;}
+#folio nav {display:flex; align-items:center; justify-content:space-between; margin-bottom:12px}
+#folio h2 {margin:0 6px; font-size:22px; color:var(--gold); font-weight:normal}
+#folio button {font:inherit; height:auto; min-height:42px; padding:6px 12px; width:auto;}
+#folio [hidden],#subjects button[hidden]{display:none}
+#pages {display:flex; gap:13px;}
+#folio::backdrop {background:#0b1c20d9;backdrop-filter:blur(4px);}
+#folio {font-family:Georgia,serif;}
+#indexPane {width:32%;min-width:0;}
+#noteFilter {
+  -webkit-appearance: none;
+  appearance: none;
+  width: 100%;
+  height: 42px;
+  padding: 4px 32px 4px 10px;
+  border: 1px solid #bba475;
+  border-radius: 3px;
+  color: #ffedc5;
+  background:
+    linear-gradient(45deg, transparent 50%, #ecc779 51%) right 17px center / 6px 6px no-repeat,
+    linear-gradient(-45deg, transparent 50%, #ecc779 51%) right 11px center / 6px 6px no-repeat,
+    #142f34;
+  font: 16px Georgia,serif;
+}
+#subjects {overflow:auto; max-height:min(373px,57dvh); scrollbar-color:#a48c60 transparent;}
+#subjects button {
+  display:block; text-align:left; width:100%; min-height:60px; padding:10px;
+  color:#e4e6d9; border:none; border-bottom:1px solid #e8c59133; border-radius:0;
+  background:none; box-shadow:none;
+}
+#subjects span,#caption {font: 600 10px/1.5 system-ui; letter-spacing:1.65px; text-transform:uppercase; display:block;}
+#subjects span{color:#d8b576}
+#subjects [aria-pressed=true]{background:#345050; box-shadow: inset 3px 0 #f7cc85;}
+#pages article {
+  color:#422e1e; background:radial-gradient(ellipse at 60% 32%,#fff5d5 0,#e5ce99 86%,#c2a678);
+  box-shadow:inset 0 0 0 4px #ddc69b,inset 0 0 0 5px #93784f;
+  flex:1; padding:20px; text-align:center;
+}
+#caption{color:#755328}
+#folio svg {width:155px;height:clamp(54px,16dvh,116px); margin:9px auto 0; stroke:#785024; stroke-linecap:round; stroke-linejoin:round; stroke-width:1.6; fill:none}
+#folio h3 {margin: 2px 0; font-size:clamp(21px,3vw,26px); font-weight:normal;}
+#folio p {font:italic 17px/1.44 Georgia,serif; max-width:32ch; margin:10px auto 16px}
+#folio #recall {background:#294241;color:#ffefcf; margin:auto; border:1px solid #524122}
+@media (max-width:560px){
+  #folio{padding:10px}
+  #pages{flex-direction:column; gap:8px}
+  #indexPane{width:100%}
+  #subjects{max-height:17dvh}
+  #subjects button{min-height:48px; padding:5px 10px}
+  #book nav{gap:4px}
+  #book button{padding:0 8px}
+}
+@media (max-height:490px) and (min-width:561px){
+  #folio {padding:8px}
+  #folio nav {margin-bottom:6px}
+  #pages article{padding:12px 16px}
+  #folio p{font-size:15px; line-height:1.28; margin:5px auto 8px; max-width:43ch}
+  #folio svg{margin:2px auto 0}
+}
