@@ -1,3 +1,14 @@
+import {
+  expedition,
+  keepers,
+  beat,
+  residents,
+  wanderer,
+  relative,
+  type Keeper,
+  type Find,
+} from "./keepers.ts";
+import type { Layout } from "./depth.ts";
 import { guardians } from "./guardians.ts";
 import {
   beasts,
@@ -43,6 +54,14 @@ const bearings = [
 ];
 export type Beast = Position & {
   id: string;
+  siteUnit?: boolean;
+  keeper?: Keeper;
+  roaming?: boolean;
+  pattern?: import("./bestiary.ts").Pattern;
+  sequence?: number;
+  awakened?: boolean;
+  spotted?: boolean;
+  grace?: number;
   wolf: boolean;
   species: Species;
   elite: boolean;
@@ -83,7 +102,9 @@ export const maximum = (wolf: boolean) => (wolf ? 52 : 24);
 export const fullHealth = (s: Species, elite = false) =>
   Math.round(beasts[s].hp * (elite ? 1.35 : 1));
 export const title = (c: Beast) =>
-  (c.elite ? "Gilded " : "") + beasts[c.species].name;
+  c.keeper
+    ? keepers[c.keeper].name
+    : (c.elite ? "Gilded " : "") + beasts[c.species].name;
 export type Arrow = Position & {
   vx: number;
   vy: number;
@@ -163,10 +184,12 @@ export function encounters(
   notice: (msg: string) => void,
   save: () => void,
   play: (cue: Cue, pan?: number) => void = () => {},
+  record: (id: Find | Keeper) => void = () => {},
 ) {
   const sentry = defences(l, () => play("bell"));
   const trail = hunt(w, l, changes);
   const geometry = obstacles(w, l, changes);
+  const depths = expedition(l, changes, geometry.obscured, save, record);
   const watch = guardians(l, changes, geometry.obscured);
   const herd = new Map<string, Beast>(),
     arrows: Arrow[] = [];
@@ -195,12 +218,11 @@ export function encounters(
     for (let i = 0; i < 4; i++) {
       const x = c.x + 0.18 * Math.sin(a),
         z = c.z + 0.18 * Math.cos(a),
-        y = w.floorAt(x, z);
+        y = geometry.floor(x, z);
       if (
         geometry.blocked(x, y, z, true) ||
         Math.abs(y - c.y) > 0.24 ||
-        y < w.surfaceAt(x, z) + 0.1 ||
-        w.history.clear(x, z)
+        (!vault && (y < w.surfaceAt(x, z) + 0.1 || w.history.clear(x, z)))
       )
         break;
       Object.assign(c, { x, y, z });
@@ -273,9 +295,10 @@ export function encounters(
     return msg;
   }
   function enchant(b: Beast, el: Element, charged: boolean) {
-    const wet = trail.state.rain > 0.55 || b.y - w.surfaceAt(b.x, b.z) < 0.32;
+    const wet =
+      !vault && (trail.state.rain > 0.55 || b.y - w.surfaceAt(b.x, b.z) < 0.32);
     if (el === "fire") {
-      b.burn = wet ? 1 : 3;
+      b.burn = wet || b.keeper === "veil" ? 1 : 3;
       b.pulse = 1;
       if (charged)
         for (const c of herd.values())
@@ -340,9 +363,63 @@ export function encounters(
     l.effects = { ...l.effects, respite: 10 };
     guarded = false;
   }
+  let vault: Layout | undefined;
+  const absent = new Set<string>();
+  let routeClock = 0;
+  function enter(v?: Layout) {
+    if (v === vault) return;
+    vault = v;
+    geometry.enter(v);
+    depths.enter(v);
+    pending = undefined;
+    focus = undefined;
+    locked = guarded = false;
+    herd.clear();
+    watch.sites.clear();
+    watch.cancel();
+    falls.length = arrows.length = bursts.length = 0;
+    patrol.reset();
+    absent.clear();
+    tick = nextTell = 0;
+    threat = undefined;
+  }
+  function reserve(c: Beast, p: Position, next: Beast[]) {
+    if (changes[c.id]) {
+      absent.add(c.id);
+      return;
+    }
+    // An expiring timer cannot respawn an actor in an occupied room.
+    if (absent.has(c.id) && (vault || distance(p, c.home) < 18)) return;
+    absent.delete(c.id);
+    const prior = herd.get(c.id);
+    if (!prior) c.grace = 2.5;
+    next.push(prior ?? c);
+  }
   function load(p: Position) {
     watch.trim(p);
     const next: Beast[] = [];
+    if (vault) {
+      for (const c of residents(vault.site, vault)) reserve(c, p, next);
+      herd.clear();
+      for (const c of next) herd.set(c.id, c);
+      return;
+    }
+    const site = w.ruins.at(p.x, p.z);
+    if (site && distance(site, p) < 42)
+      for (const c of residents(site)) {
+        if (!geometry.blocked(c.x, c.y, c.z, true)) reserve(c, p, next);
+      }
+    const i0 = Math.floor(p.x / 176),
+      j0 = Math.floor(p.z / 176);
+    // Candidate homes sit at least 46 m inside each cell, beyond the load radius.
+    const roaming = wanderer(w, i0, j0);
+    if (
+      roaming &&
+      distance(roaming, p) < 42 &&
+      !geometry.blocked(roaming.x, roaming.y, roaming.z, true) &&
+      !settlementPieces(l.home, roaming.x, roaming.z).length
+    )
+      reserve(roaming, p, next);
     const a = Math.floor(p.x / 22),
       b = Math.floor(p.z / 22);
     for (let i = a - 2; i <= a + 2; i++)
@@ -377,7 +454,11 @@ export function encounters(
       }
     herd.clear();
     for (const c of next
-      .sort((a, b) => distance(p, a) - distance(p, b))
+      .sort(
+        (a, b) =>
+          Number(!!b.siteUnit) - Number(!!a.siteUnit) ||
+          distance(p, a) - distance(p, b),
+      )
       .slice(0, 9)) {
       herd.set(c.id, c);
       watch.register(c);
@@ -387,15 +468,34 @@ export function encounters(
     c.windup = 0;
     c.stagger = seconds;
     c.bite = Math.max(c.bite, seconds + 0.48);
-    c.poise = 2.25;
+    c.poise = c.keeper ? 4.2 : 2.25;
+  }
+  function accessible(p: Position, c: Beast) {
+    return !vault || relative(vault, p).z <= (c.keeper ? -25 : -8);
   }
   function hit(c: Beast, base: number, kind: Weakness, direct = true) {
+    if (c.hp <= 0) return;
+    if (c.keeper === "kiln" && kind !== "magic" && !c.exposed)
+      base = Math.round(base * 0.65);
+    if (c.keeper === "reef" && kind === "arrow" && !c.exposed)
+      base = Math.round(base * 0.55);
+    if (c.keeper === "wing" && c.windup && kind === "arrow")
+      base = Math.round(base * 1.4);
     const data = beasts[c.species];
+    const weak = c.keeper ? keepers[c.keeper].weak : data.weak;
+    if (
+      c.keeper &&
+      direct &&
+      kind !== "magic" &&
+      kind !== "arrow" &&
+      l.gear.edge === "ashEdge"
+    )
+      base = Math.round(base * 1.25);
     const counter = direct && c.exposed > 0;
     const damage = damageFor(
       counter && l.gear.guard === "boneGuard" ? Math.round(base * 1.2) : base,
       kind,
-      data.weak,
+      weak,
       counter,
     );
     const plated = ["crab", "ram"].includes(data.form);
@@ -405,6 +505,11 @@ export function encounters(
     if (direct && (counter || kind === "axe" || heavy)) impactPulse = 0.085;
     c.hp -= damage;
     c.flash = 0.21;
+    // Voluntarily engaging ends landing grace, but never skips an attack tell.
+    if (c.siteUnit && direct && c.grace) {
+      c.grace = 0;
+      c.bite = Math.min(0.32, c.bite);
+    }
     c.flee = 5;
     c.provoked = 7;
     c.angry = c.wolf;
@@ -415,21 +520,34 @@ export function encounters(
     if (
       c.wolf &&
       !c.poise &&
-      (kind === "axe" || (kind === "magic" && data.weak === kind) || counter)
+      (kind === "axe" || (kind === "magic" && weak === kind) || counter)
     )
       stagger(c, 0.74);
     if (c.hp > 0) {
       if (controls.numbers)
         notice(
-          (counter ? "Counter" : data.weak === kind ? "Weak point" : title(c)) +
+          (counter ? "Counter" : weak === kind ? "Weak point" : title(c)) +
             " · −" +
             damage,
         );
       return;
     }
-    changes[c.id] = Date.now() + (c.elite ? 600000 : 240000);
+    changes[c.id] =
+      Date.now() +
+      (c.keeper ? 2700000 : c.siteUnit ? 480000 : c.elite ? 600000 : 240000);
+    if (c.siteUnit) absent.add(c.id);
+    if (c.keeper) {
+      herd.delete(c.id);
+      give(l, { emberCore: 2, crystal: 1, [data.material]: 3 });
+      record(c.keeper);
+      record("cinder");
+      play("bell");
+      save();
+      notice(title(c) + " · 2 living cinders · Amethyst");
+      return;
+    }
     herd.delete(c.id);
-    trail.remains(c);
+    if (!vault) trail.remains(c);
     if (falls.length >= 3) falls.shift();
     falls.push({ c, left: 1.6 });
     if (l.gear.neck === "charm") l.energy = Math.min(capacity(l), l.energy + 5);
@@ -460,6 +578,7 @@ export function encounters(
     for (const c of herd.values()) {
       const d = distance(c, p);
       if (d > Math.max(extra, reach)) continue;
+      if (!accessible(p, c)) continue;
       const dot =
         ((p.x - c.x) * Math.sin(yaw) + (p.z - c.z) * Math.cos(yaw)) /
         Math.max(0.001, Math.hypot(c.x - p.x, c.z - p.z));
@@ -511,7 +630,13 @@ export function encounters(
       });
     } else {
       play("swipe");
-      if (!c || distance(p, c) > stats.range || geometry.obscured(p, c)) return;
+      if (
+        !c ||
+        !accessible(p, c) ||
+        distance(p, c) > stats.range ||
+        geometry.obscured(p, c)
+      )
+        return;
       if (
         stats.draw &&
         (p.x - c.x) * Math.sin(angle) + (p.z - c.z) * Math.cos(angle) <
@@ -572,7 +697,11 @@ export function encounters(
     }
     const charged = draw >= 0.46;
     const mod = physical(l, weapon);
-    const cost = stats.energy + mod.energy + (charged ? 6 : 0);
+    const cost =
+      stats.energy +
+      mod.energy +
+      (charged ? 6 : 0) -
+      (charged && weapon === "spear" && l.gear.grip === "hornGrip" ? 5 : 0);
     if (l.energy < cost) {
       notice("Catch your breath");
       return;
@@ -631,7 +760,7 @@ export function encounters(
     notice("Perfect timing · Counter now");
   }
   function resolveBlow(p: Position, c: Beast, d: number) {
-    const pattern = beasts[c.species].pattern,
+    const pattern = c.pattern ?? beasts[c.species].pattern,
       attack = attacks[pattern];
     const dx = p.x - c.x,
       dz = p.z - c.z,
@@ -693,7 +822,7 @@ export function encounters(
       1,
       Math.round(
         (attack.hit +
-          (c.elite ? 2 : 0) -
+          (c.keeper ? (c.awakened ? 5 : 3) : c.elite ? 2 : 0) -
           defence -
           guardValue(l, pattern) -
           (l.effects?.guard ? 4 : 0)) *
@@ -779,13 +908,15 @@ export function encounters(
         release(p, a.weapon, a.angle, a.id ? herd.get(a.id) : undefined);
     }
     safe = safe || !!l.effects?.respite || !l.hp;
-    const risk = hazardsHere.step(
-      p,
-      dt,
-      safe || hurt > 0,
-      rolling > 0,
-      geometry.blocked,
-    );
+    const risk = vault
+      ? depths.hazard(p, dt, safe || hurt > 0, rolling > 0)
+      : hazardsHere.step(
+          p,
+          dt,
+          safe || hurt > 0,
+          rolling > 0,
+          geometry.blocked,
+        );
     if (risk?.startsWith("Hurt")) {
       hurt = 1.1;
       notice(risk);
@@ -793,7 +924,7 @@ export function encounters(
     }
     const melting = ice.find((q) => q.left < 5 && distance(p, q) < 3);
     alert =
-      risk ??
+      risk ||
       (melting ? "Ice breaking · " + Math.ceil(melting.left) + "s" : "");
     tick -= dt;
     cooldown = Math.max(0, cooldown - dt);
@@ -802,25 +933,28 @@ export function encounters(
       load(p);
       tick = 1.75;
     }
-    const was = patrol.scout;
-    patrol.step(p, dt, night, safe, herd);
-    if (!was && patrol.scout) {
-      play("bellow");
-      save();
+    routeClock += dt;
+    if (!vault) {
+      const was = patrol.scout;
+      patrol.step(p, dt, night, safe, herd);
+      if (!was && patrol.scout) {
+        play("bellow");
+        save();
+      }
+      if (patrol.warning)
+        alert =
+          "Prowler outside · " + Math.ceil(patrol.warning) + "s · Light a fire";
+      else if (patrol.scout)
+        alert = patrol.leaving
+          ? "Prowler withdrawing"
+          : "Prowler outside · Shelter or fight";
+      sentry.tick(dt, p, herd);
+      if (sentry.warning && !alert) alert = "Bell · Creatures at the perimeter";
+      const wasQuiet = !trail.state.rustle;
+      trail.cycle(herd, p, clock, dt, night, noise, concealed, controls.stance);
+      if (wasQuiet && trail.state.rustle) play("flurry");
     }
-    if (patrol.warning)
-      alert =
-        "Prowler outside · " + Math.ceil(patrol.warning) + "s · Light a fire";
-    else if (patrol.scout)
-      alert = patrol.leaving
-        ? "Prowler withdrawing"
-        : "Prowler outside · Shelter or fight";
-    sentry.tick(dt, p, herd);
-    if (sentry.warning && !alert) alert = "Bell · Creatures at the perimeter";
-    const wasQuiet = !trail.state.rustle;
-    trail.cycle(herd, p, clock, dt, night, noise, concealed, controls.stance);
-    if (wasQuiet && trail.state.rustle) play("flurry");
-    const refuge = near(l, p, "fire");
+    const refuge = !vault && near(l, p, "fire");
     let pursuing = 0;
     for (const c of herd.values()) {
       const d = distance(c, p);
@@ -852,21 +986,176 @@ export function encounters(
       }
       c.bite -= delta;
       c.flee -= delta;
-      const portable = l.stations.fire;
+      const portable = vault ? undefined : l.stations.fire;
       const repel =
         portable && distance(c, portable) < 5.4
           ? portable
-          : settlementPieces(l.home, c.x, c.z).find(
-              (q) =>
-                (q.kind === "fire" || q.kind === "hearth") &&
-                distance(c, q) < 5.4,
-            );
+          : vault
+            ? undefined
+            : settlementPieces(l.home, c.x, c.z).find(
+                (q) =>
+                  (q.kind === "fire" || q.kind === "hearth") &&
+                  distance(c, q) < 5.4,
+              );
       c.exposed = Math.max(0, c.exposed - delta);
       c.poise = Math.max(0, c.poise - delta);
       c.stagger = Math.max(0, c.stagger - delta);
       c.retreat = Math.max(0, c.retreat - delta);
       c.provoked = Math.max(0, c.provoked - delta);
       c.alarm = Math.max(0, c.alarm - delta);
+      if (c.siteUnit) {
+        c.moving = false;
+        c.grace = Math.max(0, (c.grace ?? 0) - delta);
+        const k = c.keeper ? keepers[c.keeper] : undefined;
+        const boundary = !accessible(p, c);
+        const leash = c.roaming ? 22 : k ? 8 : vault ? 6 : 9;
+        const seen = d < (c.roaming ? 22 : 15) && !geometry.obscured(c, p);
+        if (k && seen && !c.spotted && d < 14 && !boundary) {
+          c.spotted = true;
+          record(c.keeper!);
+          notice(k.name + " · Weak to " + k.weak);
+        }
+        if (k && !c.awakened && c.hp <= k.hp / 2) {
+          c.awakened = true;
+          c.sequence = 0;
+          c.windup = 0;
+          c.bite = 1.15;
+          play("bell");
+          notice(k.name + " · Second wind · " + k.weak);
+        }
+        const interested =
+          d <
+          (c.provoked || c.angry
+            ? c.roaming
+              ? 22
+              : 18
+            : k
+              ? 10
+              : controls.stance === 2
+                ? 3.3
+                : 6.6);
+        c.angry = !!(
+          seen &&
+          interested &&
+          !safe &&
+          !boundary &&
+          !refuge &&
+          !repel &&
+          pursuing < 2 &&
+          distance(c.home, p) < leash + 3
+        );
+        if (c.angry) {
+          pursuing++;
+          if (c.grace) c.angle = Math.atan2(p.x - c.x, p.z - c.z);
+        }
+        if (!c.angry || c.stagger > 0) c.windup = 0;
+        if (c.stagger > 0) continue;
+        if (c.angry && (!c.grace || c.windup)) {
+          if (c.windup || threat === undefined)
+            threat = Math.atan2(p.x - c.x, p.z - c.z);
+          if (c.windup > 0) {
+            c.windup = Math.max(0, c.windup - delta);
+            if (!c.windup) {
+              c.lunge = 0.27;
+              if (!hurt) resolveBlow(p, c, d);
+              // The stag carries through on its committed line, never steering into a dodge.
+              if (
+                c.keeper === "hart" &&
+                !c.stagger &&
+                !c.rooted &&
+                c.pattern === "rush"
+              ) {
+                for (let i = 0; i < 12; i++) {
+                  const x = c.x + Math.sin(c.locked) * 0.18,
+                    z = c.z + Math.cos(c.locked) * 0.18;
+                  if (
+                    geometry.blocked(x, 0, z, true) ||
+                    Math.hypot(x - p.x, z - p.z) < 1.2 ||
+                    Math.hypot(x - c.home.x, z - c.home.z) > leash
+                  )
+                    break;
+                  Object.assign(c, { x, z, y: geometry.floor(x, z) });
+                }
+              }
+              if (k) {
+                c.sequence = (c.sequence ?? 0) + 1;
+                // A committed heavy swing leaves the mask exposed.
+                if (c.pattern === "sweep" || c.pattern === "rush")
+                  c.exposed = Math.max(c.exposed, 0.86);
+              }
+            }
+            continue;
+          }
+          const kind = beat(c) ?? data.pattern,
+            attack = attacks[kind];
+          if (d < attack.reach - 0.23) {
+            c.angle = Math.atan2(p.x - c.x, p.z - c.z);
+            if (c.bite <= 0 && nextTell <= 0) {
+              c.pattern = kind;
+              c.locked = c.angle;
+              c.windup = attack.tell;
+              c.bite = attack.tell + attack.rest * (c.awakened ? 0.76 : 1);
+              nextTell = attack.tell + 1;
+              play(attack.cue, Math.sin(facing - c.angle));
+            }
+            continue;
+          }
+        }
+        if (c.rooted || c.grace) continue;
+        // Independent patrols never leave their site or follow through a portal.
+        const a = routeClock * (c.roaming ? 0.19 : 0.36) + c.home.z;
+        const radius = c.roaming ? 8 : k ? 1.35 : 1.95;
+        const goal = c.angry
+          ? p
+          : distance(c, c.home) > radius + 2
+            ? c.home
+            : {
+                x: c.home.x + radius * Math.sin(a),
+                z: c.home.z + radius * Math.cos(a),
+              };
+        if (Math.hypot(goal.x - c.x, goal.z - c.z) < 0.55) continue;
+        const yaw = Math.atan2(goal.x - c.x, goal.z - c.z);
+        const stride =
+          (c.angry
+            ? c.keeper === "wing"
+              ? 3.8
+              : c.keeper === "kiln"
+                ? 1.85
+                : 2.72
+            : 1.15) *
+          delta *
+          (c.chill ? 0.46 : 1);
+        for (const offset of bearings) {
+          const dir = yaw + offset,
+            dx = Math.sin(dir),
+            dz = Math.cos(dir);
+          const x = c.x + dx * stride,
+            z = c.z + dz * stride;
+          if (
+            Math.hypot(x - c.home.x, z - c.home.z) > leash ||
+            geometry.blocked(x, 0, z, true) ||
+            geometry.blocked(x + 0.24 * dx, 0, z + 0.24 * dz, true)
+          )
+            continue;
+          const y = geometry.floor(x, z);
+          if (
+            Math.abs(y - c.y) > 0.08 + stride ||
+            (!vault &&
+              (y < w.surfaceAt(x, z) + 0.14 ||
+                w.history.clear(x, z) ||
+                w.formations.opening(x, z)))
+          )
+            continue;
+          c.x = x;
+          c.y = y;
+          c.z = z;
+          c.angle = dir;
+          c.moving = true;
+          c.stride += stride * 3.5;
+          break;
+        }
+        continue;
+      }
       const territory = data.temper === "territorial";
       const fleeing = (scout && patrol.leaving) || c.retreat > 0;
       const hunting = scout && !patrol.warning && !patrol.leaving;
@@ -1102,7 +1391,8 @@ export function encounters(
           break;
         }
         let victim: Beast | undefined;
-        for (const c of herd.values())
+        for (const c of herd.values()) {
+          if (!accessible(p, c)) continue;
           if (
             (c.x - a.x) ** 2 + (c.z - a.z) ** 2 + (c.y + 0.72 - a.y) ** 2 <
             0.82 ** 2
@@ -1110,6 +1400,7 @@ export function encounters(
             victim = c;
             break;
           }
+        }
         if (victim) {
           const weakPoint =
             a.aimed &&
@@ -1135,6 +1426,8 @@ export function encounters(
   }
   return {
     step,
+    enter,
+    depths,
     obscured: geometry.obscured,
     impact: geometry.impact,
     strike,

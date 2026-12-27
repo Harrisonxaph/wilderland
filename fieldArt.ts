@@ -1,3 +1,4 @@
+import { keeperArt } from "./keeperArt.ts";
 import { palette } from "./outfit.ts";
 import { quiver as loadedAmmo } from "./equipment.ts";
 import { beasts, attacks, oneHand, type Species } from "./bestiary.ts";
@@ -736,6 +737,7 @@ export function fieldArt(
 ) {
   const group = new T.Group();
   scene.add(group);
+  const updateKeepers = keeperArt(group, model);
   const ground = new T.MeshLambertMaterial({
     vertexColors: true,
     side: T.DoubleSide,
@@ -1052,14 +1054,16 @@ export function fieldArt(
     blocked = false,
   ) {
     group.visible = !hidden;
+    if (!hidden) updateKeepers(foes, p, time);
     shelf.count = 0;
-    for (const q of foes.ice) {
-      dot.position.set(q.x, q.y - 0.058, q.z);
-      dot.rotation.set(0, q.x, 0);
-      dot.scale.set(1, 1, 1);
-      dot.updateMatrix();
-      shelf.setMatrixAt(shelf.count++, dot.matrix);
-    }
+    if (!foes.depths.vault)
+      for (const q of foes.ice) {
+        dot.position.set(q.x, q.y - 0.058, q.z);
+        dot.rotation.set(0, q.x, 0);
+        dot.scale.set(1, 1, 1);
+        dot.updateMatrix();
+        shelf.setMatrixAt(shelf.count++, dot.matrix);
+      }
     if (shelf.count) shelf.instanceMatrix.needsUpdate = true;
     signs.count = 0;
     for (const { x, y, z } of foes.watch.sites.values()) {
@@ -1080,76 +1084,77 @@ export function fieldArt(
         0xffe59c,
       );
     }
-    for (const t of foes.trail.signs) {
-      if (distance(p, t) > 19 || t.type === "call") continue;
-      const { x, y, z, angle: a, type: k } = t;
-      if (k === "blood") {
-        mark(x, y + 0.044, z, 0.105, 0.017, 0.08, a, 0x8a291a);
-        mark(x + 0.1, y + 0.045, z + 0.12, 0.049, 0.018, 0.063, a, 0x812516);
-      } else if (k === "spoor" || k === "scrape" || k === "grazing") {
-        for (const side of [-1, 1])
-          mark(
-            x + side * 0.075 * cos(a),
-            y + 0.037,
-            z - side * 0.075 * sin(a),
-            0.046,
-            0.025,
-            k === "scrape" ? 0.24 : 0.11,
-            a + 0.22 * side,
-            k === "grazing" ? 0xc19e45 : 0x473426,
-          );
-      } else if (k === "nest" || k === "snare" || k === "den") {
-        const r = k === "den" ? 0.65 : 0.28;
-        for (let i = 0; i < 8; i++) {
-          const b = i * Math.PI * 0.25;
-          mark(
-            x + sin(b) * r,
-            y + 0.05,
-            z + cos(b) * r,
-            r * 0.56,
-            k === "den" ? 0.45 : k === "nest" ? 0.11 : 0.04,
-            r * 0.21,
-            b,
-            k === "snare" ? 0xeedc98 : 0x846943,
-          );
-        }
-        if (k !== "snare")
-          mark(
-            x,
-            y + 0.07,
-            z,
-            r,
-            0.07,
-            r,
-            0,
-            k === "den" ? 0x211917 : 0xf2e9c2,
-          );
-      } else {
-        if (k !== "antler")
-          mark(
-            x,
-            y + 0.12,
-            z,
-            0.25,
-            0.2,
-            k === "carcass" ? 0.49 : 0.18,
-            a,
-            0x883f32,
-          );
-        if (k !== "bait")
-          for (let j = 0; j < 4; j++)
+    if (!foes.depths.vault)
+      for (const t of foes.trail.signs) {
+        if (distance(p, t) > 19 || t.type === "call") continue;
+        const { x, y, z, angle: a, type: k } = t;
+        if (k === "blood") {
+          mark(x, y + 0.044, z, 0.105, 0.017, 0.08, a, 0x8a291a);
+          mark(x + 0.1, y + 0.045, z + 0.12, 0.049, 0.018, 0.063, a, 0x812516);
+        } else if (k === "spoor" || k === "scrape" || k === "grazing") {
+          for (const side of [-1, 1])
             mark(
-              x + 0.09 * j,
-              y + 0.14,
-              z,
-              0.044,
-              0.07,
-              0.29,
-              a + j * 0.3,
-              0xe6dbad,
+              x + side * 0.075 * cos(a),
+              y + 0.037,
+              z - side * 0.075 * sin(a),
+              0.046,
+              0.025,
+              k === "scrape" ? 0.24 : 0.11,
+              a + 0.22 * side,
+              k === "grazing" ? 0xc19e45 : 0x473426,
             );
+        } else if (k === "nest" || k === "snare" || k === "den") {
+          const r = k === "den" ? 0.65 : 0.28;
+          for (let i = 0; i < 8; i++) {
+            const b = i * Math.PI * 0.25;
+            mark(
+              x + sin(b) * r,
+              y + 0.05,
+              z + cos(b) * r,
+              r * 0.56,
+              k === "den" ? 0.45 : k === "nest" ? 0.11 : 0.04,
+              r * 0.21,
+              b,
+              k === "snare" ? 0xeedc98 : 0x846943,
+            );
+          }
+          if (k !== "snare")
+            mark(
+              x,
+              y + 0.07,
+              z,
+              r,
+              0.07,
+              r,
+              0,
+              k === "den" ? 0x211917 : 0xf2e9c2,
+            );
+        } else {
+          if (k !== "antler")
+            mark(
+              x,
+              y + 0.12,
+              z,
+              0.25,
+              0.2,
+              k === "carcass" ? 0.49 : 0.18,
+              a,
+              0x883f32,
+            );
+          if (k !== "bait")
+            for (let j = 0; j < 4; j++)
+              mark(
+                x + 0.09 * j,
+                y + 0.14,
+                z,
+                0.044,
+                0.07,
+                0.29,
+                a + j * 0.3,
+                0xe6dbad,
+              );
+        }
       }
-    }
     signs.instanceMatrix.needsUpdate = true;
     if (signs.instanceColor) signs.instanceColor.needsUpdate = true;
     const coat = l.gear.coat;
@@ -1186,7 +1191,8 @@ export function fieldArt(
       m.rotation.z = -0.22;
     }
     heat.value = time;
-    syncCamp(p, yaw);
+    if (!foes.depths.vault) syncCamp(p, yaw);
+    else for (const entry of camp.values()) entry.m.visible = false;
     if (hidden) return;
     flecks.count = 0;
     for (const x of foes.bursts)
@@ -1254,13 +1260,15 @@ export function fieldArt(
       marker.position.set(
         victim.x,
         victim.y +
-          (beasts[victim.species].form === "hart"
-            ? 2.5
-            : beasts[victim.species].form === "ram"
-              ? 2.01
-              : 1.75) *
-            beasts[victim.species].size *
-            (victim.elite ? 1.18 : 1) +
+          (victim.keeper
+            ? 3.55
+            : (beasts[victim.species].form === "hart"
+                ? 2.5
+                : beasts[victim.species].form === "ram"
+                  ? 2.01
+                  : 1.75) *
+              beasts[victim.species].size *
+              (victim.elite ? 1.18 : 1)) +
           Math.sin(time * 4) * 0.045,
         victim.z,
       );
@@ -1272,7 +1280,7 @@ export function fieldArt(
     for (const { id, mesh, step } of animals) {
       mesh.count = 0;
       for (const c of foes.herd.values()) {
-        if (c.species !== id || distance(p, c) > 33) continue;
+        if (c.keeper || c.species !== id || distance(p, c) > 33) continue;
         const size = beasts[id].size * (c.elite ? 1.18 : c.young ? 0.69 : 1),
           move = attacks[beasts[id].pattern];
         const daze = c.stagger > 0 ? Math.sin(time * 23) * 0.12 : 0;
@@ -1364,16 +1372,17 @@ export function fieldArt(
     dot.rotation.set(0, 0, 0);
     for (const { mesh, zone } of stones) {
       mesh.count = 0;
-      for (const q of foes.hazards.patches)
-        if (q.zone === zone) {
-          dot.position.copy(q);
-          dot.updateMatrix();
-          mesh.setMatrixAt(mesh.count++, dot.matrix);
-        }
+      if (!foes.depths.vault)
+        for (const q of foes.hazards.patches)
+          if (q.zone === zone) {
+            dot.position.copy(q);
+            dot.updateMatrix();
+            mesh.setMatrixAt(mesh.count++, dot.matrix);
+          }
       mesh.visible = !!mesh.count;
       if (mesh.visible) mesh.instanceMatrix.needsUpdate = true;
     }
-    const contact = foes.hazards.active;
+    const contact = !foes.depths.vault && foes.hazards.active;
     rim.visible = !!contact;
     if (contact) {
       rim.position.set(contact.x, contact.y + 0.13, contact.z);
@@ -1389,7 +1398,7 @@ export function fieldArt(
         crowns.setMatrixAt(crowns.count++, dot.matrix);
       }
       if (!c.windup) continue;
-      const kind = beasts[c.species].pattern,
+      const kind = c.pattern ?? beasts[c.species].pattern,
         attack = attacks[kind];
       const round = kind === "sweep" || kind === "bite";
       const mark = round ? bandMesh : lane;

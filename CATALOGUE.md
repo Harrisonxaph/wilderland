@@ -84,9 +84,9 @@ Select a tied fly in Inventory while the fly rod is equipped to catch any one of
 | Willow recurve | Shell arrows | 20 | 5 | 17 | 0.49 |
 | Willow recurve | Steel bodkins | 32 | 11 | 13 | 0.49 |
 
-## All 86 recipes
+## All 94 recipes
 
-Station recipes make portable equipment. Building the permanent version uses the same inputs. A plus sign in the station column indicates a fitted upgrade.
+Recovered designs appear with their rare ingredient or finished item. See the [keeper guide](PHASE6.md) for sources. Station recipes make portable equipment. Building the permanent version uses the same inputs. A plus sign in the station column indicates a fitted upgrade.
 
 ## Fieldcraft recipes
 
@@ -106,7 +106,7 @@ Station recipes make portable equipment. Building the permanent version uses the
 | 2 × Carved stone jar | 2 × Stone, 1 × Flint flakes | Workbench | Build into a larder or fill with preserved provisions |
 | 3 × Pine torch | 1 × Timber, 1 × Pine resin, 1 × Flint flakes | By hand | Torchlight 180s |
 | 1 × Spruce pack frame | 1 × Spruce billet, 1 × Waxed lashings | Workbench | Light frame reduces hunger on the move by 20% |
-| 1 × Quartz diving mask | 1 × Quartz, 1 × Pine resin | Workbench | Clearer water and faster dives |
+| 1 × Quartz diving mask | 1 × Quartz, 1 × Pine resin | Workbench | Clearer water, faster dives and protection from drifting fumes below ground |
 | 1 × Waterproof satchel | 2 × Fibre, 1 × Pine resin | Workbench | Keeps supplies dry · swim faster |
 | 1 × Traveller’s bedroll | 2 × Fibre, 1 × Waxed lashings | Workbench | Rest briefly on land from Inventory |
 | 1 × Spruce raft | 2 × Spruce billet, 1 × Waxed lashings | Workbench | Floats on deep water · dive to dismount |
@@ -117,6 +117,7 @@ Station recipes make portable equipment. Building the permanent version uses the
 | 4 × Split firewood | 1 × Timber | By hand | Dry fuel for smoking food |
 | 1 × Ash spear | 2 × Timber, 1 × Stone, 1 × Fibre | By hand | Thrust · 24 damage · 4.45 m · 12 stamina |
 | 1 × Oak roundshield | 2 × Timber, 2 × Fibre | Workbench | Melee guard · block for 7 stamina · tap just before impact to parry |
+| 1 × Hearth braid (recovered) | 1 × Broken votive, 2 × Wild herbs | Workbench | Extra roots and fungi. No combat bonus. |
 
 ## Fishing recipes
 
@@ -126,6 +127,7 @@ Station recipes make portable equipment. Building the permanent version uses the
 | 6 × Berry bait | 1 × Berries, 1 × Honey morel | By hand | Bait a rod for regional fish · one per cast |
 | 1 × Willow spinner | 1 × Willow stave, 1 × Bronze, 1 × Shell | Workbench | Regional catch without bait · short bite window |
 | 2 × Scented fish lure | 1 × Berries, 1 × Starflower oil | By hand | Fish lure 300s |
+| 1 × Prism hook (recovered) | 1 × Brine glass, 2 × Fibre | Workbench | An extra fish on a favourable cast but a shorter bite window. |
 
 ## Cooking recipes
 
@@ -146,6 +148,7 @@ Station recipes make portable equipment. Building the permanent version uses the
 | 2 × Orchard hotpot | 1 × Orchard apple, 1 × Golden root, 1 × Stoneware crock | Campfire | +62 food · +32 health · +28 stamina · Second wind 360s |
 | 1 × Forager’s pie | 1 × Copper cap, 1 × Golden root | Campfire | +43 food · +18 health · +14 stamina · Sure hands 240s |
 | 2 × Honeyed herbal tea | 1 × Wildflower honey, 1 × Wild herbs | Campfire | +16 food · +7 health · +28 stamina · Steady breath 300s |
+| 3 × Sunbread (recovered) | 1 × Sun flax, 2 × Berries | Campfire | +48 food · +18 health · +32 stamina · Well fed 420s |
 
 ## Fletching recipes
 
@@ -163,6 +166,7 @@ Station recipes make portable equipment. Building the permanent version uses the
 | 1 × Willow picking basket | 1 × Willow stave, 1 × Waxed lashings | Workbench | One extra fruit or mushroom |
 | 1 × Walking staff | 1 × Willow stave | Workbench | Quicker travel over open ground |
 | 1 × Climbing harness | 1 × Waxed lashings, 1 × Iron bar | Workbench | Quicker uphill strides and cheaper jumps |
+| 1 × Yew horn grip (recovered) | 1 × Buried yew, 1 × Waxed lashings | Workbench | Bows and thrown spears cost 3 less stamina. Quick melee hits cost 2 more. |
 
 ## Smithing recipes
 
@@ -187,6 +191,8 @@ Station recipes make portable equipment. Building the permanent version uses the
 | 1 × Folding stove | 1 × Iron bar, 1 × Flint flakes | Stone forge | Cook on land away from the hearth |
 | 2 × Field repair kit | 1 × Whetstone, 1 × Copper bar | Stone forge | Restore a worn metal piece from Smithing, away from a forge |
 | 1 × Bearded axe | 1 × Iron bar, 1 × Timber | Stone forge | Heavy swing · 42 damage · 2.85 m · 21 stamina · staggers |
+| 1 × Quarry seal (recovered) | 1 × Star iron, 1 × Iron bar | Stone forge | Extra stone and logs when mining and felling. Dodge costs 3 more. |
+| 1 × Cinder edge (recovered) | 1 × Living cinder, 1 × Iron bar | Stone forge | 25% more melee impact against keepers. Slower swings against all enemies. |
 
 ## Alchemy recipes
 
@@ -203,6 +209,8 @@ Station recipes make portable equipment. Building the permanent version uses the
 | 3 × Starflower oil | 1 × Fish oil, 1 × Wild herbs, 1 × Pine resin | Herbal still | Combine resin, wild herbs and fish oil in a still |
 | 3 × Preserving brine | 1 × Sea salt, 1 × Wild herbs | Herbal still | A salt and herb wash for long journeys |
 | 1 × Dawn staff | 2 × Quartz, 1 × Timber, 2 × Wild herbs | Herbal still | Arc bolt · 29 damage · 18 m · 19 stamina · no arrows |
+| 3 × Pearl cordial (recovered) | 1 × Fen pearl, 2 × Wild herbs | Herbal still | +4 food · +14 health · +24 stamina · Sap immunity 360s |
+| 2 × Dawn draught (recovered) | 1 × Living cinder, 1 × Copper cap | Herbal still | +30 health · +40 stamina · Barkskin 300s |
 
 ## Gathered supplies and starting items
 
@@ -210,19 +218,24 @@ Station recipes make portable equipment. Building the permanent version uses the
 | --- | --- | --- |
 | Amethyst | Mountain outcrops · alchemy | Mountain elixir, Quarry draught, Amethyst loupe |
 | Ancient cast | A clay impression of an old carving · display on a shelf | — |
-| Berries | +14 food · +3 health · +8 stamina | Healing draught, Berry bait, Dace and berry bake, Poppy tea, Quarry draught, Scented fish lure |
+| Berries | +14 food · +3 health · +8 stamina | Healing draught, Berry bait, Dace and berry bake, Poppy tea, Quarry draught, Scented fish lure, Sunbread |
 | Bone | Arrowheads and fertiliser | — |
 | Bone guard | Counter damage +20% | — |
+| Brine glass | Salt Ward lens · fishing tackle | Prism hook |
+| Broken votive | Sunken shrine offering · bind at a bench | Hearth braid |
 | Bronze greaves | Reduce bite and rake damage, heavier rolls | — |
+| Buried yew | Yewfold wood · laminated bow grip | Yew horn grip |
 | Claw | Weapon fittings | — |
 | Claw guard | Extend parry by 80 ms | — |
 | Cloth leggings | Lightweight, easier dodging | — |
 | Copper | Woodland deposits · smelting, tackle and bronze repairs | Copper reel, Copper bar |
-| Copper cap | Woodland mushrooms · cook first | Woodland stew, Reed eel skewers, Forager’s pie |
+| Copper cap | Woodland mushrooms · cook first | Woodland stew, Reed eel skewers, Forager’s pie, Dawn draught |
+| Dial of the ebb | A broken tide calendar · extend trap warnings by one second | — |
 | Ember oil | Burn on melee strikes for 60s | — |
 | Far glass | Zoom to inspect the landscape | — |
 | Feather | Fletching | — |
-| Fibre | Cattails, sedge and woodland bark. | Workbench, Hide mantle, Copper reel, Hunting bow, Oak longbow, Bowyer’s jig, Willow recurve, Fire bow, Fly rod, Waxed lashings, Waterproof satchel, Traveller’s bedroll, Ash spear, Oak roundshield |
+| Fen pearl | Reed Court shrine offering · distilled resistance | Pearl cordial |
+| Fibre | Cattails, sedge and woodland bark. | Workbench, Hide mantle, Copper reel, Hunting bow, Oak longbow, Bowyer’s jig, Willow recurve, Fire bow, Fly rod, Waxed lashings, Waterproof satchel, Traveller’s bedroll, Ash spear, Oak roundshield, Prism hook |
 | Field poppy | Sunny meadows · a warming infusion | Poppy tea, Frost ward |
 | Flint hatchet | Common trees · 4 timber | — |
 | Flint knife | Quick strikes · 14 damage | — |
@@ -240,6 +253,7 @@ Station recipes make portable equipment. Building the permanent version uses the
 | Iron gloves | Save 3 stamina per block | — |
 | Iron ore | Mountain or marsh deposits · smelting | Iron bar |
 | Leaf mantle | Muffle steps and scent in cover | — |
+| Living cinder | Heart of a great keeper · forge or still | Cinder edge, Dawn draught |
 | Loop snare | Briefly restrain an animal passing through | — |
 | Oak grip | Stronger impact, +2 stamina per swing | — |
 | Oak heartwood | Tough hardwood · woodland oak and field oak | Oak longbow, Bronze pick, Forge bellows, Oak rowing boat |
@@ -261,9 +275,11 @@ Station recipes make portable equipment. Building the permanent version uses the
 | Speckled trout | Woodland pools · best in rain | Herb-wrapped trout |
 | Spine oil | Slow with arrows for 60s | — |
 | Spruce billet | Straight mountain grain · precision bow jig | Bowyer’s jig, Steel bodkins, Fly rod, Spruce pack frame, Spruce raft |
+| Star iron | Cairnwatch ore · hammer into a quarry seal | Quarry seal |
 | Steel edge | Melee power +14%, recovery +8% | — |
 | Stone | Mine any deposit. | Campfire, Stone forge, Herbal still, Arrows, River clay, Flint flakes, Carved stone jar, Whetstone, Ash spear |
 | Stone pick | Soft ore and stone · upgrade for hard veins | — |
+| Sun flax | Hearthfield weave · field medicine and baking | Sunbread |
 | Tide bass | Coastal banks · best in rain | Coastal chowder |
 | Tide cape | Light scutes reduce spit and speed swimming | — |
 | Timber | Cut trees with a hatchet. | Campfire, Workbench, Stone forge, Herbal still, Copper reel, Arrows, Shell arrows, Hunting bow, Iron bar, Iron sword, Iron hatchet, Iron pick, Copper bar, Bronze draw axe, Charcoal, Fire bow, Bronze expedition lantern, Pine torch, Split firewood, Ash spear, Oak roundshield, Bearded axe, Dawn staff |
@@ -275,7 +291,7 @@ Station recipes make portable equipment. Building the permanent version uses the
 | Tusk hook | Strip poise from armoured creatures | — |
 | Venom | Coatings | — |
 | Water iris | Wet marshes · wild sap is poisonous for 40s | Barkskin tincture, Quarry draught |
-| Wild herbs | Wildflowers and irises · alchemy | Woodland stew, Healing draught, Sun cordial, Mountain elixir, Herb-wrapped trout, Trail incense, River clay, Starflower oil, Fish fertiliser, Preserving brine, Honeyed herbal tea, Dawn staff |
+| Wild herbs | Wildflowers and irises · alchemy | Woodland stew, Healing draught, Sun cordial, Mountain elixir, Herb-wrapped trout, Trail incense, River clay, Starflower oil, Fish fertiliser, Preserving brine, Honeyed herbal tea, Dawn staff, Pearl cordial, Hearth braid |
 | Wildflower honey | +16 food · +5 health · +18 stamina | Honeyed herbal tea |
 | Willow grip | Faster recovery, reduced impact | — |
 | Willow rod | Fish from dry land · accepts berry bait | — |

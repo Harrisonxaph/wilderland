@@ -36,6 +36,7 @@ import type { World, Changes, NodeData, Zone } from "./world.ts";
 import type { resourceWindow } from "./resources.ts";
 import type { traveller } from "./traveller.ts";
 type Context = {
+  vault?: import("./depth.ts").Layout;
   pond?: import("./calendar.ts").Pocket;
   locality?: import("./calendar.ts").Niche;
   season: string;
@@ -70,6 +71,9 @@ export function campaign(
   ground: T.Texture,
   record: (loot: import("./provisions.ts").Stacks, zone: Zone) => void,
   dawn: () => boolean,
+  recordFind: (
+    id: import("./keepers.ts").Find | import("./keepers.ts").Keeper,
+  ) => void,
 ) {
   const life = restore(saved);
   const p = hero.position;
@@ -154,7 +158,15 @@ export function campaign(
       returnHome();
     },
   });
-  const foes = encounters(world, life, changes, ui.notice, save, play);
+  const foes = encounters(
+    world,
+    life,
+    changes,
+    ui.notice,
+    save,
+    play,
+    recordFind,
+  );
   const tactics = belt(
     life,
     foes,
@@ -312,6 +324,15 @@ export function campaign(
     }
   }
   function interact() {
+    if (env?.vault && life.hp) {
+      if (foes.dodging || foes.cooldown > 0 || foes.guarding) return;
+      const result = foes.depths.claim(p);
+      if (result) {
+        play("bell");
+        ui.notice(result);
+      }
+      return;
+    }
     if (!env?.land || !life.hp) return;
     if (job) {
       if (fishing(job.target)) resolve(true, 0);
@@ -381,7 +402,14 @@ export function campaign(
     if (!targets.length && propIndex >= props.length) propIndex = 0;
   }
   function attack(charge = 0.001) {
-    if (!env || env.swimming || env.cave || !life.hp || home.active) return;
+    if (
+      !env ||
+      env.swimming ||
+      (env.cave && !env.vault) ||
+      !life.hp ||
+      home.active
+    )
+      return;
 
     if (home.protected) {
       ui.notice("Step outside shelter to attack");
@@ -401,14 +429,14 @@ export function campaign(
     else held = false;
   }
   function defend() {
-    if (!env?.land || home.active || !life.hp) return;
+    if ((!env?.land && !env?.vault) || home.active || !life.hp) return;
     buffer = 0;
     held = false;
     job = undefined;
     foes.guard(true, env.yaw);
   }
   function evade() {
-    if (!env?.land || home.active || !life.hp) return;
+    if ((!env?.land && !env?.vault) || home.active || !life.hp) return;
     buffer = 0;
     held = false;
     if (foes.dodge()) job = undefined;
@@ -460,6 +488,17 @@ export function campaign(
     if (code === "KeyV") evade();
   }
   function animate(dt: number, e: Context, time: number) {
+    if (e.vault !== env?.vault) {
+      // Cancel actions which belong to the old scene, keeping the held movement stick.
+      held = false;
+      job = undefined;
+      resting = buffer = 0;
+      props = [];
+      targets = [];
+      nextScan = 0;
+      foes.enter(e.vault);
+    }
+    const peaceful = e.cave && !e.vault;
     env = e;
     dress();
     home.update(dt, e.cave || e.submerged);
@@ -469,7 +508,7 @@ export function campaign(
       p,
       dt,
       e.night,
-      e.swimming || e.cave || home.protected,
+      e.swimming || peaceful || home.protected,
       e.nodes,
       job?.implement && !fishing(job.target) ? 15 : e.moving ? 6 : 0,
       e.shade,
@@ -497,7 +536,7 @@ export function campaign(
         }
       }
     }
-    if (e.swimming || e.cave) {
+    if (e.swimming || peaceful) {
       held = false;
       buffer = 0;
     }
@@ -505,7 +544,7 @@ export function campaign(
     else draw = 0;
     if (buffer > 0 && !foes.cooldown && !foes.recoil && !foes.dodging)
       attack(queuedDraw);
-    tactics.update(dt, e.swimming || e.cave || home.active, draw, e.yaw);
+    tactics.update(dt, e.swimming || peaceful || home.active, draw, e.yaw);
     buffer = Math.max(0, buffer - dt);
     if (foes.hurt > 0.73 && job) {
       job = undefined;
@@ -635,11 +674,15 @@ export function campaign(
     }
     const shooter = bow || weapon === "wand";
     let warning: import("./encounters.ts").Beast | undefined;
-    for (const c of foes.herd.values()) if (c.windup > 0) warning = c;
+    let boss: typeof warning;
+    for (const c of foes.herd.values()) {
+      if (c.windup > 0) warning = c;
+      if (c.keeper && c.angry) boss = c;
+    }
     const victim =
-      e.swimming || e.cave
+      e.swimming || peaceful
         ? undefined
-        : (warning ?? foes.target(p, e.yaw, shooter));
+        : (warning ?? foes.target(p, e.yaw, shooter) ?? boss);
     sightTime -= dt;
     if (!victim) {
       blocked = false;
@@ -655,17 +698,18 @@ export function campaign(
       hand,
       job,
       time,
-      e.submerged || e.cave,
+      e.submerged || peaceful,
       e.yaw,
       victim,
       blocked,
     );
     ui.defence(
       foes,
-      e.cave || e.swimming || home.active,
+      peaceful || e.swimming || home.active,
       warning,
       !!life.gear.shield && oneHand(weapon),
     );
+    const find = e.vault && foes.depths.nearest(p);
     const pack = e.land && !job ? foes.watch.closest(p) : undefined;
     if (!pack || (!targets.length && !props.length)) skippedPack = undefined;
     ui.update(
@@ -677,14 +721,16 @@ export function campaign(
       blocked,
       foes.hurt,
       fire,
-      e.swimming || e.cave,
-      pack && skippedPack !== pack
-        ? foes.watch.searching
-          ? "Cancel search"
-          : "Open supply pack"
-        : e.land && props[propIndex]
-          ? home.describe(props[propIndex])
-          : "",
+      e.swimming || peaceful,
+      find
+        ? foes.depths.label(find)
+        : pack && skippedPack !== pack
+          ? foes.watch.searching
+            ? "Cancel search"
+            : "Open supply pack"
+          : e.land && props[propIndex]
+            ? home.describe(props[propIndex])
+            : "",
       home.protected,
       e,
       active,
@@ -733,6 +779,11 @@ export function campaign(
     get noise() {
       return foes.trail.state.rustle > 2.6 ? 12 : foes.trail.state.noise;
     },
+    get inspecting() {
+      if (foes.depths.vault && foes.depths.nearest(p)) return true;
+      for (const c of foes.herd.values()) if (c.keeper && c.angry) return true;
+      return false;
+    },
     get aiming() {
       return job ? fishing(job.target) : ranged(life.gear.weapon);
     },
@@ -767,6 +818,7 @@ export function campaign(
       counter: foes.opening,
       cooldown: foes.cooldown,
       danger: foes.alert,
+      finds: foes.depths.props.filter((t) => !foes.depths.known(t)),
       patrol: foes.patrol.scout,
     }),
   };

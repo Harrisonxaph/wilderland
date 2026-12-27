@@ -345,6 +345,11 @@ export function layout(site: District) {
   room("passage", 4, 1, 1, 1);
   room("passage", 5, 1, 1, 1);
   room("secret", 6, 1, 2, 2);
+  // A dogleg behind the tide chest leads to a votive niche.
+  // Its dead end faces the stairs on one floor and the apse on another.
+  const niche = (site.wear * 37) % 1 < 0.5 ? 1 : 2;
+  room("secret", 8, niche, 1, 1);
+  room("secret", 8, niche === 1 ? 0 : 3, 1, 1);
   // Extend old floors only. A character saved on any legacy tile still has a floor.
   switch (site.style) {
     case "Coastlands":
@@ -414,8 +419,7 @@ export function layout(site: District) {
       );
     }
   walls.push(wall(0, -37.4, 3.1, 1.68, 2.1, "apse"));
-  // Future content can consume these unoccupied local sockets. No entity
-  // creation, reward logic or dependencies on activity or character state.
+  // Keep encounter sockets in the same local coordinates as the collision plan.
   const anchors = {
     encounter: { x: 0, z: -14 },
     boss: { x: 0, z: -34 },
@@ -423,6 +427,6 @@ export function layout(site: District) {
     gathering: { x: far * -4 * hand, z: -14 },
     crafting: { x: 16 * hand, z: -16 },
   };
-  return { site, cells, cell, walls, hand, hall, far, anchors };
+  return { site, cells, cell, walls, hand, hall, far, niche, anchors };
 }
 export type Layout = ReturnType<typeof layout>;

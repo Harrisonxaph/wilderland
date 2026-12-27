@@ -288,6 +288,15 @@ export function begin(
   const line = t.tag === "water" ? fishingPlan(t, l, weather) : undefined;
   const loot = line?.loot ?? yieldFor(t, l);
   const extra = (id: Item) => (loot[id] = (loot[id] ?? 0) + 1);
+  if (l.gear.neck === "quarrySeal" && heavy) {
+    if (t.tag === "wood") extra("log");
+    else if (t.tag === "ore") extra("stone");
+  }
+  if (l.gear.neck === "threadCharm") {
+    if (t.tag === "herb") extra("root");
+    if (t.tag === "fungus") extra(loot.cap ? "cap" : "morel");
+  }
+  if (line?.match && l.gear.hook === "shoreHook") extra("fish");
   if (t.tag === "herb") {
     extra("root");
     if (t.label === "Field poppy") extra("honey");
@@ -348,7 +357,7 @@ export function begin(
     duration,
     window:
       (id === "reel" ? 3.2 : id === "spinner" ? 1.5 : 1.95) +
-      (l.gear.hook ? 1 : 0),
+      (l.gear.hook === "shoreHook" ? -0.35 : l.gear.hook ? 1 : 0),
   };
 }
 export function advance(

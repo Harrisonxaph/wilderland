@@ -1,7 +1,9 @@
 // Use the same definitions as the pack and crafting transactions.
 import { readFileSync, writeFileSync } from "node:fs";
 import assert from "node:assert/strict";
-import { items, recipes, repairCost } from "./provisions.ts";
+import { items, recipes as standard, repairCost } from "./provisions.ts";
+import { relicPlans } from "./keepers.ts";
+const recipes = [...standard, ...relicPlans];
 import { ammunition, bowStats, fittings, serviceLife } from "./equipment.ts";
 import { fixtureCost, furnishings, processes } from "./homestead.ts";
 import { niches } from "./calendar.ts";
@@ -119,7 +121,7 @@ table(
 rows.push(
   "## All " + recipes.length + " recipes",
   "",
-  "Station recipes make portable equipment. Building the permanent version uses the same inputs. A plus sign in the station column indicates a fitted upgrade.",
+  "Recovered designs appear with their rare ingredient or finished item. See the [keeper guide](PHASE6.md) for sources. Station recipes make portable equipment. Building the permanent version uses the same inputs. A plus sign in the station column indicates a fitted upgrade.",
   "",
 );
 for (const craft of new Set(recipes.map((r) => r.craft))) {
@@ -129,7 +131,8 @@ for (const craft of new Set(recipes.map((r) => r.craft))) {
     recipes
       .filter((r) => r.craft === craft)
       .map((r) => [
-        stock({ [r.out]: r.amount }),
+        stock({ [r.out]: r.amount }) +
+          (relicPlans.includes(r) ? " (recovered)" : ""),
         stock(r.inputs),
         r.at
           ? name(r.at) + (r.improved ? " + " + name(fittings[r.at]) : "")

@@ -221,6 +221,7 @@ export function hunt(
     if ((timer -= dt) > 0) return;
     timer = 0.55;
     for (const c of herd.values()) {
+      if (c.siteUnit) continue;
       const type = beasts[c.species];
       if (!visits.has(c.id)) {
         visits.add(c.id);

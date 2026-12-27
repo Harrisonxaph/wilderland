@@ -57,7 +57,13 @@ try {
   await move(-1, () => window.wilderland?.room === "nave");
   await page.waitForFunction(() => window.wilderland.notes.includes("depths"));
   const before = await page.evaluate(() => window.wilderland);
-  assert(before.vault === "-2,0" && !before.swimming && before.draws < 10);
+  assert(
+    before.vault === "-2,0" &&
+      !before.swimming &&
+      before.creatures.some((c) => c.keeper) &&
+      before.draws <= 30 &&
+      before.triangles < 72000,
+  );
   await page.tap("#atlas");
   await page.tap("#notes");
   await page.tap('[data-entry="depths"]');

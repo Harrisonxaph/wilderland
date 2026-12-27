@@ -205,6 +205,21 @@ export function depthView(w: World, scene: T.Scene, ground: T.Texture) {
       hall = undefined;
       (plan ? inside : scene).add(hero);
       if (plan) {
+        const style = plan.site.style;
+        const wash =
+          style === "Meridian"
+            ? 0xc997ff
+            : style === "Mountains"
+              ? 0xff9e59
+              : style === "Woodland"
+                ? 0xc8ed98
+                : style === "Marshlands"
+                  ? 0x89ffd3
+                  : style === "Coastlands"
+                    ? 0x88dbff
+                    : 0xffce98;
+        key.color.setHex(wash);
+        inside.fog!.color.setHex(wash).multiplyScalar(0.041);
         cistern.value = -4 * plan.far * plan.hand;
         span.value = plan.hall * 4 - 0.48;
         if (prepared?.id === plan.site.id) {

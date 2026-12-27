@@ -1,3 +1,5 @@
+import { relative } from "./keepers.ts";
+import { local, stepY, type Layout } from "./depth.ts";
 import { obstructs } from "./settlement.ts";
 import { Vector3 } from "three";
 import type { NodeData, World, Changes } from "./world.ts";
@@ -9,6 +11,56 @@ const cell = (x: number, z: number) => x * 65536 + z;
 // A local 4 m grid. Insert every overlapped cell so a footstep or arrow
 // sample needs only one lookup, including on negative tile boundaries.
 export function obstacles(w: World, l: Survival, changes: Changes) {
+  let vault: Layout | undefined;
+  // Index only the current floor. The walking radius is the largest query.
+  const partitions = new Map<number, Layout["walls"]>();
+  function enter(v?: Layout) {
+    vault = v;
+    partitions.clear();
+    if (!v) return;
+    for (const wall of v.walls) {
+      const hw = wall.w / 2 + 0.34,
+        hd = wall.d / 2 + 0.34;
+      for (
+        let i = Math.floor((wall.x - hw) / 4);
+        i <= Math.floor((wall.x + hw) / 4);
+        i++
+      )
+        for (
+          let j = Math.floor((wall.z - hd) / 4);
+          j <= Math.floor((wall.z + hd) / 4);
+          j++
+        ) {
+          const k = cell(i, j),
+            list = partitions.get(k);
+          if (list) list.push(wall);
+          else partitions.set(k, [wall]);
+        }
+    }
+  }
+  function floor(x: number, z: number) {
+    return vault
+      ? vault.site.y + stepY(relative(vault, { x, z }).z)
+      : w.floorAt(x, z);
+  }
+  function masonry(x: number, y: number, z: number, feet: boolean) {
+    const s = vault?.site ?? w.ruins.at(x, z);
+    if (!s || (!vault && (Math.abs(x - s.x) > 14 || Math.abs(z - s.z) > 14)))
+      return false;
+    const q = vault ? relative(vault, { x, z }) : local(s, { x, z });
+    if (vault && !vault.cell(q.x, q.z)) return true;
+    const pad = feet ? 0.34 : 0.025;
+    const walls = vault
+      ? partitions.get(cell(Math.floor(q.x / 4), Math.floor(q.z / 4)))
+      : s.walls;
+    if (!walls) return false;
+    return walls.some(
+      (t) =>
+        Math.abs(t.x - q.x) < t.w / 2 + pad &&
+        Math.abs(t.z - q.z) < t.d / 2 + pad &&
+        (feet || y < s.y + (vault ? stepY(q.z) : 0) + t.h),
+    );
+  }
   let last: NodeData[] | undefined;
   const cells = new Map<number, Solid[]>();
   function index(nodes: NodeData[]) {
@@ -50,6 +102,8 @@ export function obstacles(w: World, l: Survival, changes: Changes) {
     feet = false,
     ignore?: string,
   ) {
+    if (masonry(x, y, z, feet)) return true;
+    if (vault) return false;
     if (obstructs(l.home, x, y, z, feet)) return true;
     const local = cells.get(cell(Math.floor(x / 4), Math.floor(z / 4)));
     if (local)
@@ -75,9 +129,10 @@ export function obstacles(w: World, l: Survival, changes: Changes) {
   }
   const probe = new Vector3();
   function impact(x: number, y: number, z: number, ignore?: string) {
-    const floor = w.floorAt(x, z);
-    if (y < floor || blocked(x, y, z, false, ignore)) return true;
-    if (y - floor > 2.2) return false;
+    if (vault) return y < floor(x, z) || masonry(x, y, z, false);
+    const ground = w.floorAt(x, z);
+    if (y < ground || blocked(x, y, z, false, ignore)) return true;
+    if (y - ground > 2.2) return false;
     // Reuse the walk collision envelopes of carved stones and field walls.
     probe.set(x, y, z);
     w.history.avoid(probe);
@@ -101,5 +156,12 @@ export function obstacles(w: World, l: Survival, changes: Changes) {
     }
     return false;
   }
-  return { index, blocked, impact, obscured };
+  return {
+    enter,
+    floor,
+    index,
+    blocked,
+    impact,
+    obscured,
+  };
 }

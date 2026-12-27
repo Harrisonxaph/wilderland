@@ -2,7 +2,7 @@ import { touchPreferences } from "./controls.ts";
 import { settlementWeather } from "./settlementWeather.ts";
 import { hoofprints } from "./art.ts";
 import { moveFactor } from "./outfit.ts";
-import { specimens } from "./observations.ts";
+import { specimens, recordEcho } from "./observations.ts";
 import { living } from "./living.ts";
 import { calendar, niches } from "./calendar.ts";
 import {
@@ -860,6 +860,20 @@ const game = campaign(
     }
     return false;
   },
+  (subject) => {
+    if (
+      !recordEcho(
+        log.data.notes!,
+        subject,
+        under.save(p) ?? p,
+        under.current?.site.zone ?? world.zone(p.x, p.z),
+        dayIndex,
+      )
+    )
+      return;
+    el("#atlas").classList.add("newNote");
+    el("#notes").classList.add("newNote");
+  },
 );
 const sensitivity = touchPreferences();
 log.data.life = game.life;
@@ -1265,7 +1279,7 @@ renderer.setAnimationLoop((t) => {
   }
   // Keep the hood clear of bites, bow targets and guarded packs.
   const overShoulder =
-    (game.aiming || game.stance === 2) && !swimming && !cave && !vault;
+    (game.aiming || game.stance === 2 || game.inspecting) && !swimming && !cave;
   shoulder += ((overShoulder ? 1 : 0) - shoulder) * (1 - Math.exp(-10 * dt));
   const desiredFov = game.glass && !swimming && !cave ? 27 : 58;
   if (Math.abs(camera.fov - desiredFov) > 0.01) {
@@ -1412,6 +1426,7 @@ renderer.setAnimationLoop((t) => {
       ),
       swimming,
       submerged,
+      vault,
       cave: !!cave || !!vault,
       moving: !!speed,
       sprinting,
@@ -1497,6 +1512,8 @@ renderer.setAnimationLoop((t) => {
       ? 0.78
       : 0;
   places.update(hero, camera, vault, seconds);
+  const activeScene = vault ? places.inside : scene;
+  if (game.group.parent !== activeScene) activeScene.add(game.group);
   if (vault) {
     // Leave the surface scene resident. No sky, water passes or surface streaming below ground.
     sound.update(
@@ -1521,6 +1538,8 @@ renderer.setAnimationLoop((t) => {
       Object.assign(probe, {
         x: p.x,
         z: p.z,
+        ...game.inspect(),
+        changes: Object.keys(log.data.changes),
         vault: vault.site.id,
         local: q,
         room,

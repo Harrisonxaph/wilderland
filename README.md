@@ -1,6 +1,16 @@
-# Wilderland · Phase 5.15
+# Wilderland · Phase 6
 
 Open [the production game](https://wilderland-three.vercel.app/) in a WebGL 2 browser. Move with the left stick or WASD, drag the view to orbit and press ↑ or Space to jump. Enter deep water to swim automatically and walk ashore to leave it. Tap **Pause** to see frame rates or switch on **Show FPS while playing**. Landscape gives the widest view.
+
+## Keepers of the drowned halls
+
+Walk through the split-sun arch in a ruined settlement or fortress. The first stairs are safe. Beyond them you can search the side chapels, disarm the grate or descend to face a keeper. Bring a quartz mask for the drifting fumes. Return to **Map → Field notes** to read your sketches. **Craft → All recipes** shows designs for the materials you brought back.
+
+[Encounter catalogue and verification](PHASE6.md) · [Recovered designs](CATALOGUE.md) · [Chest](review/depth-coffer.jpg) · [Journal](review/tide-journal.jpg)
+
+![The Orchard Widower commits to a charge in the Root Halls](review/tell-hart.jpg)
+
+## Preparing for an expedition
 
 [5.11–5.15 field guide, measurements and verification](FIELD_TESTS.md) · [Expedition preparation](review/Departure.jpg)
 

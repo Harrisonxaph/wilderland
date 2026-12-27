@@ -116,7 +116,12 @@ console.log(
   "Relic cover, camp precedence, animal clearance and blocked casts passed",
 );
 
-import { observations, catalogue, validNotes } from "./observations.ts";
+import {
+  observations,
+  catalogue,
+  validNotes,
+  recordEcho,
+} from "./observations.ts";
 import { exportWorld, readWorld } from "./backups.ts";
 import { bend } from "./geology.ts";
 import { varieties } from "./resources.ts";
@@ -403,6 +408,24 @@ recordSamples(
   "Meadows",
   1,
 );
+for (const subject of [
+  "hart",
+  "veil",
+  "kiln",
+  "reef",
+  "wing",
+  "cinder",
+  "cache",
+  "tablet",
+  "coffer",
+  "dial",
+  "seal",
+  "offering",
+  "grate",
+]) {
+  assert(recordEcho(notes, subject, start, "Meadows", 1));
+  assert(!recordEcho(notes, subject, start, "Meadows", 2));
+}
 assert.deepEqual(subjects().sort(), Object.keys(catalogue).sort());
 assert(validNotes(notes));
 const worldFile = {

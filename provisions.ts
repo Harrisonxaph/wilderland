@@ -98,6 +98,72 @@ function kit(name: string, station: Station, hint: string): Definition {
   return { name, station, icon: station, hint };
 }
 export const items = {
+  sunFlax: item(
+    "Sun flax",
+    "leaf",
+    "Hearthfield weave · field medicine and baking",
+  ),
+  blackYew: item("Buried yew", "log", "Yewfold wood · laminated bow grip"),
+  starOre: item(
+    "Star iron",
+    "stone",
+    "Cairnwatch ore · hammer into a quarry seal",
+  ),
+  mirePearl: item(
+    "Fen pearl",
+    "flask",
+    "Reed Court shrine offering · distilled resistance",
+  ),
+  brineGlass: item("Brine glass", "stone", "Salt Ward lens · fishing tackle"),
+  votive: item(
+    "Broken votive",
+    "stone",
+    "Sunken shrine offering · bind at a bench",
+  ),
+  emberCore: item(
+    "Living cinder",
+    "stone",
+    "Heart of a great keeper · forge or still",
+  ),
+  tideDial: item(
+    "Dial of the ebb",
+    "stone",
+    "A broken tide calendar · extend trap warnings by one second",
+    "neck",
+  ),
+  goldenWafer: meal("Sunbread", "bowl", 48, 18, 32, ["thrift", 420]),
+  hornGrip: item(
+    "Yew horn grip",
+    "bow",
+    "Bows and thrown spears cost 3 less stamina. Quick melee hits cost 2 more.",
+    "grip",
+  ),
+  quarrySeal: item(
+    "Quarry seal",
+    "stone",
+    "Extra stone and logs when mining and felling. Dodge costs 3 more.",
+    "neck",
+  ),
+  marshTonic: meal("Pearl cordial", "flask", 4, 14, 24, ["immunity", 360]),
+  shoreHook: item(
+    "Prism hook",
+    "rod",
+    "An extra fish on a favourable cast but a shorter bite window.",
+    "hook",
+  ),
+  threadCharm: item(
+    "Hearth braid",
+    "leaf",
+    "Extra roots and fungi. No combat bonus.",
+    "neck",
+  ),
+  ashEdge: item(
+    "Cinder edge",
+    "sword",
+    "25% more melee impact against keepers. Slower swings against all enemies.",
+    "edge",
+  ),
+  dawnDraught: meal("Dawn draught", "flask", 0, 30, 40, ["guard", 300]),
   bandage: meal("Herbal bandage", "leaf", 0, 16, 0),
   resinOil: {
     ...meal("Ember oil", "flask", 0, 0, 0, ["emberOil", 60]),
@@ -275,7 +341,7 @@ export const items = {
   mask: item(
     "Quartz diving mask",
     "gem",
-    "Clearer water and faster dives",
+    "Clearer water, faster dives and protection from drifting fumes below ground",
     "head",
   ),
   staff: item(

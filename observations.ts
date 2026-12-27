@@ -1,3 +1,4 @@
+import { keepers, type Find, type Keeper } from "./keepers.ts";
 import { notes as tactics } from "./comparison.ts";
 import { beasts, type Species } from "./bestiary.ts";
 import { niches, historical, type Niche } from "./calendar.ts";
@@ -148,7 +149,72 @@ const beastNotes = Object.fromEntries(
     ];
   }),
 ) as Record<`beast-${keyof typeof sightings}`, string[]>;
+const keeperInk = {
+  hart: "M38 24L25 15 18 4M27 16L13 15 6 8M22 15V5M42 24L55 15 62 4M53 16L67 15 74 8M58 15V5M24 22L40 25 56 22 45 47H35ZM29 27L36 31M51 27L44 31M37 40H43",
+  kiln: "M14 44H66L57 32V18L48 8H32L23 18V32ZM25 18H55M23 28H57M29 38L40 20 51 38ZM34 44Q40 55 46 44M10 17L4 28 13 36M70 17L76 28 67 36",
+  veil: "M16 22Q40 -13 64 22L55 27 40 23 25 27ZM28 26Q42 38 18 47M37 25Q55 38 32 50M48 26Q35 41 60 45M54 27L69 39M30 20L40 12 50 20",
+  wing: "M39 26Q4 -6 6 11L18 32 38 36ZM41 26Q76 -6 74 11L62 32 42 36ZM20 33L10 48 39 37 70 48 60 33M40 43V16L32 5M40 16L48 5M18 17L26 20 23 26ZM62 17L54 20 57 26Z",
+  reef: "M21 33L27 14 37 19 44 3 52 20 57 15 59 33 48 42H32ZM23 27L6 19 3 7 15 16 20 11ZM57 27L74 19 77 7 65 16 60 11ZM24 34L13 44M56 34L67 44M30 30H34M46 30H50",
+};
+const keeperPages = Object.fromEntries(
+  (Object.keys(keepers) as (keyof typeof keepers)[]).map((id) => {
+    const k = keepers[id];
+    return [
+      "echo-" + id,
+      ["Keepers", k.name, k.clue + " · Weakness · " + k.weak, keeperInk[id]],
+    ];
+  }),
+) as Record<`echo-${keyof typeof keepers}`, string[]>;
 export const catalogue = {
+  ...keeperPages,
+  "echo-seal": [
+    "Lost craft",
+    "The singing lintel",
+    "Sun, moon and tide. The marks are the same in every chapel but their order changes. I must read each lintel before striking the notes.",
+    "M6 14H74V38H6ZM16 22A5 5 0 1 0 18 22ZM44 19Q32 24 45 33Q26 29 44 19M52 26Q56 18 62 26T72 26",
+  ],
+  "echo-tablet": [
+    "Lost craft",
+    "A name beneath the tide",
+    "Each tile bears the same tiny boat. Beneath each boat someone scratched a different name. In a hollow behind the stone I found the tools of a votive maker.",
+    "M16 5H64V45H16ZM23 28L57 28 49 35H31ZM40 10V26M40 11L27 24H40M24 39H55",
+  ],
+  "echo-cinder": [
+    "Keepers",
+    "A living cinder",
+    "The keeper fell. In the cold ash two embers still burned. One could temper a slow edge for hunting keepers. The other could be distilled into a protective draught.",
+    "M40 4Q30 19 32 25L20 18Q13 42 40 47Q67 42 59 13L50 20ZM40 25Q24 41 40 46Q53 41 40 25",
+  ],
+  "echo-coffer": [
+    "Lost craft",
+    "The tide chest",
+    "The clasps had turned green. Beneath the wrapping was a shard of the district's trade. A recovered design is visible under All recipes while I carry the material.",
+    "M11 21Q13 6 23 6H57Q69 6 69 21V43H11ZM11 21H69M20 8V43M60 8V43M34 19H46V31H34ZM40 24V27",
+  ],
+  "echo-offering": [
+    "Lost craft",
+    "The vessel at the well",
+    "Beneath the silt, a votive worn smooth by fingers. The thread can be bound with herbs at a bench.",
+    "M24 4H56L50 14Q72 38 45 47H35Q8 38 30 14ZM30 14H50M26 22L40 33 54 22M26 31L40 42 54 31",
+  ],
+  "echo-dial": [
+    "Lost craft",
+    "Dial of the ebb",
+    "Three bells sound in the order of the marks. A dial rises from the stone. Worn around the neck, it buys one extra second at a grate.",
+    "M40 4A22 22 0 1 0 40 48A22 22 0 1 0 40 4M40 9V44M22 26H58M30 36L35 19 51 15 45 31Z",
+  ],
+  "echo-grate": [
+    "Lost craft",
+    "The false threshold",
+    "A forked catch under the rim. I pulled it free from the edge of the plate. Someone had worn a path around it.",
+    "M8 37L18 14H62L72 37ZM19 32L27 19M29 32L34 19M40 32V19M51 32L46 19M61 32L53 19",
+  ],
+  "echo-cache": [
+    "Lost craft",
+    "The last watch",
+    "A dry roll of cloth and a sheaf of arrows sealed inside the urn. The watch was expected to return.",
+    "M26 9H54V15Q65 28 49 46H31Q15 28 26 15ZM26 15H54M30 9L24 2M42 9L47 2M29 26H51",
+  ],
   ...beastNotes,
   ...pocketNotes,
   ...fieldNotes,
@@ -521,6 +587,18 @@ export type Entry = {
   cast?: true;
 };
 const zones = ["Meadows", "Woodland", "Mountains", "Coastlands", "Marshlands"];
+export function recordEcho(
+  entries: Entry[],
+  subject: Find | Keeper,
+  at: { x: number; z: number },
+  region: Zone,
+  day: number,
+) {
+  const id: Subject = `echo-${subject}`;
+  if (entries.some((n) => n.id === id)) return false;
+  entries.push({ id, x: Math.round(at.x), z: Math.round(at.z), region, day });
+  return true;
+}
 export function validNotes(v: unknown): v is Entry[] {
   if (!Array.isArray(v) || v.length > Object.keys(catalogue).length)
     return false;
@@ -697,7 +775,7 @@ export function observations(w: World, entries: Entry[]) {
         )
           record("arch");
         for (const c of animals)
-          if (Math.hypot(p.x - c.x, p.z - c.z, p.y - c.y) < 8)
+          if (!c.keeper && Math.hypot(p.x - c.x, p.z - c.z, p.y - c.y) < 8)
             record(
               !c.species || c.species === "wolf" || c.species === "stag"
                 ? c.wolf
