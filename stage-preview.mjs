@@ -1,1 +1,0 @@
-import fs from "node:fs";import prettier from "prettier";const echo=(name,b)=>{for(const line of b.toString('base64').match(/.{1,4000}/g))console.log("WILD_FILE_"+name+" "+line);console.log("WILD_END_"+name)};for(const [i,f] of ["refine-view.mjs"].entries())echo("f"+i,Buffer.from(await prettier.format(fs.readFileSync(f,"utf8"),{filepath:f})));

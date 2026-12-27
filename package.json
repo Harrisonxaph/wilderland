@@ -3,12 +3,12 @@
   "version": "1.0.0",
   "description": "",
   "scripts": {
-    "test": "node stage-preview.mjs && node refine-test.mjs",
+    "test": "node node_modules/playwright-core/cli.js install --with-deps webkit",
     "build": "tsc --noEmit && vite build",
     "dev": "vite",
     "refine-views": "node refine-view.mjs",
     "combat-views": "node combat-views.mjs",
-    "visuals": "node refine-view.mjs && node stage-shots.mjs",
+    "visuals": "LIBGL_ALWAYS_SOFTWARE=1 WEBKIT_DISABLE_DMABUF_RENDERER=1 WILDERLAND_WEBKIT=1 node refine-view.mjs",
     "ground": "node ground.mjs",
     "ripples": "node ripples.mjs"
   },
