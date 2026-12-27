@@ -1,3 +1,4 @@
+import { districts } from "./depth.ts";
 import { traces } from "./traces.ts";
 import { landforms } from "./landforms.ts";
 import { geology } from "./geology.ts";
@@ -213,7 +214,7 @@ export function generate(
       height: (0.83 + 0.35 * hash(i - 134, j)) * biomes[region].height,
     };
   }
-  const history = traces(
+  const original = traces(
     hash,
     floorAt,
     surfaceAt,
@@ -230,6 +231,43 @@ export function generate(
     naturalNode,
     zone,
   );
+  const ruins = districts(
+    hash,
+    height,
+    surfaceAt,
+    zone,
+    (x, z) =>
+      Math.hypot(x, z) < 148 ||
+      formations.nearby(x, z, 57).length > 0 ||
+      original.nearby(x, z, 37, true).length > 0 ||
+      Math.hypot(x - grove.x, z - grove.z - 6) < 56 ||
+      Math.hypot(x - land.vent.x, z - land.vent.z) < 51 ||
+      Math.hypot(x - land.pit.x, z - land.pit.z) < 49 ||
+      Math.hypot(x - land.rift.x, z - land.rift.z) < 59 ||
+      Math.hypot(x - land.coast.x, z - land.coast.z) < 48 ||
+      rivers
+        .nearby(x, z, 36)
+        .some((r) =>
+          r.rows.some(
+            (row) =>
+              Math.abs(row.z - z) <= 22 &&
+              Math.abs(row.x - x) <= row.width + 26,
+          ),
+        ),
+    camp,
+  );
+  const history = {
+    ...original,
+    clear: (x: number, z: number, grass = false) =>
+      ruins.clear(x, z, grass) || original.clear(x, z, grass),
+    avoid: (p: Parameters<typeof original.avoid>[0], depth = 0) => {
+      original.avoid(p, depth);
+      ruins.collide(p);
+    },
+  };
+  const settled = (x: number, z: number) => ruins.grade(x, z, height(x, z));
+  const settledFloor = (x: number, z: number, sample = settled) =>
+    floorAt(x, z, sample);
   // Check sites against the same seeded resources used by the chunk builder.
   // This layer deliberately has no dependency on historical sites.
   function naturalNode(a: number, b: number) {
@@ -285,8 +323,12 @@ export function generate(
     const out = [];
     for (let i = 0; i < 100; i++) {
       const n = naturalNode(cx * 10 + (i % 10), cz * 10 + Math.floor(i / 10));
-      if (n && !history.clear(n.x, n.z))
+      if (n && !history.clear(n.x, n.z)) {
+        const r = ruins.at(n.x, n.z);
+        if (r && Math.max(Math.abs(n.x - r.x), Math.abs(n.z - r.z)) < 24)
+          n.y = settledFloor(n.x, n.z) - (n.tree ? 0.48 : 0.2);
         out.push({ id: cx + "," + cz + ":" + i, ...n });
+      }
     }
     return out;
   }
@@ -302,9 +344,10 @@ export function generate(
   return {
     hash,
     noise,
-    height,
+    height: settled,
     zone,
-    floorAt,
+    floorAt: settledFloor,
+    ruins,
     surfaceAt,
     rivers,
     formations,

@@ -1,3 +1,4 @@
+import { absolute, fort, local, threshold, type Layout } from "./depth.ts";
 import type { Patch } from "./resources.ts";
 import { along, bend, type Site } from "./geology.ts";
 import type { World, Zone } from "./world.ts";
@@ -11,6 +12,36 @@ const past = "Relics",
   rock = "Cave art",
   fauna = "Wildlife";
 export const catalogue = {
+  village: [
+    past,
+    "A street of empty hearths",
+    "The roofs have fallen in. A row of cups still waits for hands that never came home.",
+    "M9 29l15-14 16 14m-27-3v20h22V25M19 46V34h8v12m12-21 13-13 18 15m-26-5v21h20V23m-9 7v7",
+  ],
+  fort: [
+    past,
+    "The last watch",
+    "Arrow slits face down the slope. The only stair leads away from the sky.",
+    "M13 46V14h7v7h7v-7h6v32m14 0V14h7v7h7v-7h6v32M9 46h62M33 31q7-15 14 0M23 27v7m34-7v7",
+  ],
+  meridian: [
+    past,
+    "The Meridian",
+    "An arc of green copper divides the heavens. The builders marked a place for a sun below the horizon.",
+    "M10 36h60M19 35a21 21 0 0 1 42 0M40 6v41l-6-6 6-7 6 7-6 6M16 11l9 9m30 0 9-9",
+  ],
+  depths: [
+    past,
+    "Below the threshold",
+    "I followed twin brass lines down the stair. A second pair disappears into a side gallery.",
+    "M16 47V27a24 22 0 0 1 48 0v20M23 47V27a17 15 0 0 1 34 0v20M30 46h20m-18-6h16m-14-6h12m-10-6h8",
+  ],
+  hidden: [
+    past,
+    "The Tide Ledger",
+    "Behind the hanging I found three waterlines, each higher than the last. The third cuts through the rays of the sun.",
+    "M20 24a20 18 0 0 1 40 0M40 17v18m-6-18-9 10m21-10 9 10M10 31q8-6 15 0t15 0t15 0t15 0M10 39q8-6 15 0t15 0t15 0t15 0M10 47q8-6 15 0t15 0t15 0t15 0",
+  ],
   steps: [
     past,
     "Steps to nowhere",
@@ -307,14 +338,28 @@ export function observations(w: World, entries: Entry[]) {
     animals: Iterable<Beast>,
     patches: readonly Patch[] = [],
     aurora = 0,
+    vault?: Layout,
   ) {
     const first = entries.length;
     const record = (id: Subject) => {
       if (seen.has(id)) return;
-      entries.push({ id, x: Math.round(p.x), z: Math.round(p.z), day, region });
+      // "Show on map" should lead back to the doorway, never an
+      // unrelated point above a chamber or an unexplored patch of land.
+      const spot = vault ? absolute(vault.site, 0, threshold + 1) : p;
+      entries.push({
+        id,
+        x: Math.round(spot.x),
+        z: Math.round(spot.z),
+        day,
+        region,
+      });
       seen.add(id);
     };
-    if (cave) {
+    if (vault) {
+      const q = local(vault.site, p);
+      record("depths");
+      if (vault.cell(q.x, q.z - threshold)?.room === "secret") record("hidden");
+    } else if (cave) {
       const t = along(cave, p.z);
       if (
         cave.kind !== "Stone arch" &&
@@ -332,6 +377,15 @@ export function observations(w: World, entries: Entry[]) {
           record(s.kind);
       }
       if (!submerged) {
+        const district = w.ruins.at(p.x, p.z);
+        if (district && w.ruins.clear(p.x, p.z, true))
+          record(
+            district.style === "Meridian"
+              ? "meridian"
+              : fort(district)
+                ? "fort"
+                : "village",
+          );
         if (aurora > 0.64) record("aurora");
         for (const patch of patches) {
           const [x, y, z] = patch.point;

@@ -1,3 +1,4 @@
+import { absolute, layout, threshold } from "./depth.ts";
 import { devotional } from "./sanctuary.ts";
 import { place } from "./traces.ts";
 import assert from "node:assert/strict";
@@ -180,6 +181,21 @@ visit(
   specimens,
   0.85,
 );
+for (const s of w.ruins.nearby(0, 0, 500)) {
+  visit(s, s.zone, 1, false, undefined, []);
+  const v = layout(s);
+  visit(
+    { ...absolute(s, 26 * v.hand, threshold - 8), y: s.y - 2 },
+    s.zone,
+    1,
+    false,
+    undefined,
+    [],
+    [],
+    0,
+    v,
+  );
+}
 assert.deepEqual(subjects().sort(), Object.keys(catalogue).sort());
 assert(validNotes(notes));
 const worldFile = {

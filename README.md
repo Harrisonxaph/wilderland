@@ -2,6 +2,12 @@
 
 Open [the production game](https://wilderland-three.vercel.app/) in a WebGL 2 browser. Move with the left stick or WASD, drag the view to orbit and press ↑ or Space to jump. Enter deep water to swim automatically and walk ashore to leave it. Tap **Pause** to see frame rates or switch on **Show FPS while playing**. Landscape gives the widest view.
 
+## World Depth · Phase 1.6
+
+Find abandoned villages, fortresses and the rare Meridian in the open world. Walk beneath the split sun to descend. The brass lines lead to the lower hall, and a side passage loops back. New field notes remember where to return. Existing worlds work without a restart.
+
+[World Depth guide, screenshots, verification and limitations](DEPTH.md)
+
 ## The first expedition
 
 The pack opens from the bag button or **B**. It pauses the world. Filter the inventory by Gear, Provisions, Materials or Stations. Start with a flint knife, hatchet, pick, fishing rod and two loaves. On the default seed, the meadow west of the trailhead holds quartz. Walk south to find field oaks. All five biomes and all recipes are available immediately.

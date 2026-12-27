@@ -187,6 +187,7 @@ export function sites(
       Math.abs(p.y - y) > 1 ||
       w.land.clear(x, z) ||
       w.history.clear(x, z) ||
+      w.ruins.clear(x, z, false, 24) ||
       w.formations.clear(x, z)
     )
       continue;

@@ -48,6 +48,19 @@ export function readWorld(source: string): Save {
       (typeof s.cave === "string" && /^-?\d+,-?\d+\/\d+$/.test(s.cave)),
   );
   check(
+    s.vault === undefined ||
+      (plain(s.vault) &&
+        !s.cave &&
+        !s.depth &&
+        typeof s.vault.id === "string" &&
+        /^-?\d{1,8},-?\d{1,8}$/.test(s.vault.id) &&
+        coordinate(s.vault.u) &&
+        Math.abs(s.vault.u) <= 40 &&
+        coordinate(s.vault.v) &&
+        s.vault.v <= 0 &&
+        s.vault.v >= -40),
+  );
+  check(
     Array.isArray(s.seen) &&
       s.seen.every(
         (id) => typeof id === "string" && /^-?\d{1,8},-?\d{1,8}$/.test(id),
@@ -115,6 +128,7 @@ export function readWorld(source: string): Save {
     dayIndex: s.dayIndex,
     depth: s.depth,
     cave: s.cave,
+    vault: s.vault,
     seen: s.seen,
     notes: s.notes,
     pins: s.pins,

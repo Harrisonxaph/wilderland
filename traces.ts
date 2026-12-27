@@ -70,6 +70,9 @@ export function traces(
   zone: (x: number, z: number, y: number) => Zone,
 ) {
   const cache = new Map<string, Trace[]>();
+  // Keep the original reservation when a saved camp hides a trace. Later
+  // layers can respect this footprint even after the player packs up.
+  const reserved = new WeakMap<Trace[], Trace[]>();
   function sites(i: number, j: number) {
     const key = i + "," + j,
       old = cache.get(key);
@@ -222,8 +225,10 @@ export function traces(
         camp.some(
           (p) => Math.hypot(p.x - result[n].x, p.z - result[n].z) < 2.65,
         )
-      )
+      ) {
+        if (!reserved.has(result)) reserved.set(result, result.slice());
         result.splice(n, 1);
+      }
     if (cache.size >= 24) cache.delete(cache.keys().next().value!);
     cache.set(key, result);
     return result;
@@ -242,12 +247,14 @@ export function traces(
     }
     return local;
   }
-  function nearby(x: number, z: number, d: number) {
+  function nearby(x: number, z: number, d: number, includeReserved = false) {
     const result: Trace[] = [];
     for (let i = cell(x - d); i <= cell(x + d); i++)
-      for (let j = cell(z - d); j <= cell(z + d); j++)
-        for (const s of sites(i, j))
+      for (let j = cell(z - d); j <= cell(z + d); j++) {
+        const list = sites(i, j);
+        for (const s of includeReserved ? (reserved.get(list) ?? list) : list)
           if (Math.hypot(s.x - x, s.z - z) < d) result.push(s);
+      }
     return result;
   }
   function clear(x: number, z: number, grass = false) {

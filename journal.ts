@@ -1,3 +1,4 @@
+import type { VaultSave } from "./depth.ts";
 import { catalogue, validNotes, type Entry } from "./observations.ts";
 import { backupPanel } from "./backups.ts";
 import { items, type Station, type Survival } from "./provisions.ts";
@@ -10,6 +11,7 @@ export type Save = Point & {
   yaw: number;
   depth?: number;
   cave?: string;
+  vault?: VaultSave;
   hour: number;
   dayIndex?: number;
   seen: string[];

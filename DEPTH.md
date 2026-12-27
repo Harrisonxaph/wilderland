@@ -1,0 +1,64 @@
+# Wilderland · World Depth 1.6
+
+[Play the production game](https://wilderland-three.vercel.app/) · [Controls and saves](README.md) · [Art sources](ART.md)
+
+Follow the broken paving to an arch marked with the split sun. Walk through it with the left stick or WASD. The brass lines connect both stairs. A side gallery leads back to the first hall. Look behind the worn hanging in the opposite wing. Return up the entrance stair toward daylight to leave. **Map → Field notes → Show on map** points underground observations back to the entrance.
+
+The sites are unmarked until approached. No item, quest, level, character stat or biome permission is needed. The five new illustrated field notes are observations. They confer no rewards. The pre-existing overworld activities remain in the game. This pass adds no survival, combat, treasure, crafting, character progression or encounter logic.
+
+## Gameplay captures
+
+These are in-engine screenshots from the production build on Linux Playwright WebKit with a 960 × 540 touch viewport. The capture script loads isolated saves at the listed sites and fixes clear weather and time using the existing inspection mode. The game renders the character, world and HUD. These are not physical iPhone photographs or measurements.
+
+![Approaching the mountain gate](review/WatchRoad.jpg)
+
+![Street through the ruined meadow settlement](review/Hearthfield.jpg)
+
+![The nave and descending route](review/RootHalls.jpg)
+
+<details>
+<summary>Locations, interiors and discoveries on seed 732 · spoilers</summary>
+
+| Place | Centre X, Z | What to look for |
+| --- | --- | --- |
+| [Hearthfield](review/Hearthfield.jpg) | −186, 54 | Four walk-in houses, open rafters, abandoned vessels |
+| [Yewfold](review/Yewfold.jpg) | −190, −68 | Tall gables and overgrown timber frames |
+| [Reed Court](review/ReedCourt.jpg) | −404, −50 | Reed roofs, plank thresholds, the Silt Archive |
+| [Cairnwatch](review/Cairnwatch.jpg) | 186, −286 | Snow-capped towers and vaulted gate |
+| [Salt Ward](review/SaltWard.jpg) | 206, 220 | Pale ramparts, twin beacons, a single surviving light |
+| [The Meridian](review/Meridian.jpg) | 132, 200 | Rare open colonnade under a copper sky instrument |
+
+[Lower chamber](review/SunChamber.jpg) · [Concealed record of the flood](review/TideLedger.jpg)
+
+On this seed the hidden wing at Hearthfield is on the left when descending. Turn left in the first hall, cross the narrow gallery, then double back toward the entrance side of the district behind the draped screen. The short passage turns left again.
+
+</details>
+
+## Generation and traversal
+
+- Each 160 m cell has a deterministic set of candidate terraces, using the existing seed with independent salts. The gate faces a downhill cardinal direction. The search is denser near the starting region, outside a 148 m spawn buffer. Approximately 9.5% of candidate styles use the Meridian. No specific landmark is guaranteed within a fixed walking distance on arbitrary seeds.
+- The generator rejects conflicts with earlier discoveries, river rows, caves, exceptional landforms and saved stations. It grades the central 24 m square to the site elevation and eases back to the seeded terrain over 9 m. Rendered terrain and the movement sampler share the same vertices. Vegetation and resources are cleared locally. Existing resource IDs elsewhere retain their original coordinates.
+- The chamber plan assembles 4 m cells, mirroring wings, varying the side connection and loop length, and widening the sanctum below forts and the Meridian. Walls, columns, screens and altar share a footprint between collision and rendering. Stairs have a smooth collision slope under visible treads. The camera checks wall segments, lintels and ceilings.
+- The layout exposes five unoccupied local coordinates for possible later encounters, a boss, treasure, gathering and crafting. These are metadata only. They belong to the interior layer, relative to the door. No spawners consume them.
+- Save version 1 keeps the original seed, world-space position, map, notes, inventory and changes. Inside, X and Z hold a safe outdoor landing. An optional vault record holds the cell ID and local position. Reload validates the room and wall clearance before entering. Invalid interior locations fall back to the landing. Import rejects malformed or contradictory layer data. Underground movement does not uncover the land above it.
+
+## Verification
+
+Run the following with Node 24, Chromium and Playwright's Python WebKit browser installed. Serve the built dist directory on 127.0.0.1 port 3000 for browser checks.
+
+| Check | Coverage |
+| --- | --- |
+| `npm run build` | TypeScript and Vite production bundle |
+| `npm test` | Existing interaction, environment, river, terrain, graphics, audio, browser and save tests, plus the new world depth test |
+| `node depth-test.mjs` | 472 districts within 1,200 m across seeds 732, 0, 1, −505, 31, 42, 354 and 9031. All six surface styles appeared on each. 16 interior floor plans. 403,551 route steps, tile connectivity, entrance and return, camera wall tests, camp precedence, anchor clearance, cache eviction and save round trips |
+| `python depth_smoke.py` | WebKit captures, five new observations, walk in, reload inside and walk out |
+| `node depth-touch.mjs` | Chromium portrait stick input, field notes, pin preservation, reload, orientation change and exit |
+| `node depth-profile.mjs` | 2,400 simulated updates of placement, collision, camera and scene management. Excludes GPU work, surrounding terrain rendering, audio and animation |
+
+## Mobile budget and limitations
+
+A district uses a single vertex-coloured mesh per visible LOD. Distant buildings shed details. The surface streams within about 123 m with a 55/70 m hysteresis band. Approaching a portal prepares one interior incrementally. The interior scene bypasses outdoor rendering, water reflection, sky, weather particles and distant terrain updates. Its lighting uses textured stone, analytical pools of light, a contact shadow and fog. Outdoor geometry stays resident for the return. The underlying scene, player rig and equipment are reused.
+
+The three underground WebKit captures each reported **4 draw calls and 31,566 triangles** including the avatar. The six street captures reported **42–53 draw calls and 87,889–113,500 triangles** in their sampled main passes. These are point samples of renderer counters. They do not measure total GPU cost, sustained frame rate or thermal behaviour. Cold starts, shader compilation, LOD changes, doorway transitions and returning to a cold surface can still hitch. Vite warns about the size of the single JavaScript bundle. **30 FPS on a physical iPhone or iPad remains unverified for this build.** Use Pause → Show FPS and Save performance report to measure on device.
+
+The doorway switches between two walkable scenes. There is no continuous sightline between the exterior and interior. The plan families and flood motif recur. Towers have accessible ground floors only. Small rubble and hanging decorations are visual details, and the camera can move close to the avatar near corners. The tests exercise every sampled site from its approach and cannot prove every possible route across an unbounded landscape. Older saves can see different ground and vegetation inside a new terrace, including the loss of a former gathering spot. The earlier landscape and camps have placement priority.

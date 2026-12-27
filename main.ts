@@ -1,3 +1,6 @@
+import { descent } from "./descent.ts";
+import { depthView } from "./depthView.ts";
+import { names, vaultName } from "./depth.ts";
 import { observations } from "./observations.ts";
 import { campaign } from "./campaign.ts";
 import { patchGeometry } from "./patchArt.ts";
@@ -147,8 +150,7 @@ scene.add(caves.group);
 const outsideGround = new T.Group();
 scene.add(outsideGround);
 const mouth = new T.Box3();
-const { floorAt } = travel,
-  terrain = stream(outsideGround, world, groundMap, ripples, depths.bed);
+const terrain = stream(outsideGround, world, groundMap, ripples, depths.bed);
 const terrestrial = new T.Group();
 scene.add(terrestrial);
 function batch(
@@ -675,6 +677,14 @@ const observe = observations(world, log.data.notes!);
 let nextVisit = 0;
 p.x = log.data.x;
 p.z = log.data.z;
+const under = descent(
+  world,
+  p,
+  depth || travel.current ? undefined : log.data.vault,
+);
+const places = depthView(world, scene, groundMap);
+const floorAt = (x: number, z: number) =>
+  under.current ? under.floor(x, z) : travel.floorAt(x, z);
 let resourcesDirty = false,
   shoulder = 0;
 const game = campaign(
@@ -692,7 +702,14 @@ const game = campaign(
   },
   clearInput,
   () => {
-    Object.assign(log.data, { x: 0, z: 0, depth: 0, cave: undefined, yaw: 0 });
+    Object.assign(log.data, {
+      x: 0,
+      z: 0,
+      depth: 0,
+      cave: undefined,
+      vault: undefined,
+      yaw: 0,
+    });
     log.save();
     location.reload();
   },
@@ -766,14 +783,18 @@ renderer.setAnimationLoop((t) => {
     priorZ = p.z;
   p.x += dx * step * pace;
   p.z += dz * step * pace;
-  const loaded = terrain.load(p.x, p.z);
+  // Warm the outdoor tiles near the exit, including a cold start from an interior save.
+  const loaded =
+    under.current && under.local(p.x, p.z).z < -2
+      ? undefined
+      : terrain.load(p.x, p.z);
   if (loaded) {
     obstacles = loaded;
     shore.rebuild(terrain.tiles.values());
     cell = "";
   }
   const id = Math.floor(p.x / 4) + "," + Math.floor(p.z / 4);
-  if (id !== cell) {
+  if (!under.current && id !== cell) {
     cell = id;
     regroup();
     fieldNodes = obstacles.filter(
@@ -797,15 +818,19 @@ renderer.setAnimationLoop((t) => {
       p.z += ((p.z - b) * (r - d)) / d;
     }
   }
-  if (!travel.current) {
+  if (!travel.current && !under.current) {
     for (const q of Object.values(game.life.stations)) avoid(q.x, q.z, 0.94);
     for (const root of sanctuary.roots) avoid(root.x, root.z, root.r);
     for (const { x: a, z: b, s, tree } of nearby) {
       avoid(a, b, 0.22 + s * (tree ? 0.18 : 0.79));
     }
   }
-  travel.move(p, priorX, priorZ, depth);
+  if (!under.current) travel.move(p, priorX, priorZ, depth);
   const cave = travel.current;
+  if (!cave && !depth) under.move(p, priorX, priorZ);
+  const vault = under.current;
+  const q = vault ? under.local(p.x, p.z) : undefined;
+  const room = q ? vault?.cell(q.x, q.z)?.room : undefined;
   if (speed) {
     const turn = Math.atan2(-dx, -dz) - hero.rotation.y;
     hero.rotation.y +=
@@ -815,13 +840,15 @@ renderer.setAnimationLoop((t) => {
   jump = max(0, jump + vy * dt);
   if (!jump) vy = 0;
   const groundY = floorAt(p.x, p.z),
-    surface = cave
-      ? cave.kind === "Waterfall cave"
-        ? cave.base
-        : 0
-      : world.surfaceAt(p.x, p.z);
-  swimming = groundY < -0.92 && !jump;
-  p.y = max(-0.92, groundY) + jump;
+    surface = vault
+      ? groundY - 1
+      : cave
+        ? cave.kind === "Waterfall cave"
+          ? cave.base
+          : 0
+        : world.surfaceAt(p.x, p.z);
+  swimming = !vault && groundY < -0.92 && !jump;
+  p.y = (vault ? groundY : max(-0.92, groundY)) + jump;
   if (!swimming) {
     vertical = nudge = 0;
     divePointer = -1;
@@ -853,9 +880,19 @@ renderer.setAnimationLoop((t) => {
   body.position.z = -sin(body.rotation.x) * prone;
   dive.hidden = !swimming;
   rise.hidden = !swimming;
-  const region = world.zone(p.x, p.z, groundY);
+  const region = vault?.site.zone ?? world.zone(p.x, p.z, groundY);
+  const district =
+    !vault && !cave && world.ruins.clear(p.x, p.z, true)
+      ? world.ruins.at(p.x, p.z)
+      : undefined;
   const name =
-    (cave?.kind ?? region) +
+    (vault
+      ? room === "secret"
+        ? "The Tide Ledger"
+        : vaultName(vault.site)
+      : district
+        ? names[district.style]
+        : (cave?.kind ?? region)) +
     (swimming
       ? depth > 0.05
         ? " · " + depth.toFixed(1) + " m"
@@ -869,7 +906,7 @@ renderer.setAnimationLoop((t) => {
     el("#jump").style.visibility = swimming ? "hidden" : "";
   }
   terrain.contact.value.copy(p);
-  horizon.follow(p.x, p.z);
+  if (!vault) horizon.follow(p.x, p.z);
   const atSurface = !submerged && groundY < surface - 0.07 && !jump;
   wake.update(p.x, p.z, atSurface, speed, dt);
   water.material.uniforms.swimmer.value.set(p.x, atSurface ? 1 : 0, p.z);
@@ -945,7 +982,7 @@ renderer.setAnimationLoop((t) => {
   // Shift over the right shoulder to see the bite indicator or bow target
   // past the hood. Preserve the existing camera ray for ordinary travel.
   shoulder +=
-    ((game.aiming && !swimming && !cave ? 1 : 0) - shoulder) *
+    ((game.aiming && !swimming && !cave && !vault ? 1 : 0) - shoulder) *
     (1 - Math.exp(-10 * dt));
   if (shoulder < 0.001) shoulder = 0;
   if (submerged) {
@@ -961,16 +998,16 @@ renderer.setAnimationLoop((t) => {
       )
       .add(p);
     camera.position.y = max(
-      0.18,
+      vault ? -100 : 0.18,
       camera.position.y,
       floorAt(camera.position.x, camera.position.z) + 0.55,
-      (cave
+      (vault || cave
         ? surface
         : travel.cameraWater(camera.position.x, camera.position.z)) + 0.23,
     );
     // A cliff rim can hide the entire body even if the ray to the head
     // clears the terrain. Protect the lower torso on the new steep walls.
-    const wall = !cave && world.land.cliff(p.x, p.z) > 0.1;
+    const wall = !vault && !cave && world.land.cliff(p.x, p.z) > 0.1;
     const targetY = p.y + (wall ? 0.38 : 1.6);
     const steps = wall ? 16 : 8;
     for (let i = 1; i < steps; i++) {
@@ -990,18 +1027,24 @@ renderer.setAnimationLoop((t) => {
       p.z - 0.74 * shoulder * sin(yaw),
     );
   }
-  travel.clip(camera, p, submerged ? -depth + 0.31 : p.y + 1.6);
-  if (!submerged) refreshMeadow();
-  log.discover(p.x, p.z);
-  Object.assign(log.data, {
-    x: p.x,
-    z: p.z,
-    hour,
-    dayIndex,
-    yaw,
-    depth,
-    cave: cave?.id,
-  });
+  if (!vault) travel.clip(camera, p, submerged ? -depth + 0.31 : p.y + 1.6);
+  if (!cave && !submerged) under.clip(camera, p);
+  if (!submerged && !vault) refreshMeadow();
+  if (!vault) log.discover(p.x, p.z);
+  Object.assign(
+    log.data,
+    {
+      x: p.x,
+      z: p.z,
+      hour,
+      dayIndex,
+      yaw,
+      depth,
+      cave: cave?.id,
+      vault: undefined,
+    },
+    under.save(p),
+  );
   let restored = false;
   if (t - saved > 3000) {
     saved = t;
@@ -1032,13 +1075,13 @@ renderer.setAnimationLoop((t) => {
     {
       yaw,
       region,
-      rain: front.rain,
+      rain: vault ? 0 : front.rain,
       night: hour < 6 || hour > 19,
       swimming,
       submerged,
-      cave: !!cave,
+      cave: !!cave || !!vault,
       moving: !!speed,
-      land: !cave && !jump && !swimming && groundY >= surface - 0.08,
+      land: !vault && !cave && !jump && !swimming && groundY >= surface - 0.08,
       nodes: fieldNodes,
       resources,
     },
@@ -1056,11 +1099,75 @@ renderer.setAnimationLoop((t) => {
         game.herd.values(),
         resources?.patches,
         front.aurora,
+        vault,
       )
     ) {
       el("#atlas").classList.add("newNote");
       el("#notes").classList.add("newNote");
     }
+  }
+  if (lastYaw !== yaw) {
+    lastYaw = yaw;
+    marks.forEach((m, i) => {
+      const a = (i * PI) / 24 + yaw;
+      m.style.transform =
+        "translateX(" + Math.atan2(sin(a), cos(a)) * 228 + "px)";
+    });
+  }
+  if (lastMinute !== Math.floor(hour * 60)) {
+    lastMinute = Math.floor(hour * 60);
+    el("#time span").textContent = [
+      Math.floor(hour),
+      Math.floor((hour % 1) * 60),
+    ]
+      .map((n) => String(n).padStart(2, "0"))
+      .join(":");
+  }
+  const a = ((hour - 6) * PI) / 12,
+    day = clamp(0.38 + sin(a) * 2.4, 0, 1);
+  places.update(hero, camera, vault, seconds);
+  if (vault) {
+    // Leave the surface scene resident. No sky, water passes or surface streaming below ground.
+    sound.update(
+      p.x,
+      p.z,
+      region,
+      day,
+      false,
+      Infinity,
+      stride,
+      speed > 0 && !jump,
+      false,
+      "Mountain cave",
+      0,
+      0,
+    );
+    renderer.render(places.inside, camera);
+    frameNo++;
+    if (probe)
+      Object.assign(probe, {
+        x: p.x,
+        z: p.z,
+        vault: vault.site.id,
+        local: q,
+        room,
+        district: null,
+        yaw,
+        hour,
+        region,
+        seed: log.data.seed,
+        depth,
+        submerged,
+        swimming,
+        bed: groundY,
+        cameraY: camera.position.y,
+        notes: log.data.notes?.map((n) => n.id),
+        frames: frameNo,
+        draws: renderer.info.render.calls,
+        triangles: renderer.info.render.triangles,
+      });
+    sampleFrame(region);
+    return;
   }
   const compact = detailRange < 32;
   const drops = weather.update(
@@ -1071,8 +1178,7 @@ renderer.setAnimationLoop((t) => {
   );
   sky.material.uniforms.aurora.value = front.aurora;
   const flash = cave || submerged ? 0 : front.flash;
-  const a = ((hour - 6) * PI) / 12,
-    day = clamp(0.38 + sin(a) * 2.4, 0, 1);
+
   const altitude = T.MathUtils.smoothstep(p.y, 12, 39);
   const dusk = 1 - T.MathUtils.smoothstep(sin(a), 0.04, 0.64);
   sky.material.uniforms.night.value = 1 - day;
@@ -1190,23 +1296,6 @@ renderer.setAnimationLoop((t) => {
   water.material.uniforms.time.value = t * 0.001;
   water.material.uniforms.light.value =
     day * (1 - 0.46 * front.rain) + flash * 0.21;
-  if (lastYaw !== yaw) {
-    lastYaw = yaw;
-    marks.forEach((m, i) => {
-      const a = (i * PI) / 24 + yaw;
-      m.style.transform =
-        "translateX(" + Math.atan2(sin(a), cos(a)) * 228 + "px)";
-    });
-  }
-  if (lastMinute !== Math.floor(hour * 60)) {
-    lastMinute = Math.floor(hour * 60);
-    el("#time span").textContent = [
-      Math.floor(hour),
-      Math.floor((hour % 1) * 60),
-    ]
-      .map((n) => String(n).padStart(2, "0"))
-      .join(":");
-  }
   renderer.shadowMap.autoUpdate = false;
   // Stagger the offscreen pass with shadow updates.
   camera.updateMatrixWorld();
@@ -1288,6 +1377,10 @@ renderer.setAnimationLoop((t) => {
   renderer.render(scene, camera);
   if (probe)
     Object.assign(probe, {
+      vault: null,
+      local: null,
+      room: null,
+      district: district?.id ?? null,
       x: p.x,
       z: p.z,
       swimming,
@@ -1386,6 +1479,9 @@ renderer.setAnimationLoop((t) => {
       frames: frameNo,
     });
 
+  sampleFrame(region);
+});
+function sampleFrame(region: ReturnType<typeof world.zone>) {
   const sample = measure(
     clock.getDelta(),
     region,
@@ -1408,4 +1504,4 @@ renderer.setAnimationLoop((t) => {
       pendingResize = true;
     }
   }
-});
+}
