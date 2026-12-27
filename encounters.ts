@@ -73,6 +73,8 @@ export type Arrow = Position & {
   life: number;
   damage: number;
   kind: Weakness;
+  returnable?: Item;
+  aimed?: boolean;
 };
 export const ranged = (id: Item | undefined) =>
   id === "bow" || id === "longbow" || id === "recurve";
@@ -144,6 +146,42 @@ export function encounters(
   const geometry = obstacles(w, l, changes);
   const herd = new Map<string, Beast>(),
     arrows: Arrow[] = [];
+  let locked = false,
+    focus: Beast | undefined,
+    threat: number | undefined,
+    chain = 0,
+    comboTime = 0,
+    heavy = false,
+    power = 1;
+  const controls = { numbers: true, auto: true, stance: 0 };
+  const falls: { c: Beast; left: number }[] = [];
+  const bursts: {
+    x: number;
+    y: number;
+    z: number;
+    age: number;
+    metal: boolean;
+  }[] = [];
+  function burst(q: Position, metal = false) {
+    if (bursts.length === 5) bursts.shift();
+    bursts.push({ x: q.x, y: q.y + 0.82, z: q.z, age: 0, metal });
+  }
+  function shove(c: Beast, p: Position) {
+    const a = Math.atan2(c.x - p.x, c.z - p.z);
+    for (let i = 0; i < 4; i++) {
+      const x = c.x + 0.18 * Math.sin(a),
+        z = c.z + 0.18 * Math.cos(a),
+        y = w.floorAt(x, z);
+      if (
+        geometry.blocked(x, y, z, true) ||
+        Math.abs(y - c.y) > 0.24 ||
+        y < w.surfaceAt(x, z) + 0.1 ||
+        w.history.clear(x, z)
+      )
+        break;
+      Object.assign(c, { x, y, z });
+    }
+  }
   let tick = 0,
     cooldown = 0,
     hurt = 0,
@@ -233,7 +271,9 @@ export function encounters(
     const data = beasts[c.species];
     const counter = c.exposed > 0;
     const damage = damageFor(base, kind, data.weak, counter);
-    play("hit");
+    const plated = ["crab", "ram"].includes(data.form);
+    play(plated ? "parry" : kind === "axe" ? "chop" : "hit");
+    burst(c, plated);
     c.hp -= damage;
     c.flash = 0.21;
     c.flee = 5;
@@ -250,15 +290,18 @@ export function encounters(
     )
       stagger(c, 0.74);
     if (c.hp > 0) {
-      notice(
-        (counter ? "Counter" : data.weak === kind ? "Weak point" : title(c)) +
-          " · −" +
-          damage,
-      );
+      if (controls.numbers)
+        notice(
+          (counter ? "Counter" : data.weak === kind ? "Weak point" : title(c)) +
+            " · −" +
+            damage,
+        );
       return;
     }
     changes[c.id] = Date.now() + (c.elite ? 600000 : 240000);
     herd.delete(c.id);
+    if (falls.length >= 3) falls.shift();
+    falls.push({ c, left: 1.6 });
     const n = c.elite ? 3 : 1;
     give(l, {
       hide: 1,
@@ -275,7 +318,7 @@ export function encounters(
         (c.elite ? " · Amethyst" : ""),
     );
   }
-  function target(p: Position, yaw: number, bow: boolean) {
+  function target(p: Position, yaw: number, bow: boolean, extra = 0) {
     const reach =
       bow && ranged(l.gear.weapon)
         ? bowStats(l.gear.weapon, quiver(l)).range
@@ -284,7 +327,7 @@ export function encounters(
       score = Infinity;
     for (const c of herd.values()) {
       const d = distance(c, p);
-      if (d > reach) continue;
+      if (d > Math.max(extra, reach)) continue;
       const dot =
         ((p.x - c.x) * Math.sin(yaw) + (p.z - c.z) * Math.cos(yaw)) /
         Math.max(0.001, Math.hypot(c.x - p.x, c.z - p.z));
@@ -293,6 +336,7 @@ export function encounters(
       const priority =
         d * (bow ? 1 + 3 * (1 - dot) : 1) +
         (c.exposed > 0 ? -4 : c.wolf && c.angry ? -2 : 0);
+      if (locked && focus === c) return c;
       if (priority < score) {
         score = priority;
         best = c;
@@ -304,11 +348,12 @@ export function encounters(
     const stats = arm(weapon),
       bow = ranged(weapon),
       magic = weapon === "wand";
-    if (bow || magic) {
+    const throwSpear = weapon === "spear" && heavy;
+    if (bow || magic || throwSpear) {
       const ammo = quiver(l),
         shot = bowStats(weapon, ammo);
       if (bow) give(l, { [ammo!]: -1 });
-      play(bow ? "bow" : "arc");
+      play(magic ? "arc" : "bow");
       const seconds = c
         ? Math.max(0.06, Math.hypot(p.x - c.x, p.z - c.z) / 28)
         : 1;
@@ -319,9 +364,11 @@ export function encounters(
         vx: -Math.sin(angle) * 28,
         vz: -Math.cos(angle) * 28,
         vy: c ? (c.y - p.y - 0.51) / seconds + 2.6 * seconds : 0,
-        life: ((bow ? shot.range : stats.range) + 0.2) / 28,
-        damage: bow ? shot.damage : stats.damage,
-        kind: bow ? "arrow" : "magic",
+        life: ((throwSpear ? 13 : bow ? shot.range : stats.range) + 0.2) / 28,
+        damage: Math.round((bow ? shot.damage : stats.damage) * power),
+        returnable: bow ? ammo : undefined,
+        aimed: bow && heavy && !!c && Math.abs(Math.sin(angle - facing)) < 0.14,
+        kind: throwSpear ? "spear" : bow ? "arrow" : "magic",
       });
     } else {
       play("swipe");
@@ -333,12 +380,38 @@ export function encounters(
       )
         return;
       const worn = wear(l, weapon);
-      hit(c, stats.damage, stats.kind);
+      const bash = guarded && l.gear.shield && oneHand(weapon);
+      hit(c, bash ? 9 : Math.round(stats.damage * power), stats.kind);
+      if (bash || heavy || chain === 3) {
+        if (!c.poise) stagger(c, 0.72);
+        shove(c, p);
+      }
+      if (weapon === "waraxe" && heavy) {
+        for (const b of herd.values())
+          if (
+            b !== c &&
+            b.wolf &&
+            distance(b, p) < 3.2 &&
+            !geometry.obscured(p, b) &&
+            (p.x - b.x) * Math.sin(angle) + (p.z - b.z) * Math.cos(angle) > 0
+          )
+            hit(b, 24, "axe");
+      }
       if (worn) notice("Weapon worn · Repair at a forge");
     }
   }
-  function strike(p: Position, yaw: number) {
+  function strike(p: Position, yaw: number, draw = 0, sprint = false) {
     if (cooldown > 0 || recoil > 0 || pending || rolling > 0 || !l.hp) return;
+    if (
+      controls.auto &&
+      ranged(l.gear.weapon) &&
+      !quiver(l) &&
+      l.bag.knife &&
+      draw > 0
+    ) {
+      l.gear.weapon = "knife";
+      notice("Drawing knife");
+    }
     const weapon = l.gear.weapon ?? "knife",
       bow = ranged(weapon),
       ammo = quiver(l);
@@ -348,12 +421,15 @@ export function encounters(
       notice("Out of arrows · Open Fletching");
       return;
     }
-    if (l.energy < stats.energy) {
+    const charged = draw >= 0.46;
+    const cost = stats.energy + (charged ? 6 : 0);
+    if (l.energy < cost) {
       notice("Catch your breath");
       return;
     }
-    const c = target(p, yaw, projectile);
-    if (c && geometry.obscured(p, c, projectile)) {
+    const throwing = charged && weapon === "spear";
+    const c = target(p, yaw, projectile || throwing, throwing ? 13 : 0);
+    if (c && geometry.obscured(p, c, projectile || throwing)) {
       notice(
         projectile
           ? "Shot blocked · Move sideways"
@@ -361,22 +437,36 @@ export function encounters(
       );
       return;
     }
-    guarded = false;
-    l.energy -= stats.energy;
+    const bash = guarded && l.gear.shield && oneHand(weapon);
+    heavy = charged && !bash;
+    chain =
+      weapon === "sword" && !heavy && !bash
+        ? comboTime > 0
+          ? (chain % 3) + 1
+          : 1
+        : 0;
+    comboTime = 1.04;
+    power =
+      (heavy ? 1.52 : chain === 3 ? 1.32 : 1) *
+      (sprint && !projectile ? 1.16 : 1) *
+      (c && p.y - c.y > 0.7 ? 1.11 : 1);
+    l.energy -= cost;
     if (l.effects?.respite) {
       delete l.effects.respite;
       if (!Object.keys(l.effects).length) delete l.effects;
     }
-    cooldown = swing = stats.delay;
+    cooldown = swing = stats.delay + (heavy ? 0.21 : 0);
     const angle = c ? Math.atan2(p.x - c.x, p.z - c.z) : yaw;
-    if (arm(weapon).draw)
+    if (arm(weapon).draw && !bash)
       pending = { weapon, angle, id: c?.id, time: arm(weapon).draw };
     else release(p, weapon, angle, c);
+    guarded = false;
     return angle;
   }
   function counter(c: Beast) {
     c.exposed = 1.25;
     opening = 1.25;
+    guarded = false;
     stagger(c, 0.88);
     play("parry");
   }
@@ -405,7 +495,14 @@ export function encounters(
     const cost = shield ? 7 : 13;
     const blocked = guarded && front && l.energy >= cost;
     if (blocked) {
+      burst(p, true);
       l.energy -= cost;
+      if (shield && pattern === "spit" && guardAge <= 0.35) hit(c, 12, "magic");
+      if (l.gear.weapon === "spear" && pattern === "rush") {
+        hit(c, 22, "spear");
+        counter(c);
+        return;
+      }
       if (guardAge <= (shield ? 0.35 : 0.19)) {
         counter(c);
         return;
@@ -415,6 +512,11 @@ export function encounters(
         notice("Blocked");
         return;
       }
+    }
+    if (guarded && !blocked && front) {
+      guarded = false;
+      recoil = 0.41;
+      notice("Guard broken");
     }
     const defence =
       l.gear.coat === "mail"
@@ -436,6 +538,7 @@ export function encounters(
     );
     const worn = wear(l, l.gear.coat);
     play("bite");
+    burst(p, !!l.gear.coat);
     l.hp = Math.max(0, l.hp - damage);
     hurt = 1.1;
     if (
@@ -465,6 +568,18 @@ export function encounters(
     yaw = facing,
   ) {
     geometry.index(nearby);
+    comboTime = Math.max(0, comboTime - dt);
+    for (let i = falls.length - 1; i >= 0; i--)
+      if ((falls[i].left -= dt) <= 0) falls.splice(i, 1);
+    for (let i = bursts.length - 1; i >= 0; i--)
+      if ((bursts[i].age += dt) > 0.33) bursts.splice(i, 1);
+    if (locked) {
+      if (!focus || !herd.has(focus.id) || distance(p, focus) > 20)
+        focus = [...herd.values()]
+          .filter((c) => c.wolf && distance(c, p) < 16)
+          .sort((a, b) => distance(a, p) - distance(b, p))[0];
+    } else focus = undefined;
+    threat = undefined;
     facing = yaw;
     if (guarded) guardAge += dt;
     {
@@ -604,6 +719,7 @@ export function encounters(
       c.moving = false;
       if (!c.angry || c.stagger > 0) c.windup = 0;
       if (c.stagger > 0) continue;
+      if (c.angry) threat = Math.atan2(p.x - c.x, p.z - c.z);
       if (c.windup > 0) {
         c.windup = Math.max(0, c.windup - delta);
         if (!c.windup) {
@@ -712,7 +828,15 @@ export function encounters(
             break;
           }
         if (victim) {
-          hit(victim, a.damage, a.kind);
+          const weakPoint =
+            a.aimed && Math.hypot(victim.x - a.x, victim.z - a.z) < 0.83;
+          hit(victim, Math.round(a.damage * (weakPoint ? 1.17 : 1)), a.kind);
+          if (
+            a.returnable &&
+            victim.hp <= 0 &&
+            w.hash(Math.floor(victim.x), Math.floor(victim.z)) < 0.56
+          )
+            give(l, { [a.returnable]: 1 });
           a.life = 0;
           break;
         }
@@ -728,6 +852,24 @@ export function encounters(
     guard,
     dodge,
     revive,
+    falls,
+    bursts,
+    controls,
+    toggleLock() {
+      locked = !locked;
+    },
+    get focus() {
+      return focus;
+    },
+    get locked() {
+      return locked;
+    },
+    get threat() {
+      return threat;
+    },
+    get combo() {
+      return chain;
+    },
     hazards: hazardsHere,
     patrol,
     get alert() {

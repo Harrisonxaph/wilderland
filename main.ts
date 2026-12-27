@@ -607,7 +607,19 @@ el("#resume").onclick = () => menu.close();
 onkeydown = (e) => {
   if (game.paused || menu.open || book.open) return;
   if (
-    ["KeyB", "KeyG", "KeyF", "Tab", "KeyR", "KeyC", "KeyV"].includes(e.code)
+    [
+      "KeyB",
+      "KeyG",
+      "KeyF",
+      "Tab",
+      "KeyR",
+      "KeyC",
+      "KeyV",
+      "KeyX",
+      "KeyT",
+      "KeyZ",
+      ...Array.from({ length: 7 }, (_, i) => "Digit" + (i + 1)),
+    ].includes(e.code)
   ) {
     e.preventDefault();
     if (!e.repeat) game.key(e.code);
@@ -626,6 +638,7 @@ onkeydown = (e) => {
 onkeyup = (e) => {
   keys.delete(e.code);
   if (e.code === "KeyC") game.unblock();
+  if (e.code === "KeyR") game.loose();
 };
 const stick = el("#stick");
 function move(e: PointerEvent) {
@@ -855,6 +868,11 @@ renderer.setAnimationLoop((t) => {
     pendingResize = false;
   }
   viewingSite = false;
+  if (game.focus && !swimming && look < 0) {
+    const a = Math.atan2(p.x - game.focus.x, p.z - game.focus.z) - yaw;
+    yaw += Math.atan2(sin(a), cos(a)) * Math.min(1, clock.getDelta() * 7);
+    hero.rotation.y = yaw;
+  }
   const dt = min(0.065, clock.getDelta()),
     key = (k: string) => Number(keys.has("Key" + k)),
     roll = game.dodging > 0 && !swimming,
@@ -864,7 +882,18 @@ renderer.setAnimationLoop((t) => {
     x = roll ? (length > 0.2 ? ix / length : 0) : ix,
     z = roll ? (length > 0.2 ? iz / length : 1) : iz,
     speed = min(1, hypot(x, z)),
-    step = (dt * (roll ? 8 : game.guarding ? 2.5 : 5)) / max(1, hypot(x, z));
+    step =
+      (dt *
+        (roll
+          ? 8
+          : game.guarding
+            ? 2.5
+            : game.stance === 2
+              ? 2.25
+              : game.stance === 1 && game.life.energy > 4
+                ? 6.6
+                : 5)) /
+      max(1, hypot(x, z));
   const dx = x * cos(yaw) + z * sin(yaw),
     dz = z * cos(yaw) - x * sin(yaw);
   const slope = floorAt(p.x + dx * step, p.z + dz * step) - floorAt(p.x, p.z);
@@ -936,7 +965,9 @@ renderer.setAnimationLoop((t) => {
   const q = vault ? under.local(p.x, p.z) : undefined;
   const room = q ? vault?.cell(q.x, q.z)?.room : undefined;
   if (!cave && !vault) landscape.resolve(p, priorX, priorZ);
-  if (speed) {
+  if (speed && game.stance === 1 && !swimming && game.life.energy > 4)
+    game.life.energy = Math.max(0, game.life.energy - 18 * dt);
+  if (speed && !game.focus) {
     const turn = Math.atan2(-dx, -dz) - hero.rotation.y;
     hero.rotation.y +=
       Math.atan2(sin(turn), cos(turn)) * (1 - Math.exp(-19 * dt));
@@ -1106,6 +1137,22 @@ renderer.setAnimationLoop((t) => {
       ankle.rotation.x = angles.ankle;
     }
   }
+  if (roll && !reduce.matches) {
+    const phase = 1 - game.dodging / 0.34,
+      theta = 2 * Math.PI * phase;
+    body.rotation.x = -theta;
+    body.position.y += 0.68 * (1 - cos(theta));
+    body.position.z = 0.68 * sin(theta);
+    spine.rotation.x -= 0.38 * sin(phase * Math.PI);
+    for (const b of limbs) {
+      b.leg.rotation.x = 1.3;
+      b.shin.rotation.x = -1.7;
+    }
+  }
+  if (!swimming && game.stance === 2) {
+    body.position.y -= 0.17;
+    spine.rotation.x -= 0.23;
+  }
   // Shift over the right shoulder to see the bite indicator or bow target
   // past the hood. Preserve the existing camera ray for ordinary travel.
   shoulder +=
@@ -1150,7 +1197,10 @@ renderer.setAnimationLoop((t) => {
     }
     camera.lookAt(
       p.x + 0.74 * shoulder * cos(yaw),
-      p.y + 1.6 - 0.14 * shoulder,
+      p.y +
+        1.6 -
+        0.14 * shoulder +
+        (reduce.matches ? 0 : game.shake * 0.31 * sin(t * 0.055)),
       p.z - 0.74 * shoulder * sin(yaw),
     );
   }
