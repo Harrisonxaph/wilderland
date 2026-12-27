@@ -19,7 +19,8 @@ export const lore = {
 export function rollCost(l: Survival) {
   const g = l.gear;
   return (
-    16 +
+    16 -
+    (l.effects?.sea ? 2 : 0) +
     Number(g.head === "helm") * 2 +
     (g.legs === "greaves" ? 2 : g.legs === "wraps" ? -2 : 0)
   );

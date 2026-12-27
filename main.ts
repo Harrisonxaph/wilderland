@@ -774,7 +774,9 @@ const game = campaign(
   },
   clearInput,
   () => {
-    const spawn = spawnPoint(log.data.life?.home);
+    const camp = log.data.life?.bedroll;
+    const spawn = camp ? { ...camp, yaw: 0 } : spawnPoint(log.data.life?.home);
+    if (camp && log.data.life) delete log.data.life.bedroll;
     Object.assign(log.data, {
       x: spawn?.x ?? 0,
       z: spawn?.z ?? 0,
@@ -796,6 +798,16 @@ const game = campaign(
       el("#atlas").classList.add("newNote");
       el("#notes").classList.add("newNote");
     }
+  },
+  () => {
+    if (hour >= 19 || hour < 6) {
+      if (hour >= 19) dayIndex++;
+      hour = 6.25;
+      log.data.hour = hour;
+      log.data.dayIndex = dayIndex;
+      return true;
+    }
+    return false;
   },
 );
 log.data.life = game.life;

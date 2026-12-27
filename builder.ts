@@ -12,6 +12,8 @@ import {
   lessons,
   walkable,
 } from "./homestead.ts";
+import { care, drill } from "./garrison.ts";
+import type { Encounters } from "./encounters.ts";
 import { cropSeconds } from "./settlement.ts";
 import { give, use as equip, info } from "./provisions.ts";
 import { describe as supplies } from "./activities.ts";
@@ -68,6 +70,8 @@ export function builder(
   persist: () => void,
   notice: (msg: string) => void,
   craft: (id: Part) => void,
+  foes: Encounters,
+  dawn: () => boolean,
 ) {
   const view = settlementView(scene, ground, l);
   document.body.insertAdjacentHTML(
@@ -85,6 +89,8 @@ export function builder(
    ["Furniture", 14, 20],
    ["Storage and signs", 20, 27],
    ["Travel and fishing", 27, 31],
+   ["Defences", 31, 41],
+   ["Camp and practice", 41, Object.keys(furnishings).length],
  ]
    .map(
      ([name, a, b]) =>
@@ -335,6 +341,7 @@ export function builder(
   get("houseExit").onclick = () => house.close();
   function describe(q: Piece) {
     if (q.label) return q.label.slice(0, 20);
+    if (q.kind === "gate") return q.open ? "Close gate" : "Open gate";
     if (q.kind === "door") return q.open ? "Close door" : "Open door";
     if (q.kind === "chest") return "Open chest";
     if (farming(q.kind))
@@ -378,7 +385,9 @@ export function builder(
     }
     if (q.crop && !q.rich)
       html += `<button data-apply ${l.bag.fertiliser ? "" : "disabled"}>Add fertiliser · +2 yield</button>`;
-    if (q.kind === "bed" || q.kind === "seat")
+    if (q.kind === "bed" || q.kind === "bivvy")
+      html += "<button data-dawn>Sleep until dawn</button>";
+    if (q.kind === "bed" || q.kind === "seat" || q.kind === "bivvy")
       html += `<p>Comfort ${score} · Rest for faster work and stamina recovery. Food lasts longer.</p><button data-rest>Rest · ${60 + 45 * score} s</button>`;
     if (fixture(q.kind)) {
       const k = q.kind;
@@ -389,10 +398,37 @@ export function builder(
       }
       for (const [i, s] of (processes[k] ?? []).entries())
         html += `<p>${supplies(s.need)} → ${supplies(s.out)}</p><button data-step="${i}">${s.name}</button>`;
-      if (k === "grinder")
+      if (k === "pen")
+        html +=
+          "<button data-feed>" +
+          (q.animal ? "Feed " + q.animal : "Tame a grazer") +
+          "</button>";
+      if (k === "dummy")
+        html +=
+          '<button data-drill="tap">Practice quick attack</button><button data-drill="heavy">Practice charged attack</button>';
+      if (k === "stand") html += "<button data-show>Display worn coat</button>";
+      if (k === "chart")
+        html +=
+          "<p>" +
+          list
+            .filter((r) => r !== q)
+            .slice(0, 16)
+            .map(
+              (r) =>
+                parts[r.kind] +
+                " · " +
+                Math.round(Math.hypot(q.x - r.x, q.z - r.z)) +
+                " m",
+            )
+            .join("<br>") +
+          "</p><p>" +
+          foes.trail.signs.filter((s) => Math.hypot(q.x - s.x, q.z - s.z) < 18)
+            .length +
+          " field signs within 18 m</p>";
+      if (k === "grinder" || k === "repairBench")
         for (const id of Object.keys(l.wear ?? {}) as Item[])
           html += `<button data-grind="${id}">${items[id].name} · 1 stone</button>`;
-      if (k === "rack")
+      if (k === "rack" || k === "stand")
         for (const id of Object.keys(l.bag) as Item[])
           if (info(id).slot)
             html += `<button data-equip="${id}">${items[id].name}</button>`;
@@ -423,6 +459,25 @@ export function builder(
       if (name) q.label = name;
       else delete q.label;
       note.textContent = "Saved";
+    } else if (b.hasAttribute("data-feed")) {
+      note.textContent = care(l, q, foes.herd, changes);
+    } else if (b.dataset.drill) {
+      note.textContent = drill(l, b.dataset.drill === "heavy");
+    } else if (b.hasAttribute("data-show")) {
+      const coat = l.gear.coat;
+      if (coat === "coat" || coat === "mail" || coat === "scale") {
+        q.shown = coat;
+        note.textContent = "Displayed " + items[coat].name;
+      } else note.textContent = "Wear a coat first";
+    } else if (b.hasAttribute("data-dawn")) {
+      if (foes.patrol.scout || [...foes.herd.values()].some((c) => c.angry))
+        note.textContent = "Wait for danger to pass";
+      else if (dawn()) {
+        rest(l, comfort(list, q));
+        l.hp = Math.min(100, l.hp + 20);
+        l.food = Math.max(1, l.food - 12);
+        note.textContent = "Daybreak · Rested";
+      } else note.textContent = "Return after dusk";
     } else if (b.hasAttribute("data-rest")) {
       note.textContent = "Rested · " + rest(l, comfort(list, q)) + " s";
     } else if (
@@ -457,6 +512,7 @@ export function builder(
         ? "Equipped"
         : "Repair first";
     } else if (b.id === "sleepHere") {
+      delete l.bedroll;
       if (l.home.spawn === q.id) delete l.home.spawn;
       else l.home.spawn = q.id;
       note.textContent = l.home.spawn
@@ -487,7 +543,7 @@ export function builder(
   };
   function use(q: Piece) {
     if (!l.home || !canReach(l.home, p, q)) return;
-    if (q.kind === "door") {
+    if (q.kind === "door" || q.kind === "gate") {
       if (toggleDoor(l.home, q, p)) {
         view.refresh();
         persist();
@@ -513,7 +569,7 @@ export function builder(
           (q.kind === "door" ||
             (!structural(q.kind) &&
               (!walkable(q.kind) ||
-                ["seat", "glass", "trap"].includes(q.kind)))) &&
+                ["bivvy", "seat", "glass", "trap"].includes(q.kind)))) &&
           canReach(l.home, p, q),
       )
       .sort((a, b) => {

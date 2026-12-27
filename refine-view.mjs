@@ -17,6 +17,25 @@ try {
     if (m.type() === "error") errors.push(m.text());
   });
   const life = restore();
+  life.home = {
+    serial: 6,
+    pieces: [
+      ["tower", -4, -6],
+      ["gate", 0, -6],
+      ["palisade", 2, -6],
+      ["beacon", -2, -6],
+      ["bivvy", 4, -5],
+      ["dummy", -2, -3],
+    ].map(([kind, x, z], i) => ({
+      kind,
+      x,
+      y: 1,
+      z,
+      mat: "timber",
+      dir: 2,
+      id: i + 1,
+    })),
+  };
   give(life, { sword: 1, buckler: 1, wand: 1, bow: 1, arrow: 24, tonic: 2 });
   await page.addInitScript((life) => {
     if (!localStorage.getItem("wild.1.732"))
@@ -48,6 +67,7 @@ try {
     });
     assert(bytes.length > 20000);
   };
+  await snap("Camp");
   await page.tap("#focus");
   await page.tap("#pace");
   await page.tap("#quick");

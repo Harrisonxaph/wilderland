@@ -14,6 +14,7 @@ import {
 export type Design = { out: Item; cost: Stacks; at?: Station; n?: number };
 export const designs: Design[] = [
   { out: "snare", cost: { fiber: 3, log: 1 } },
+  { out: "bandage", cost: { leaf: 2, fiber: 2 } },
   { out: "whistle", cost: { log: 1, flint: 1 } },
   { out: "skinner", cost: { flint: 2, cord: 1 } },
   { out: "optic", cost: { quartz: 2, copperBar: 1 }, at: "bench" },

@@ -6,6 +6,9 @@ export type Ammo = (typeof ammunition)[number];
 export const flies = ["dace", "trout", "char", "eel", "bass"] as const;
 export type Fly = (typeof flies)[number];
 export const effects = {
+  savoury: "Game · recovery",
+  fresh: "Greens · stamina",
+  sea: "Catch · footing",
   emberOil: "Ember edge",
   spineOil: "Spine arrows",
   respite: "Safe return",

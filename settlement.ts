@@ -82,6 +82,9 @@ export type Piece = Position & {
   dir: number;
   drop?: number;
   open?: boolean;
+  animal?: "hare" | "hart";
+  fed?: number;
+  shown?: "scale" | "mail" | "coat";
   store?: Stacks;
   fitted?: true;
   label?: string;
@@ -186,7 +189,14 @@ export function validHome(h: Home) {
       (q.fitted !== undefined &&
         (q.fitted !== true || !Object.hasOwn(fittings, q.kind))) ||
       (q.open !== undefined &&
-        (q.kind !== "door" || typeof q.open !== "boolean")) ||
+        ((q.kind !== "door" && q.kind !== "gate") ||
+          typeof q.open !== "boolean")) ||
+      (q.shown !== undefined &&
+        (q.kind !== "stand" || !["mail", "scale", "coat"].includes(q.shown))) ||
+      (q.animal !== undefined &&
+        (q.kind !== "pen" || !["hare", "hart"].includes(q.animal))) ||
+      (q.fed !== undefined &&
+        (!q.animal || !Number.isSafeInteger(q.fed) || q.fed < 0)) ||
       (q.drop !== undefined &&
         (!Number.isFinite(q.drop) || q.drop < 0 || q.drop > 3)) ||
       ((q.kind === "foundation" || q.kind === "stairs") &&
@@ -292,7 +302,17 @@ export function footprint(q: Piece): Box {
   if (crossing(k)) {
     w = 2;
     d = 4;
-  } else if (k === "path" || k === "glass") {
+  } else if (["palisade", "spikes", "gate", "tripwire", "trench"].includes(k)) {
+    w = 2;
+    d = 0.38;
+  } else if (k === "tower") {
+    w = 2;
+    d = 4;
+  } else if (
+    ["berm", "bivvy", "pen", "platform"].includes(k) ||
+    k === "path" ||
+    k === "glass"
+  ) {
     w = d = 1.98;
   } else if (k === "border" || k === "channel") {
     w = 2;
@@ -354,7 +374,7 @@ export function occupies(h: Home | undefined, x: number, z: number, pad = 0) {
 function doorway(q: Piece, p: Point, pad: number) {
   const a = anchor(q);
   return (
-    q.kind === "door" &&
+    (q.kind === "door" || q.kind === "gate") &&
     q.open &&
     Math.abs(q.dir % 2 ? p.z - a.z : p.x - a.x) < 0.84 - pad
   );
@@ -383,7 +403,16 @@ export function obstructs(
     if (k === "foundation" && (feet || y >= q.y)) continue;
     const pad = feet ? 0.28 : 0.03;
     if (!contains(footprint(q), p, pad) || doorway(q, p, pad)) continue;
-    if (!feet && y > q.y + (wall(k) ? 3 : k === "fence" ? 1.24 : 1.04))
+    if (
+      !feet &&
+      y >
+        q.y +
+          (wall(k) || k === "palisade" || k === "gate"
+            ? 3
+            : k === "fence"
+              ? 1.24
+              : 1.04)
+    )
       continue;
     return true;
   }
@@ -423,6 +452,19 @@ export function surface(
       level = Math.max(level, q.y + 0.046);
     if (q.kind === "bed" && contains(footprint(q), { x, z }))
       level = Math.max(level, q.y + 0.65);
+    if (
+      (q.kind === "tower" || q.kind === "platform" || q.kind === "berm") &&
+      contains(footprint(q), { x, z })
+    ) {
+      const along = (x - q.x) * dx[q.dir] + (z - q.z) * dz[q.dir];
+      const rise =
+        q.kind === "tower"
+          ? Math.min(2.25, (along + 2) * 0.95)
+          : q.kind === "platform"
+            ? Math.min(0.95, (along + 1) * 0.96)
+            : 0.5 * (1 - Math.abs(along));
+      level = Math.max(level, q.y + rise);
+    }
     if (q.kind === "plot" && contains(footprint(q), { x, z }))
       level = Math.max(level, q.y + 0.17);
     if (q.kind === "stairs" && contains(footprint(q), { x, z }, 0.02)) {
@@ -469,6 +511,12 @@ function supported(q: Piece, list: Piece[]) {
 // Walk connected rooms until we find daylight through a missing roof,
 // an open doorway or an unframed exterior side.
 export function sheltered(h: Home | undefined, p: Point) {
+  if (
+    local(h, p.x, p.z).some(
+      (q) => q.kind === "bivvy" && contains(footprint(q), p),
+    )
+  )
+    return true;
   const start = local(h, p.x, p.z).find(
     (q) => q.kind === "foundation" && inside(q, p),
   );
@@ -759,7 +807,7 @@ export function demolish(l: Survival, q: Piece) {
 }
 export function toggleDoor(h: Home, q: Piece, p: Point) {
   if (
-    q.kind !== "door" ||
+    (q.kind !== "door" && q.kind !== "gate") ||
     !h.pieces.includes(q) ||
     (q.open && contains(footprint(q), p, 0.33))
   )

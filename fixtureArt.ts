@@ -47,7 +47,240 @@ export function fixtureArt(q: Piece, detail: boolean, now: number) {
     );
     b(0, y - 0.06, 0, 1.35, 0.13, 1.35, beam);
   };
-  if (crossing(k)) {
+  if (k === "gate" || k === "palisade") {
+    for (let i = -4; i <= 4; i++) {
+      if (q.open && Math.abs(i) < 4) continue;
+      const x = i * 0.219,
+        h = 2.44 + Math.abs(i) * 0.079;
+      s(
+        [
+          [x, -0.23, 0, 0.119, 0.122],
+          [x, h, 0, 0.117, 0.12],
+          [x, h + 0.31, 0, 0.009, 0.01],
+        ],
+        i % 2 ? oak : beam,
+        n,
+      );
+      if (detail)
+        for (const y of [0.39, 2.19]) b(x, y, 0.153, 0.05, 0.05, 0.047, gold);
+    }
+    if (!q.open)
+      for (const y of [0.39, 2.19])
+        b(0, y, 0.108, 2, 0.13, 0.064, k === "gate" ? iron : pine);
+    if (k === "gate" && !q.open)
+      r([-0.87, 0.43, 0.113], [0.87, 2.12, 0.113], 0.07, iron);
+  } else if (k === "tower" || k === "platform") {
+    const hi = k === "tower",
+      h = hi ? 2.25 : 0.95,
+      d = hi ? 2 : 1;
+    const steps = hi ? 11 : 5;
+    for (let i = 0; i < steps; i++)
+      b(
+        0,
+        (h * (i + 0.68)) / steps - 0.043,
+        -d + ((i + 0.5) * d * 1.18) / steps,
+        1.81,
+        0.14,
+        (d * 1.18) / steps + 0.014,
+        i % 2 ? oak : pine,
+      );
+    for (const x of [-0.84, 0.84]) {
+      r([x, -0.06, -d], [x, h - 0.03, 0.18 * d], 0.101, beam);
+      for (const z of [0.21 * d, d - 0.1])
+        b(x, (h + 0.71) / 2, z, 0.16, h + 1.02, 0.16, beam);
+      b(x, h + 0.84, d * 0.54, 0.11, 0.14, d, oak);
+      if (hi) r([x, 0.2, 0.21 * d], [x, h - 0.1, d - 0.1], 0.09, pine);
+    }
+    for (let i = 0; i < 5; i++)
+      b(
+        0,
+        h - 0.069,
+        d * (0.257 + i * 0.16),
+        1.94,
+        0.135,
+        d * 0.16 - 0.006,
+        pine,
+      );
+    b(0, h + 0.65, d - 0.1, 1.76, 0.115, 0.15, oak);
+  } else if (k === "spikes" || k === "tripwire") {
+    for (let j = -3; j <= 3; j++) {
+      if (k === "tripwire" && Math.abs(j) < 3) continue;
+      const x = 0.285 * j;
+      s(
+        [
+          [x, -0.11, 0, 0.092, 0.093],
+          [x, 0.5, 0.14, 0.081, 0.08],
+          [x, 0.81, 0.22, 0.005, 0.005],
+        ],
+        j % 2 ? pine : oak,
+        5,
+      );
+    }
+    b(
+      0,
+      0.32,
+      0.08,
+      1.92,
+      k === "tripwire" ? 0.026 : 0.12,
+      0.071,
+      k === "tripwire" ? flax : beam,
+    );
+  } else if (k === "trench" || k === "berm") {
+    for (let j = -2; j <= 2; j++)
+      b(
+        0,
+        k === "trench" ? 0.03 : 0.18 - 0.088 * Math.abs(j),
+        j * (k === "trench" ? 0.108 : 0.366),
+        1.98,
+        k === "trench" ? 0.13 : 0.55 - 0.18 * Math.abs(j),
+        k === "trench" ? 0.115 : 0.4,
+        Math.abs(j) === 2 ? 0x866643 : 0x473724,
+      );
+  } else if (k === "bivvy") {
+    for (const x of [-0.94, 0.94])
+      for (const z of [-0.83, 0.83]) r([x, 0, z], [0, 1.84, z], 0.067, beam);
+    b(0, 1.78, 0, 0.12, 0.14, 2, oak);
+    for (let i = 0; i < 9; i++)
+      for (const sign of [-1, 1])
+        b(
+          sign * (0.95 - i * 0.11),
+          i * 0.207 + 0.21,
+          0,
+          0.18,
+          0.24,
+          1.86,
+          i % 2 ? 0x937342 : 0x94784e,
+        );
+    b(0, 0.07, 0, 1.13, 0.14, 1.82, 0x774b33);
+  } else if (
+    k === "beacon" ||
+    k === "bell" ||
+    k === "dummy" ||
+    k === "stand" ||
+    k === "trophy"
+  ) {
+    panel(0.11, 0.97, 0.8);
+    b(0, 0.94, 0, 0.15, 1.88, 0.15, beam);
+    if (k === "beacon") {
+      pot(0, 1.32, 0, 0.27, iron);
+      for (let i = -1; i <= 1; i++)
+        s(
+          [
+            [0.085 * i, 1.77, 0, 0.109, 0.11],
+            [0, 2.29 - 0.16 * Math.abs(i), 0, 0.006, 0.008],
+          ],
+          i ? 0xff8f23 : 0xffdb81,
+          6,
+        );
+    } else if (k === "bell") {
+      b(0, 1.94, 0, 1.1, 0.129, 0.22, beam);
+      s(
+        [
+          [0, 1.1, 0.2, 0.37, 0.36],
+          [0, 1.28, 0.2, 0.25, 0.24],
+          [0, 1.76, 0.2, 0.173, 0.17],
+        ],
+        gold,
+        n,
+      );
+      b(0, 1.06, 0.2, 0.12, 0.18, 0.12, iron);
+    } else {
+      b(0, 1.31, 0, 1.15, 0.109, 0.11, pine);
+      if (k === "dummy" || q.shown) {
+        s(
+          [
+            [0, 0.77, 0, 0.27, 0.18],
+            [0, 1.29, 0, 0.41, 0.23],
+            [0, 1.46, 0, 0.219, 0.18],
+          ],
+          q.shown === "mail"
+            ? iron
+            : q.shown === "scale"
+              ? 0x4e9383
+              : q.shown
+                ? oak
+                : flax,
+          n,
+        );
+        if (k === "dummy") pot(0, 1.46, 0, 0.18, flax);
+        for (const y of [0.86, 1.28])
+          b(0, y, 0.2, 0.53, 0.058, 0.063, k === "stand" ? gold : brick);
+      }
+      if (k === "trophy" && q.store && Object.keys(q.store).length) {
+        pot(0, 1.15, 0.17, 0.17, flax);
+        for (const side of [-1, 1])
+          for (let j = 0; j < 4; j++)
+            r(
+              [0, 1.29, 0.19],
+              [side * (0.62 - j * 0.11), 1.47 + j * 0.16, 0.19],
+              0.035,
+              flax,
+            );
+      }
+    }
+  } else if (k === "pen") {
+    for (const x of [-0.9, 0.9])
+      for (const z of [-0.9, 0.9]) b(x, 0.44, z, 0.11, 1.1, 0.11, beam);
+    for (const j of [-0.9, 0.9])
+      for (const y of [0.28, 0.75]) {
+        b(0, y, j, 1.84, 0.104, 0.073, oak);
+        b(j, y, 0, 0.08, 0.104, 1.84, oak);
+      }
+    if (q.animal) {
+      const a = q.animal === "hare" ? 0.58 : 1;
+      s(
+        [
+          [0, 0.44 * a, 0, 0.16 * a, 0.29 * a],
+          [0, 0.66 * a, 0, 0.24 * a, 0.44 * a],
+          [0, 0.87 * a, 0, 0.17 * a, 0.31 * a],
+        ],
+        0xa6683f,
+        n,
+      );
+      s(
+        [
+          [0, 0.82 * a, 0.34 * a, 0.14 * a, 0.21 * a],
+          [0, 1.18 * a, 0.36 * a, 0.168 * a, 0.164 * a],
+        ],
+        pine,
+        n,
+      );
+      for (const x of [-0.109 * a, 0.109 * a]) {
+        for (const z of [-0.22 * a, 0.22 * a])
+          b(x, 0.25 * a, z, 0.081 * a, 0.5 * a, 0.082 * a, beam);
+        r(
+          [x, 1.09 * a, 0.34 * a],
+          [1.8 * x, 1.48 * a, 0.31 * a],
+          0.048 * a,
+          pine,
+        );
+      }
+    }
+  } else if (
+    ["aid", "chart", "ammoBox", "cabinet", "repairBench"].includes(k)
+  ) {
+    legs(0.8);
+    panel(0.8);
+    if (k === "chart") {
+      b(0, 0.861, 0, 1.04, 0.035, 0.79, flax);
+      for (let i = -2; i <= 2; i++)
+        b(0.12 * i, 0.887, Math.cos(i) * 0.13, 0.127, 0.014, 0.066, 0x458887);
+    }
+    if (k === "aid" || k === "cabinet") {
+      if (k === "cabinet") panel(1.47);
+      for (let i = -2; i <= 2; i++)
+        pot(0.22 * i, 0.87, 0.106, 0.112, i % 2 ? 0x52958a : 0xad4339);
+    }
+    if (k === "repairBench") {
+      b(0, 1, 0, 0.76, 0.27, 0.39, iron);
+      r([-0.34, 1.14, 0], [0.49, 1.16, 0.29], 0.05, oak);
+    }
+    if (k === "ammoBox") {
+      b(0, 1, 0, 1.19, 0.34, 0.67, oak);
+      for (let i = -2; i <= 2; i++)
+        r([i * 0.135, 1, 0], [i * 0.192, 1.6, 0.14], 0.026, flax);
+    }
+  } else if (crossing(k)) {
     const count = detail ? 14 : 7;
     for (let i = 0; i < count; i++)
       b(

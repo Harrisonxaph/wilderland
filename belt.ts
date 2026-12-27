@@ -173,6 +173,7 @@ export function belt(
    .map(([id, name]) => `<button data-field="${id}">${name}</button>`)
    .join("")}</div>
  <p>Walk into the wind in Sneak. Approach remains and tracks to inspect them. Set a lure and withdraw.</p>
+ ${l.bag.roll ? `<button data-camp="1">${l.bedroll ? "Clear" : "Set"} one-use bedroll respawn</button>` : ""}
  <details id="staff" ${l.gear.weapon === "wand" ? "open" : ""}><summary>Dawn staff · ${l.element || "fire"}</summary>
  <div class="choices">${elements.map((el) => `<button data-element="${el}" aria-pressed="${el === (l.element || "fire")}">${el}</button>`).join("")}</div><p>${lore[l.element ?? "fire"]}</p>
  ${l.element === "lightning" ? "" : '<button data-invoke="1">Field cast · 24 stamina</button>'}</details>
@@ -183,6 +184,15 @@ export function belt(
   panel.onclick = (e) => {
     const b = (e.target as HTMLElement).closest("button")?.dataset;
     if (!b) return;
+    if (b.camp && l.bag.roll) {
+      if (l.bedroll) delete l.bedroll;
+      else if (land() && ![...foes.herd.values()].some((c) => c.angry))
+        l.bedroll = { x: p.x, z: p.z };
+      else return field("Find safe dry ground");
+      save();
+      field(l.bedroll ? "Bedroll marked for one return" : "Bedroll packed");
+      return;
+    }
     if (b.element) {
       const el = elements.find((x) => x === b.element);
       if (!el) return;
