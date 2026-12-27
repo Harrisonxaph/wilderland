@@ -45,6 +45,8 @@ Select a tied fly in Inventory while the fly rod is equipped to catch any one of
 
 | Plant one | Real minutes | Base yield | One extra in |
 | --- | --- | --- | --- |
+| Orchard apple | 6 | 4 | Woodland |
+| Golden root | 4 | 4 | Meadows |
 | Berries | 5 | 4 | — |
 | Wild herbs | 4 | 3 | — |
 | Fibre | 3 | 5 | — |
@@ -81,7 +83,7 @@ Select a tied fly in Inventory while the fly rod is equipped to catch any one of
 | Willow recurve | Shell arrows | 20 | 5 | 17 | 0.49 |
 | Willow recurve | Steel bodkins | 32 | 11 | 13 | 0.49 |
 
-## All 50 recipes
+## All 82 recipes
 
 Station recipes make portable equipment. Building the permanent version uses the same inputs. A plus sign in the station column indicates a fitted upgrade.
 
@@ -97,6 +99,21 @@ Station recipes make portable equipment. Building the permanent version uses the
 | 1 × Forge bellows | 1 × Hide, 1 × Oak heartwood, 1 × Copper bar | Workbench | Fit to a permanent forge for spring steel |
 | 1 × Bowyer’s jig | 1 × Spruce billet, 1 × Bronze, 2 × Fibre | Workbench | Fit to a permanent bench for recurves and bodkins |
 | 1 × Copper condenser | 2 × Copper bar, 1 × Quartz | Workbench | Fit to a permanent still for barkskin and focus |
+| 4 × River clay | 1 × Stone, 1 × Wild herbs | By hand | Separate damp stone and wild roots by hand |
+| 4 × Flint flakes | 1 × Stone | By hand | Split ordinary stone by hand for sparks |
+| 2 × Stoneware crock | 2 × River clay | Campfire | Fire clay at camp or use a kiln for a double batch |
+| 2 × Carved stone jar | 2 × Stone, 1 × Flint flakes | Workbench | Build into a larder or fill with preserved provisions |
+| 3 × Pine torch | 1 × Timber, 1 × Pine resin, 1 × Flint flakes | By hand | Torchlight 180s |
+| 1 × Spruce pack frame | 1 × Spruce billet, 1 × Waxed lashings | Workbench | Light frame reduces hunger on the move by 20% |
+| 1 × Quartz diving mask | 1 × Quartz, 1 × Pine resin | Workbench | Clearer water and faster dives |
+| 1 × Waterproof satchel | 2 × Fibre, 1 × Pine resin | Workbench | Keeps supplies dry · swim faster |
+| 1 × Traveller’s bedroll | 2 × Fibre, 1 × Waxed lashings | Workbench | Rest briefly on land from Inventory |
+| 1 × Spruce raft | 2 × Spruce billet, 1 × Waxed lashings | Workbench | Floats on deep water · dive to dismount |
+| 1 × Oak rowing boat | 2 × Oak heartwood, 1 × Bronze, 1 × Pine resin | Workbench | Fast passage in deep water · dive to dismount |
+| 1 × Amethyst loupe | 1 × Amethyst, 1 × Quartz | Workbench | Spot extra quartz while mining shellstone or quartz |
+| 4 × Fish fertiliser | 1 × River fish, 1 × Wild herbs | By hand | Enrich living crops for a larger harvest |
+| 3 × Whetstone | 2 × Stone, 1 × Flint flakes | Workbench | Polished stone for pack repairs |
+| 4 × Split firewood | 1 × Timber | By hand | Dry fuel for smoking food |
 
 ## Fishing recipes
 
@@ -105,6 +122,7 @@ Station recipes make portable equipment. Building the permanent version uses the
 | 1 × Copper reel | 2 × Copper, 2 × Fibre, 1 × Timber | Workbench | Long bite window · two fish · accepts bait |
 | 6 × Berry bait | 1 × Berries, 1 × Honey morel | By hand | Bait a rod for regional fish · one per cast |
 | 1 × Willow spinner | 1 × Willow stave, 1 × Bronze, 1 × Shell | Workbench | Regional catch without bait · short bite window |
+| 2 × Scented fish lure | 1 × Berries, 1 × Starflower oil | By hand | Fish lure 300s |
 
 ## Cooking recipes
 
@@ -120,7 +138,11 @@ Station recipes make portable equipment. Building the permanent version uses the
 | 1 × Smoked char | 1 × Ice char, 1 × Sea salt | Campfire | +58 food · +20 health · +20 stamina · Hearth warmth 360s |
 | 1 × Reed eel skewers | 1 × Reed eel, 1 × Copper cap | Campfire | +48 food · +10 health · +24 stamina · Sure hands 150s |
 | 1 × Poppy tea | 1 × Field poppy, 1 × Berries | Campfire | +8 food · +5 health · +14 stamina · Hearth warmth 120s |
-| 1 × Fish oil | 1 × River fish | Campfire | Rendered from river fish · fuel for trail incense |
+| 1 × Fish oil | 1 × River fish | Campfire | Rendered from river fish · incense and lamp oil |
+| 2 × Sealed trail crock | 1 × River fish, 1 × Preserving brine, 1 × Carved stone jar | Campfire | +68 food · +22 health · +25 stamina · Well fed 420s |
+| 2 × Orchard hotpot | 1 × Orchard apple, 1 × Golden root, 1 × Stoneware crock | Campfire | +62 food · +32 health · +28 stamina · Second wind 360s |
+| 1 × Forager’s pie | 1 × Copper cap, 1 × Golden root | Campfire | +43 food · +18 health · +14 stamina · Sure hands 240s |
+| 2 × Honeyed herbal tea | 1 × Wildflower honey, 1 × Wild herbs | Campfire | +16 food · +7 health · +28 stamina · Steady breath 300s |
 
 ## Fletching recipes
 
@@ -134,6 +156,10 @@ Station recipes make portable equipment. Building the permanent version uses the
 | 16 × Steel bodkins | 1 × Spring steel, 1 × Spruce billet | Workbench + Bowyer’s jig | Heavy · +10 damage, +3 stamina, −4 m range |
 | 1 × Fire bow | 1 × Copper bar, 1 × Timber, 2 × Fibre | Workbench | Reusable drill with a copper ember cup · lights trail incense |
 | 1 × Fly rod | 1 × Copper bar, 1 × Spruce billet, 2 × Fibre | Workbench | Choose a fly in Gear · one regional fish from any bank · no bait |
+| 6 × Waxed lashings | 2 × Fibre, 1 × Pine resin | By hand | Twist fibres and seal with resin |
+| 1 × Willow picking basket | 1 × Willow stave, 1 × Waxed lashings | Workbench | One extra fruit or mushroom |
+| 1 × Walking staff | 1 × Willow stave | Workbench | Quicker travel over open ground |
+| 1 × Climbing harness | 1 × Waxed lashings, 1 × Iron bar | Workbench | Quicker uphill strides and cheaper jumps |
 
 ## Smithing recipes
 
@@ -151,6 +177,12 @@ Station recipes make portable equipment. Building the permanent version uses the
 | 4 × Charcoal | 2 × Timber | Campfire | Carbon for steel and filtering antidotes |
 | 2 × Spring steel | 1 × Iron bar, 1 × Charcoal | Stone forge + Forge bellows | Iron hardened with charcoal in a bellows forge |
 | 1 × Bronze scale coat | 2 × Bronze, 1 × Hide, 1 × Pine resin | Stone forge | Seals out iris sap · 9 bite damage · light insulation |
+| 1 × Barbed hooks | 1 × Iron bar | Stone forge | Extend the bite window by a second |
+| 1 × Iron cooking pot | 1 × Iron bar | Stone forge | Double portions of stews and chowder |
+| 1 × Bronze expedition lantern | 1 × Bronze, 1 × Timber, 1 × Waxed lashings, 1 × Starflower oil | Stone forge | Reusable · burn one starflower oil for 10 minutes |
+| 1 × Fishing waders | 1 × Bronze, 1 × Pine resin | Stone forge | Sealed bronze greaves keep off spray and swimming chill |
+| 1 × Folding stove | 1 × Iron bar, 1 × Flint flakes | Stone forge | Cook on land away from the hearth |
+| 2 × Field repair kit | 1 × Whetstone, 1 × Copper bar | Stone forge | Restore a worn metal piece from Smithing, away from a forge |
 
 ## Alchemy recipes
 
@@ -164,43 +196,140 @@ Station recipes make portable equipment. Building the permanent version uses the
 | 2 × Barkskin tincture | 1 × Water iris, 1 × Honey morel, 1 × Pine resin | Herbal still + Copper condenser | Barkskin 180s |
 | 2 × Quarry draught | 1 × Water iris, 1 × Amethyst, 1 × Berries | Herbal still + Copper condenser | +20 stamina · Sure hands 300s |
 | 3 × Trail incense | 1 × Fish oil, 2 × Wild herbs, 1 × Pine resin | Herbal still | Light with a fire bow · wards off local hazards and adds warmth for 4 min |
+| 3 × Starflower oil | 1 × Fish oil, 1 × Wild herbs, 1 × Pine resin | Herbal still | Combine resin, wild herbs and fish oil in a still |
+| 3 × Preserving brine | 1 × Sea salt, 1 × Wild herbs | Herbal still | A salt and herb wash for long journeys |
 
 ## Gathered supplies and starting items
 
 | Item | Source or property | Recipe uses |
 | --- | --- | --- |
-| Amethyst | Mountain outcrops · alchemy | Mountain elixir, Quarry draught |
-| Berries | +14 food · +3 health · +8 stamina | Healing draught, Berry bait, Dace and berry bake, Poppy tea, Quarry draught |
+| Amethyst | Mountain outcrops · alchemy | Mountain elixir, Quarry draught, Amethyst loupe |
+| Ancient cast | A clay impression of an old carving · display on a shelf | — |
+| Berries | +14 food · +3 health · +8 stamina | Healing draught, Berry bait, Dace and berry bake, Poppy tea, Quarry draught, Scented fish lure |
 | Copper | Woodland deposits · smelting, tackle and bronze repairs | Copper reel, Copper bar |
-| Copper cap | Woodland mushrooms · cook first | Woodland stew, Reed eel skewers |
-| Fibre | Cattails, sedge and woodland bark. | Workbench, Hide mantle, Copper reel, Hunting bow, Oak longbow, Bowyer’s jig, Willow recurve, Fire bow, Fly rod |
+| Copper cap | Woodland mushrooms · cook first | Woodland stew, Reed eel skewers, Forager’s pie |
+| Fibre | Cattails, sedge and woodland bark. | Workbench, Hide mantle, Copper reel, Hunting bow, Oak longbow, Bowyer’s jig, Willow recurve, Fire bow, Fly rod, Waxed lashings, Waterproof satchel, Traveller’s bedroll |
 | Field poppy | Sunny meadows · a warming infusion | Poppy tea, Frost ward |
 | Flint hatchet | Common trees · 4 timber | — |
 | Flint knife | Quick strikes · 14 damage | — |
 | Game meat | Hunt deer or wolves · cook first | Roast game |
+| Golden root | +12 food · +2 health · +12 stamina | Orchard hotpot, Forager’s pie |
 | Golden saxifrage | Mountain slopes · frost resistance | Frost ward |
-| Hide | Hunt deer or wolves · tailoring | Hide mantle, Oak longbow, Iron brigandine, Bronze scale coat, Forge bellows |
+| Hide | Hunt or cure barkcloth on a drying rack · tailoring | Hide mantle, Oak longbow, Iron brigandine, Bronze scale coat, Forge bellows |
 | Honey morel | Moist woodland · bait and barkskin | Berry bait, Barkskin tincture |
 | Ice char | Mountain rivers · best by day | Smoked char |
 | Iron ore | Mountain or marsh deposits · smelting | Iron bar |
-| Oak heartwood | Tough hardwood · woodland oak and field oak | Oak longbow, Bronze pick, Forge bellows |
-| Pine resin | Shore pine or woodland fir · seal arrows and armour | Bronze scale coat, Willow recurve, Barkskin tincture, Trail incense |
-| Quartz | Meadow deposits · alchemy | Herbal still, Sun cordial, Copper condenser, Frost ward |
+| Oak heartwood | Tough hardwood · woodland oak and field oak | Oak longbow, Bronze pick, Forge bellows, Oak rowing boat |
+| Orchard apple | +16 food · +3 health · +24 stamina | Orchard hotpot |
+| Pine resin | Shore pine or woodland fir · seal arrows and armour | Bronze scale coat, Willow recurve, Barkskin tincture, Trail incense, Waxed lashings, Starflower oil, Pine torch, Fishing waders, Quartz diving mask, Waterproof satchel, Oak rowing boat |
+| Quartz | Meadow deposits · alchemy | Herbal still, Sun cordial, Copper condenser, Frost ward, Quartz diving mask, Amethyst loupe |
 | Reed eel | Marsh banks · best at night | Reed eel skewers |
-| River fish | Reel in a bite from the bank. | Grilled fish, Salted fish, Fish oil |
+| River fish | Reel in a bite from the bank. | Grilled fish, Salted fish, Fish oil, Fish fertiliser, Sealed trail crock |
 | Sea holly | Upper shore · salt-tolerant leaves for broth and antidote | Coastal chowder, Iris antidote |
-| Sea salt | Shore deposits · cooking | Salted fish, Smoked char |
+| Sea salt | Shore deposits · cooking | Salted fish, Smoked char, Preserving brine |
 | Shell | Low beaches · arrowheads | Shell arrows, Willow spinner |
 | Silver dace | Meadow banks · best by day | Dace and berry bake |
 | Speckled trout | Woodland pools · best in rain | Herb-wrapped trout |
-| Spruce billet | Straight mountain grain · precision bow jig | Bowyer’s jig, Steel bodkins, Fly rod |
-| Stone | Mine any deposit. | Campfire, Stone forge, Herbal still, Arrows |
+| Spruce billet | Straight mountain grain · precision bow jig | Bowyer’s jig, Steel bodkins, Fly rod, Spruce pack frame, Spruce raft |
+| Stone | Mine any deposit. | Campfire, Stone forge, Herbal still, Arrows, River clay, Flint flakes, Carved stone jar, Whetstone |
 | Stone pick | Soft ore and stone · upgrade for hard veins | — |
 | Tide bass | Coastal banks · best in rain | Coastal chowder |
-| Timber | Cut trees with a hatchet. | Campfire, Workbench, Stone forge, Herbal still, Copper reel, Arrows, Shell arrows, Hunting bow, Iron bar, Iron sword, Iron hatchet, Iron pick, Copper bar, Bronze draw axe, Charcoal, Fire bow |
+| Timber | Cut trees with a hatchet. | Campfire, Workbench, Stone forge, Herbal still, Copper reel, Arrows, Shell arrows, Hunting bow, Iron bar, Iron sword, Iron hatchet, Iron pick, Copper bar, Bronze draw axe, Charcoal, Fire bow, Bronze expedition lantern, Pine torch, Split firewood |
 | Tin sand | Washed from bog iron · alloy with copper | Bronze |
 | Trail bread | +32 food · +10 health · +12 stamina | — |
 | Water iris | Wet marshes · wild sap is poisonous for 40s | Barkskin tincture, Quarry draught |
-| Wild herbs | Wildflowers and irises · alchemy | Woodland stew, Healing draught, Sun cordial, Mountain elixir, Herb-wrapped trout, Trail incense |
+| Wild herbs | Wildflowers and irises · alchemy | Woodland stew, Healing draught, Sun cordial, Mountain elixir, Herb-wrapped trout, Trail incense, River clay, Starflower oil, Fish fertiliser, Preserving brine, Honeyed herbal tea |
+| Wildflower honey | +16 food · +5 health · +18 stamina | Honeyed herbal tea |
 | Willow rod | Fish from dry land · accepts berry bait | — |
-| Willow stave | Flexible marsh wood · tackle and recurve limbs | Willow spinner, Willow recurve |
+| Willow stave | Flexible marsh wood · tackle and recurve limbs | Willow spinner, Willow recurve, Willow picking basket, Walking staff |
+
+## Additional buildings and furnishings
+
+| Piece | Construction materials |
+| --- | --- |
+| Potter’s kiln | 5 × Stone, 2 × River clay |
+| Smokehouse | 4 × Timber, 2 × Stone |
+| Drying rack | 1 × Willow stave, 1 × Waxed lashings |
+| Grindstone | 3 × Stone, 1 × Iron bar |
+| Brewing table | 2 × Timber, 1 × Copper bar |
+| Sawmill | 2 × Oak heartwood, 1 × Spring steel |
+| Compost bin | 2 × Timber |
+| Fruit tree | 1 × Orchard apple, 1 × Timber |
+| Beehive | 2 × Timber, 1 × Wild herbs |
+| Irrigation channel | 2 × Stone |
+| Greenhouse | 2 × Quartz, 3 × Timber |
+| Flower border | 1 × Wild herbs, 1 × Fibre |
+| Stone well | 4 × Stone, 2 × Timber |
+| Water trough | 2 × Timber |
+| Woven rug | 3 × Fibre |
+| Stone fireplace | 4 × Stone, 2 × Timber |
+| Dining table | 2 × Timber |
+| Bench seat | 1 × Timber |
+| Oil lamp | 1 × Starflower oil, 1 × Copper bar |
+| Painted urn | 1 × Stoneware crock |
+| Noticeboard | 2 × Timber |
+| Way sign | 1 × Timber |
+| Equipment rack | 2 × Timber, 1 × Stone |
+| Discovery shelf | 1 × Oak heartwood, 1 × Quartz |
+| Food cupboard | 3 × Timber |
+| Storage barrel | 2 × Timber, 1 × Waxed lashings |
+| Stone larder | 1 × Carved stone jar |
+| Paved path | 1 × Stone |
+| Footbridge | 1 × Oak heartwood, 2 × Timber |
+| Fishing dock | 3 × Timber |
+| Fish trap | 1 × Willow stave, 1 × Waxed lashings, 1 × Flint flakes |
+
+## Specialist processes
+
+| Workplace | Action | Materials | Result |
+| --- | --- | --- | --- |
+| Potter’s kiln | Fire stoneware | 2 × River clay | 4 × Stoneware crock |
+| Potter’s kiln | Char timber | 2 × Timber | 7 × Charcoal |
+| Smokehouse | Smoke the catch | 1 × River fish, 1 × Split firewood | 1 × Salted fish |
+| Smokehouse | Cure game | 1 × Game meat, 1 × Preserving brine | 2 × Roast game |
+| Drying rack | Dry provisions | 1 × River fish, 1 × Wild herbs | 1 × Salted fish |
+| Drying rack | Cure barkcloth | 3 × Fibre, 1 × Pine resin | 2 × Hide |
+| Drying rack | Dry planting stock | 2 × Wild herbs | 4 × Fibre |
+| Brewing table | Press fragrant oil | 1 × Fish oil, 1 × Wild herbs | 4 × Starflower oil |
+| Brewing table | Steep a pot | 1 × Wildflower honey, 1 × Wild herbs | 3 × Honeyed herbal tea |
+| Sawmill | Saw straight planks | 1 × Spruce billet | 4 × Timber |
+| Sawmill | Saw hardwood | 1 × Oak heartwood | 5 × Timber |
+| Compost bin | Turn compost | 1 × Wild herbs, 1 × Berries | 3 × Fish fertiliser |
+
+## Local finds
+
+| Place | Extra yield |
+| --- | --- |
+| Wildflower vale | herb |
+| Lost orchard | fruit |
+| Chalk spring | herb |
+| Grazing plain | fibre |
+| Lavender field | herb |
+| Hollow elder | wood |
+| Moss gully | fungus |
+| Fairy ring | fungus |
+| Blowdown | wood |
+| Fern clearing | herb |
+| Alpine tarn | Fish |
+| Blue ice grotto | crystal |
+| Hot spring | ore |
+| Exposed seam | ore |
+| Snowfield | crystal |
+| Lantern caps | fungus |
+| Peat pool | herb |
+| Drowned copse | wood |
+| Mist island | herb |
+| Reed maze | fibre |
+| Tidal pools | shell |
+| White bluff | ore |
+| Stillwater cove | Fish |
+| Coral garden | shell |
+| Sea stacks | Fish |
+| Cold smithy | ore |
+| Old terraces | fruit |
+| Buried cistern | herb |
+| Sunken road | wood |
+| Drowned shrine | shell |
+| Giant stone | crystal |
+| Solstice court | ore |
+| Physic garden | herb |

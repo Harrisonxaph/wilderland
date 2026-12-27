@@ -1,3 +1,6 @@
+import { specimens } from "./observations.ts";
+import { living } from "./living.ts";
+import { calendar, niches } from "./calendar.ts";
 import {
   heldNodes,
   moveHome,
@@ -192,6 +195,7 @@ const water = new T.Mesh(
     uniforms: {
       time: { value: 0 },
       light: { value: 1 },
+      runoff: { value: 0 },
       weather: weather.state,
       h: { value: fog.color },
       sunDir: sky.material.uniforms.dir,
@@ -241,6 +245,17 @@ const leaf = new T.MeshLambertMaterial({
 });
 leaf.onBeforeCompile = (shader) => {
   shader.uniforms.gust = wind;
+  shader.uniforms.seasons = terrain.seasons;
+  shader.fragmentShader =
+    "uniform vec3 seasons;\n" +
+    shader.fragmentShader.replace(
+      "#include <color_fragment>",
+      `#include <color_fragment>
+ float umber=seasons.y*smoothstep(.04,.31,diffuseColor.g);
+ diffuseColor.rgb=mix(diffuseColor.rgb,diffuseColor.g*vec3(2.4,.74,.12),umber*.91);
+ diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.48,.57,.65),seasons.z*.34);
+ `,
+    );
   shader.vertexShader =
     "uniform float gust;\n" +
     shader.vertexShader.replace(
@@ -510,9 +525,13 @@ function refreshMeadow() {
     field.patches = field.patches.filter((q) => keep(q.point));
   }
   resources = resourceWindow(obstacles, field, 8 * mx, 8 * mz);
+  landscape.rebuild(p, fieldNodes, resources.patches);
+  const showPatches = resources.patches.concat(
+    field.sprouts.filter((q) => !occupies(home, q.point[0], q.point[2], 0.1)),
+  );
   for (const { kind, group } of patchGroups)
     group.rebuild(
-      resources.patches.filter((p) => p.kind === kind).map((p) => p.point),
+      showPatches.filter((p) => p.kind === kind).map((p) => p.point),
     );
   const flowers = field.plants;
   turf.rebuild(field.grass);
@@ -570,9 +589,13 @@ let yaw = log.data.yaw,
   stride = 0,
   hour = log.data.hour;
 function leap() {
-  if (!jump && !swimming && game.life.energy >= 6) {
+  if (
+    !jump &&
+    !swimming &&
+    game.life.energy >= (game.life.gear.travel === "rope" ? 3 : 6)
+  ) {
     vy = 5;
-    game.life.energy -= 6;
+    game.life.energy -= game.life.gear.travel === "rope" ? 3 : 6;
   }
 }
 el("#jump").onpointerdown = leap;
@@ -742,8 +765,19 @@ const game = campaign(
   },
   sound.play,
   groundMap,
+  (loot, zone) => {
+    const a = log.data.notes!;
+    const n = a.length;
+    specimens(a, loot, p, zone, dayIndex);
+    if (n !== a.length) {
+      el("#atlas").classList.add("newNote");
+      el("#notes").classList.add("newNote");
+    }
+  },
 );
 log.data.life = game.life;
+const landscape = living(scene, world, game.life, log.data.changes, hero);
+let growthTime = 0;
 let saved = 0,
   zoneName = "";
 addEventListener("pagehide", log.save);
@@ -825,9 +859,19 @@ renderer.setAnimationLoop((t) => {
   const dx = x * cos(yaw) + z * sin(yaw),
     dz = z * cos(yaw) - x * sin(yaw);
   const slope = floorAt(p.x + dx * step, p.z + dz * step) - floorAt(p.x, p.z);
+  const gear = game.life.gear;
   const pace = swimming
-    ? 0.52
-    : 1 / (1 + (Math.max(0, slope) / Math.max(0.001, step)) * 0.45);
+    ? !depth && gear.vessel && !travel.current
+      ? gear.vessel === "boat"
+        ? 1.43
+        : 1.04
+      : gear.case
+        ? 0.68
+        : 0.52
+    : (gear.travel === "staff" ? 1.12 : 1) /
+      (1 +
+        (Math.max(0, slope) / Math.max(0.001, step)) *
+          (gear.travel === "rope" ? 0.13 : 0.45));
   const priorX = p.x,
     priorZ = p.z;
   p.x += dx * step * pace;
@@ -882,6 +926,7 @@ renderer.setAnimationLoop((t) => {
   const vault = under.current;
   const q = vault ? under.local(p.x, p.z) : undefined;
   const room = q ? vault?.cell(q.x, q.z)?.room : undefined;
+  if (!cave && !vault) landscape.resolve(p, priorX, priorZ);
   if (speed) {
     const turn = Math.atan2(-dx, -dz) - hero.rotation.y;
     hero.rotation.y +=
@@ -914,8 +959,17 @@ renderer.setAnimationLoop((t) => {
   nudge = max(0, nudge - dt);
   const previousDepth = depth;
   depth = swimming
-    ? submersion(depth, diveInput, dt, p.x, p.z, hero.rotation.y, travel)
+    ? submersion(
+        depth,
+        diveInput,
+        gear.head ? dt * 1.35 : dt,
+        p.x,
+        p.z,
+        hero.rotation.y,
+        travel,
+      )
     : 0;
+  const sailing = !!(gear.vessel && swimming && !depth && !cave);
   const submerged = depth >= 0.56;
   const far = submerged ? 39 : 550;
   if (camera.far !== far) {
@@ -924,10 +978,12 @@ renderer.setAnimationLoop((t) => {
   }
   const prone = T.MathUtils.smoothstep(depth, 0, 0.96);
   const verticalSpeed = dt ? clamp((depth - previousDepth) / dt, -1, 1) : 0;
-  body.rotation.x = swimming
-    ? -0.72 - prone * (0.72 + 0.24 * verticalSpeed)
-    : 0;
+  body.rotation.x =
+    swimming && !sailing ? -0.72 - prone * (0.72 + 0.24 * verticalSpeed) : 0;
   p.y -= depth;
+  if (sailing) p.y = 0.22;
+  const here = landscape.locate(p, detailRange < 32, !!cave || !!vault);
+
   body.position.z = -sin(body.rotation.x) * prone;
   dive.hidden = !swimming;
   rise.hidden = !swimming;
@@ -943,13 +999,17 @@ renderer.setAnimationLoop((t) => {
         : vaultName(vault.site)
       : district
         ? names[district.style]
-        : (cave?.kind ?? region)) +
+        : (cave?.kind ?? (here ? niches[here.kind][0] : region))) +
     (swimming
       ? depth > 0.05
         ? " · " + depth.toFixed(1) + " m"
         : diveInput > 0 && !depth
           ? " · Too shallow"
-          : " · Swimming"
+          : sailing
+            ? gear.vessel === "boat"
+              ? " · Rowing"
+              : " · Raft"
+            : " · Swimming"
       : "");
   if (name !== zoneName) {
     zoneName = name;
@@ -963,7 +1023,7 @@ renderer.setAnimationLoop((t) => {
   water.material.uniforms.swimmer.value.set(p.x, atSurface ? 1 : 0, p.z);
   const velocity =
     dt && speed ? min(5, hypot(p.x - priorX, p.z - priorZ) / dt) : 0;
-  const motion = swimming ? speed : velocity / 5;
+  const motion = sailing ? 0 : swimming ? speed : velocity / 5;
   const seconds = t * 0.001;
   stride += dt * (swimming ? 1.6 + 3.4 * speed : cadence(velocity));
   body.position.y = swimming
@@ -1008,6 +1068,13 @@ renderer.setAnimationLoop((t) => {
     arm.rotation.x = swimming ? sin(stride) * 0.86 : s * twist * 0.77 - 0.16;
     leg.rotation.x = -arm.rotation.x + (jump ? s * 0.42 : 0);
     ankle.rotation.x = 0;
+    if (sailing) {
+      leg.rotation.x = 0.39;
+      shin.rotation.x = -0.67;
+      arm.rotation.z = s * 0.48;
+      elbow.rotation.x = 0.61;
+      arm.rotation.x = 0.47 + 0.35 * speed * sin(stride);
+    }
     if (swimming && prone > 0) {
       const phase = stride + (s > 0 ? Math.PI : 0);
       arm.rotation.z +=
@@ -1080,6 +1147,10 @@ renderer.setAnimationLoop((t) => {
   }
   if (!vault) travel.clip(camera, p, submerged ? -depth + 0.31 : p.y + 1.6);
   if (!cave && !submerged) under.clip(camera, p);
+  if (t > growthTime) {
+    growthTime = t + 20000;
+    meadowX = Infinity;
+  }
   if (!submerged && !vault) refreshMeadow();
   if (!vault) log.discover(p.x, p.z);
   Object.assign(
@@ -1112,6 +1183,14 @@ renderer.setAnimationLoop((t) => {
     hour %= 24;
     dayIndex++;
   }
+  const year = calendar(dayIndex, hour);
+  terrain.seasons.value.set(year.spring, year.autumn, year.winter);
+  water.material.uniforms.runoff.value = year.spring;
+  (blades.material as T.MeshLambertMaterial).color.setRGB(
+    1 + 0.48 * year.autumn + 0.19 * year.summer,
+    1 - 0.23 * year.autumn,
+    1 + 0.84 * year.winter,
+  );
   const front = weatherAt(
     world,
     dayIndex * 24 + hour,
@@ -1127,7 +1206,14 @@ renderer.setAnimationLoop((t) => {
       yaw,
       region,
       rain: vault ? 0 : front.rain,
-      night: hour < 6 || hour > 19,
+      night: year.solar < 6 || year.solar > 19,
+      season: year.season,
+      bonus: here ? niches[here.kind][1] : undefined,
+      locality: here?.kind,
+      pond: here?.kind === "tarn" || here?.kind === "tide" ? here : undefined,
+      shade: nearby.some(
+        (o) => o.tree && Math.abs(o.x - p.x) < 2.6 && Math.abs(o.z - p.z) < 2.6,
+      ),
       swimming,
       submerged,
       cave: !!cave || !!vault,
@@ -1151,6 +1237,7 @@ renderer.setAnimationLoop((t) => {
         resources?.patches,
         front.aurora,
         vault,
+        here?.kind,
       )
     ) {
       el("#atlas").classList.add("newNote");
@@ -1174,8 +1261,27 @@ renderer.setAnimationLoop((t) => {
       .map((n) => String(n).padStart(2, "0"))
       .join(":");
   }
-  const a = ((hour - 6) * PI) / 12,
+  const a = ((year.solar - 6) * PI) / 12,
     day = clamp(0.38 + sin(a) * 2.4, 0, 1);
+  landscape.update(
+    p,
+    seconds,
+    year,
+    day,
+    detailRange < 32,
+    !!cave || !!vault,
+    submerged,
+    grounded,
+    !!speed,
+    game.herd.values(),
+    sailing,
+    reduce.matches,
+  );
+  caves.lamp.value = places.lamplight.value = game.life.effects?.light
+    ? 1.38
+    : game.life.effects?.torchlight
+      ? 0.78
+      : 0;
   places.update(hero, camera, vault, seconds);
   if (vault) {
     // Leave the surface scene resident. No sky, water passes or surface streaming below ground.
@@ -1275,6 +1381,7 @@ renderer.setAnimationLoop((t) => {
     .set(0xa6bbc7)
     .multiplyScalar(0.12 + day * 0.88 - 0.43 * day * front.rain + flash * 0.33);
   fog.color.lerp(stormHaze, front.cloud);
+  if (here?.kind === "mist" || here?.kind === "steam") fog.density += 0.016;
   fog.density += front.mist * 0.032 + front.rain * 0.007;
   stormSky.set(0x485c7b).multiplyScalar(0.09 + 0.91 * day);
   sky.material.uniforms.zen.value.lerp(stormSky, front.cloud);
@@ -1293,6 +1400,7 @@ renderer.setAnimationLoop((t) => {
     submerged,
     !!cave,
     compact,
+    game.noise,
   );
   remnants.update(p, !!cave, submerged, seconds);
   caves.update(p, day, submerged, cave);
@@ -1325,7 +1433,7 @@ renderer.setAnimationLoop((t) => {
   if (submerged) {
     const absorption = Math.exp(-0.072 * depth);
     fog.color.set(0x196779).multiplyScalar((0.19 + 0.81 * day) * absorption);
-    fog.density = 0.076 + 0.002 * depth;
+    fog.density = (gear.head ? 0.046 : 0.076) + 0.002 * depth;
     ambient.color.set(0x8fe6eb);
     ambient.groundColor.set(0x629998);
     ambient.intensity = 1.25 + day * 0.9;
@@ -1526,6 +1634,10 @@ renderer.setAnimationLoop((t) => {
       chunks: terrain.tiles.size,
       changes: Object.keys(log.data.changes),
       ...game.inspect(),
+      season: year.season,
+      locality: here?.kind,
+      sailing,
+      noise: game.noise,
       seed: log.data.seed,
       seen: log.seen.size,
       jump,

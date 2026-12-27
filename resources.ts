@@ -175,7 +175,7 @@ export function patchAt(
   };
 }
 
-type Field = ReturnType<ReturnType<typeof floraWindow>>;
+type Field = Omit<ReturnType<ReturnType<typeof floraWindow>>, "sprouts">;
 export type ResourceSite = {
   id: string;
   region: Zone;

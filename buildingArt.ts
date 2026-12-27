@@ -1,3 +1,5 @@
+import { fixtureArt } from "./fixtureArt.ts";
+import { fixture } from "./homestead.ts";
 import * as T from "three";
 import { model, workstation } from "./fieldArt.ts";
 import { local, grow, station, wall, type Piece } from "./settlement.ts";
@@ -19,6 +21,7 @@ export function structure(q: Piece, detail = true, now = Date.now()) {
   const k = q.kind,
     rock = q.mat === "stone",
     drop = q.drop ?? 0.45;
+  if (fixture(k) && k !== "glass") return fixtureArt(q, detail, now);
   if (station(k)) return workstation(k, q.fitted);
   const { block, shape, rod, tri, finish } = model();
   const wood = (i: number) => timbers[(i + q.id) % 5];
@@ -297,7 +300,26 @@ export function structure(q: Piece, detail = true, now = Date.now()) {
     for (const z of [0.68, 0.76, -0.22])
       block(0, 0.65, z, 1.162, 0.018, 0.036, gold);
     block(0, 0.635, -0.69, 0.86, 0.16, 0.359, 0xffe6bb);
-  } else if (k === "plot") {
+  } else if (k === "plot" || k === "glass") {
+    if (k === "glass") {
+      for (const x of [-0.89, 0.89]) {
+        for (const z of [-0.89, 0.89]) {
+          post(x, z, 0, 1.21, 0.067);
+          rod([x, 1.2, z], [0, 1.8, z], 0.05, pine);
+        }
+        for (const z of [-0.86, 0, 0.86]) {
+          const a: V = [x, 1.16, z],
+            b: V = [0, 1.77, z],
+            c: V = [0, 1.77, z + 0.16],
+            d: V = [x, 1.16, z + 0.16];
+          tri(a, b, c, 0x83bac1);
+          tri(a, c, d, 0x8dbdc7);
+        }
+        block(x, 1.18, 0, 0.09, 0.08, 1.9, oak);
+      }
+      block(0, 1.81, 0, 0.11, 0.08, 2, oak);
+    }
+
     for (let i = -1; i < 2; i++)
       block(i * 0.56, 0.03, 0, 0.51, 0.28, 1.7, 0x51331f);
     for (const s of [-1, 1]) {
@@ -493,6 +515,11 @@ export function settlementView(
         (q) =>
           (detail ? "near" : "far") +
           (q.fitted ? 2 : q.open ? 1 : 0) +
+          (q.kind === "display"
+            ? Object.keys(q.store ?? {}).join(",")
+            : q.kind === "orchard"
+              ? Math.min(4, Math.floor((now - (q.since ?? 0)) / 60000))
+              : "") +
           (q.crop ?? "") +
           Math.floor(grow(q, now) * 4),
       );

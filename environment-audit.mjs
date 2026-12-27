@@ -347,6 +347,58 @@ console.log(
   probes,
   maxTriangles,
 );
+import { niches, pocket } from "./calendar.ts";
+import { pocketArt } from "./pocketArt.ts";
+import { specimens as recordSamples } from "./observations.ts";
+const visited = new Set();
+for (let r = 0; r <= 22 && visited.size < Object.keys(niches).length; r++)
+  for (let i = -r; i <= r; i++)
+    for (let j = -r; j <= r; j++) {
+      if (Math.max(Math.abs(i), Math.abs(j)) !== r) continue;
+      const q = pocket(w, i, j);
+      if (!q || visited.has(q.kind)) continue;
+      visited.add(q.kind);
+      assert.deepEqual(pocket(w, i, j), q);
+      const g = pocketArt(w, q);
+      assert(
+        g.attributes.position.count > 0 && g.attributes.position.count < 14000,
+      );
+      for (const a of Object.values(g.attributes))
+        assert(a.array.every(Number.isFinite));
+      g.dispose();
+      visit(
+        q,
+        q.region,
+        2,
+        q.y < -0.4,
+        undefined,
+        [],
+        [],
+        0,
+        undefined,
+        q.kind,
+      );
+    }
+assert.equal(visited.size, 33);
+recordSamples(
+  notes,
+  {
+    dace: 1,
+    trout: 1,
+    bass: 1,
+    eel: 1,
+    char: 1,
+    fish: 1,
+    iron: 2,
+    tin: 1,
+    copper: 1,
+    quartz: 1,
+    salt: 1,
+  },
+  start,
+  "Meadows",
+  1,
+);
 assert.deepEqual(subjects().sort(), Object.keys(catalogue).sort());
 assert(validNotes(notes));
 const worldFile = {

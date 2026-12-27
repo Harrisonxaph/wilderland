@@ -1,12 +1,20 @@
-# Wilderland · Phase 4
+# Wilderland · Phase 4.5
 
 Open [the production game](https://wilderland-three.vercel.app/) in a WebGL 2 browser. Move with the left stick or WASD, drag the view to orbit and press ↑ or Space to jump. Enter deep water to swim automatically and walk ashore to leave it. Tap **Pause** to see frame rates or switch on **Show FPS while playing**. Landscape gives the widest view.
+
+## Living world and survival
+
+![Spring in a lavender field](review/Vale.jpg)
+
+Follow the seasons in **Pack → Guide**. Visit a lost workshop, take a clay impression from its journal entry and display it back home. Plant a greenhouse beside a well, add flowers to an apiary or head out in a raft. In **Craft**, pin a project, choose a batch and optionally use nearby storage and automatic parts.
+
+[Field guide, limits and verification](PHASE4_5.md) · [Autumn farm](review/LivingFarm.jpg) · [Winter crossing](review/Passage.jpg) · [Summer ruins](review/Solstice.jpg)
 
 ## Professions and equipment
 
 ![Fishing for ice char in the high rivers](review/IceChar.jpg)
 
-Open **Pack → Craft** to compare all 50 recipes. Start with any mixed seam and some fallen wood. Choose iron for faster bulk extraction or bronze for lower stamina costs and precise cuts. Add bellows, a jig or a condenser to permanent workstations. Equip arrows and bait from **Inventory → Gear**. Repair worn equipment in **Smithing** at a forge.
+Open **Pack → Craft** to compare all 82 recipes. Start with any mixed seam and some fallen wood. Choose iron for faster bulk extraction or bronze for lower stamina costs and precise cuts. Add bellows, a jig or a condenser to permanent workstations. Equip arrows and bait from **Inventory → Gear**. Repair worn equipment in **Smithing** at a forge.
 
 Open **Pack → Guide** for the two habitats in your biome, local supplies and the trail incense recipe. All eight professions contribute to portable protection against pollen, spores, midges, sea spray and wind chill. The fire bow lights incense without displacing your weapon. Equip a fly rod to target any regional fish from any fishable bank.
 

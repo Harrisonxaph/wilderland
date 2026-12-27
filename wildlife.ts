@@ -235,6 +235,8 @@ export function wildlife(w: World) {
         ((b.x - p.x) ** 2 + (b.z - p.z) ** 2),
     );
   }
+  let alarm = 0,
+    previous = 0;
   function update(
     p: T.Vector3,
     time: number,
@@ -243,7 +245,11 @@ export function wildlife(w: World) {
     deep: boolean,
     cave: boolean,
     compact: boolean,
+    noise = 0,
   ) {
+    const dt = Math.min(0.1, Math.max(0, time - previous));
+    previous = time;
+    alarm = Math.min(1, Math.max(0, alarm + (noise > 9 ? 2.3 : -0.46) * dt));
     const count = { birds: 0, fish: 0, butterflies: 0, dragonflies: 0 };
     group.visible = !cave;
     if (cave) return count;
@@ -260,9 +266,16 @@ export function wildlife(w: World) {
           const a = time * 0.53 + phase + j * 0.56,
             r = 1.1 + 0.23 * sin(j * 4);
           pose(
-            x + r * cos(a),
-            z + r * sin(a),
-            y + 0.21 * sin(a * 2 + j * 5),
+            x + r * cos(a) + (deep && d < 4 ? (x - p.x) * 0.14 * (4 - d) : 0),
+            z + r * sin(a) + (deep && d < 4 ? (z - p.z) * 0.14 * (4 - d) : 0),
+            y +
+              0.21 * sin(a * 2 + j * 5) +
+              (deep && d < 4
+                ? -0.24
+                : !deep && d > 3 && j === 0
+                  ? (-y + 0.49) *
+                    Math.pow(Math.max(0, cos(time * 1.65 + phase)), 20)
+                  : 0),
             a + Math.PI * 0.5,
             0.41 + 0.16 * cos(j * 2),
             0.12,
@@ -275,11 +288,14 @@ export function wildlife(w: World) {
           if (count.birds >= (compact ? 8 : 16) || d > 65) continue;
           for (let j = 0; j < 4; j++) {
             const a = 0.27 * time + phase - j * 0.176,
-              r = 13 + j * 1.04;
+              r =
+                (pale ? 7 : 13) +
+                j * 1.04 +
+                Math.max(0, 1 - d / 26) * alarm * (5 + j);
             pose(
               x + cos(a) * r,
               z + sin(a) * r,
-              y + 1.24 * sin(a * 2 + j),
+              y + 1.24 * sin(a * 2 + j) + Math.max(0, 1 - d / 26) * alarm * 6,
               a + Math.PI * 0.5,
               pale ? 0.77 : 0.99,
               0.25,

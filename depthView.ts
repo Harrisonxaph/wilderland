@@ -26,7 +26,9 @@ export function depthView(w: World, scene: T.Scene, ground: T.Texture) {
     vertexColors: true,
     side: T.DoubleSide,
   });
-  const time = { value: 0 },
+  const lamplight = { value: 0 },
+    time = { value: 0 },
+    cistern = { value: 0 },
     span = { value: 3.52 },
     feet = { value: new T.Vector3() };
   for (const mat of [exterior, frost, interior]) {
@@ -34,6 +36,8 @@ export function depthView(w: World, scene: T.Scene, ground: T.Texture) {
       Object.assign(shader.uniforms, {
         grain: { value: ground },
         clock: time,
+        lamplight,
+        cistern,
         span,
         feet,
       });
@@ -44,7 +48,7 @@ export function depthView(w: World, scene: T.Scene, ground: T.Texture) {
           "#include <begin_vertex>\nblock=position;",
         );
       shader.fragmentShader =
-        "varying vec3 block;uniform sampler2D grain;uniform vec3 feet;uniform float clock,span;\n" +
+        "varying vec3 block;uniform sampler2D grain;uniform vec3 feet;uniform float clock,span,lamplight,cistern;\n" +
         shader.fragmentShader.replace(
           "#include <color_fragment>",
           `
@@ -98,11 +102,20 @@ export function depthView(w: World, scene: T.Scene, ground: T.Texture) {
       vec3 light=vec3(.20,.29,.45)+vec3(1.,.46,.17)*fire*pulse+vec3(.31,.77,.78)*(.87*halo+sky);
       vec2 breakAbove=vec2(b.x-.31*q.y+1.3,b.z+16.-.42*q.y);
       light+=vec3(.41,.70,.87)*exp(-.124*dot(breakAbove,breakAbove));
-      vec3 foot=b-feet;
+      vec3 foot=b-feet;light+=lamplight*vec3(1.,.61,.27)/(1.+dot(foot,foot)*.21);
       light*=1.-.73*exp(-4.1*dot(foot,foot));
       light*=.66+.34*abs(dot(n,normalize(vec3(.39,.8,.21))));
       light*=.57+.43*abs(n.y)+.4*smoothstep(.03,1.32,q.y);
       diffuseColor.rgb=mix(diffuseColor.rgb*light,tint*pulse*1.08,flame);
+ // The floor of the return gallery is worn into a shallow reservoir.
+ float r=distance(b.xz,vec2(cistern,-14.));
+ if(r<3.36&&q.y<.46&&n.y*n.y>.48){
+ float ripple=.5+.5*sin(r*14.-clock*1.7+chips.g*6.);
+ float cap=1.-smoothstep(2.78,2.88,r);
+ vec3 water=vec3(.03,.38,.45)*(.36+.51*ripple)*(.45+chips.r);
+ vec3 basin=mix(vec3(.29,.25,.17)*patina,water,cap);
+ diffuseColor.rgb=mix(diffuseColor.rgb,basin,.83);
+ }
     `
     }
    `,
@@ -184,6 +197,7 @@ export function depthView(w: World, scene: T.Scene, ground: T.Texture) {
       hall = undefined;
       (plan ? inside : scene).add(hero);
       if (plan) {
+        cistern.value = -4 * plan.far * plan.hand;
         span.value = plan.hall * 4 - 0.48;
         if (prepared?.id === plan.site.id) {
           while (!prepared.geometry) prepare(plan.site);
@@ -253,5 +267,5 @@ export function depthView(w: World, scene: T.Scene, ground: T.Texture) {
       active.set(s.id, m);
     }
   }
-  return { inside, update };
+  return { inside, update, lamplight };
 }

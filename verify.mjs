@@ -1063,12 +1063,23 @@ import { wildflower } from "./art.ts";
   const changes = {};
   const { id, blade } = before.plants[0];
   disturb(changes, id, "plant", 0);
-  const bent = field(0, 0, changes);
+  const bent = field(0, 0, changes, 0);
   assert(!bent.plants.some((p) => p.id === id));
   assert.equal(
     bent.grass.find((g) => g[0] === blade[0] && g[2] === blade[2])[4],
     0.065,
   );
+  for (const [time, factor] of [
+    [150000, 0.5],
+    [300000, 1],
+    [9e11, 1],
+  ]) {
+    const regrowing = field(0, 0, changes, time);
+    const shoot = regrowing.grass.find(
+      (g) => g[0] === blade[0] && g[2] === blade[2],
+    );
+    assert.equal(shoot[4], Math.max(0.065, blade[4] * factor));
+  }
   assert(recover(changes, 300000));
   assert.deepEqual(field(0, 0, changes), before);
   assert.equal(heights, 625);

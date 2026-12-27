@@ -1,3 +1,14 @@
+import {
+  furnishings,
+  fixture,
+  fixtureCost,
+  stores,
+  farming,
+  crossing,
+  walkable,
+  passive,
+  watered,
+} from "./homestead.ts";
 import { fittings, type Improved } from "./equipment.ts";
 import {
   give,
@@ -14,6 +25,7 @@ import {
 import type { World, Changes, NodeData, Zone } from "./world.ts";
 
 export const parts = {
+  ...furnishings,
   foundation: "Foundation",
   floor: "Floor",
   wall: "Wall",
@@ -33,6 +45,8 @@ export const parts = {
 export type Part = keyof typeof parts;
 export type Material = "timber" | "stone";
 export const crops = {
+  apple: { name: "Orchard apple", minutes: 6, yield: 4 },
+  root: { name: "Golden root", minutes: 4, yield: 4 },
   berry: { name: "Berries", minutes: 5, yield: 4 },
   leaf: { name: "Wild herbs", minutes: 4, yield: 3 },
   fiber: { name: "Fibre", minutes: 3, yield: 5 },
@@ -45,6 +59,8 @@ export const crops = {
 };
 export type Crop = keyof typeof crops;
 export const habitat: Partial<Record<Crop, Zone>> = {
+  apple: "Woodland",
+  root: "Meadows",
   poppy: "Meadows",
   frostleaf: "Mountains",
   iris: "Marshlands",
@@ -53,7 +69,12 @@ export const habitat: Partial<Record<Crop, Zone>> = {
   holly: "Coastlands",
 };
 export const cropYield = (q: Piece) =>
-  q.crop ? crops[q.crop].yield + (q.native ? 1 : 0) : 0;
+  q.crop
+    ? crops[q.crop].yield +
+      (q.native ? 1 : 0) +
+      (q.rich ? 2 : 0) +
+      (q.watered ? 1 : 0)
+    : 0;
 export type Piece = Position & {
   id: number;
   kind: Part;
@@ -63,6 +84,10 @@ export type Piece = Position & {
   open?: boolean;
   store?: Stacks;
   fitted?: true;
+  label?: string;
+  rich?: true;
+  watered?: true;
+  since?: number;
   native?: true;
   crop?: Crop;
   planted?: number;
@@ -101,13 +126,12 @@ function edge(list: Piece[], p: Point, dir: number) {
     (q) => wall(q.kind) && q.dir % 2 === dir % 2 && same(anchor(q), a),
   );
 }
+export const cropSeconds = (q: Piece) =>
+  q.crop ? crops[q.crop].minutes * (q.kind === "glass" ? 36 : 60) : 0;
 export function grow(q: Piece, now = Date.now()) {
   return !q.crop
     ? 0
-    : Math.min(
-        1,
-        Math.max(0, (now - q.planted!) / (crops[q.crop].minutes * 60000)),
-      );
+    : Math.min(1, Math.max(0, (now - q.planted!) / (cropSeconds(q) * 1000)));
 }
 export function transferable(id: Item) {
   return !info(id).station && !info(id).slot;
@@ -152,7 +176,13 @@ export function validHome(h: Home) {
       ![q.x, q.z].every((n) => Number.isInteger(n) && Math.abs(n) < 1e7) ||
       !Number.isFinite(q.y) ||
       Math.abs(q.y) > 10000 ||
-      (q.kind === "chest" ? !validStacks(q.store!) : q.store !== undefined) ||
+      (stores(q.kind) ? !validStacks(q.store!) : q.store !== undefined) ||
+      (q.label !== undefined &&
+        (typeof q.label !== "string" || q.label.length > 100)) ||
+      (q.since !== undefined &&
+        (!passive(q.kind) || !Number.isSafeInteger(q.since) || q.since < 0)) ||
+      (q.rich !== undefined && (!q.crop || q.rich !== true)) ||
+      (q.watered !== undefined && (!q.crop || q.watered !== true)) ||
       (q.fitted !== undefined &&
         (q.fitted !== true || !Object.hasOwn(fittings, q.kind))) ||
       (q.open !== undefined &&
@@ -170,7 +200,7 @@ export function validHome(h: Home) {
       (q.native !== undefined &&
         (q.native !== true || !q.crop || !Object.hasOwn(habitat, q.crop))) ||
       ((q.crop !== undefined || q.planted !== undefined) &&
-        (q.kind !== "plot" ||
+        (!farming(q.kind) ||
           typeof q.crop !== "string" ||
           !Object.hasOwn(crops, q.crop) ||
           !Number.isSafeInteger(q.planted) ||
@@ -222,7 +252,10 @@ export function spawnPoint(h?: Home) {
   const bed = h?.pieces.find((q) => q.id === h.spawn && q.kind === "bed");
   return bed ? { x: bed.x, z: bed.z, yaw: (bed.dir * Math.PI) / 2 } : undefined;
 }
-const costs: Record<Exclude<Part, Station>, [number, number, number?]> = {
+const costs: Record<
+  Exclude<Part, Station | keyof typeof furnishings>,
+  [number, number, number?]
+> = {
   foundation: [4, 5],
   floor: [2, 3],
   wall: [3, 4],
@@ -236,6 +269,7 @@ const costs: Record<Exclude<Part, Station>, [number, number, number?]> = {
   plot: [2, 0],
 };
 export function cost(k: Part, mat: Material): Stacks {
+  if (fixture(k)) return fixtureCost[k];
   if (station(k)) return recipes.find((r) => r.out === k)!.inputs;
   const [wood, rock, straw] = costs[k],
     stone = mat === "stone" && rock > 0;
@@ -255,7 +289,17 @@ export function footprint(q: Piece): Box {
   const k = q.kind;
   let w = 1.28,
     d = 1.28;
-  if (k === "foundation" || k === "floor" || k === "roof") w = d = 4;
+  if (crossing(k)) {
+    w = 2;
+    d = 4;
+  } else if (k === "path" || k === "glass") {
+    w = d = 1.98;
+  } else if (k === "border" || k === "channel") {
+    w = 2;
+    d = 0.46;
+  } else if (k === "lamp" || k === "vase" || k === "sign") {
+    w = d = 0.65;
+  } else if (k === "foundation" || k === "floor" || k === "roof") w = d = 4;
   else if (wall(k)) {
     w = 4;
     d = 0.22;
@@ -328,6 +372,7 @@ export function obstructs(
     if (q === ignore || !inside(q, p, 5)) continue;
     const k = q.kind;
     if (
+      walkable(k) ||
       k === "plot" ||
       k === "stairs" ||
       k === "floor" ||
@@ -370,6 +415,8 @@ export function surface(
 ) {
   let level = ground;
   for (const q of local(h, x, z)) {
+    if (crossing(q.kind) && contains(footprint(q), { x, z }, 0.02))
+      level = Math.max(level, q.y);
     if (q.kind === "foundation" && inside(q, { x, z }))
       level = Math.max(level, q.y);
     if (q.kind === "floor" && inside(q, { x, z }))
@@ -468,7 +515,8 @@ export function plan(
     dir,
     id: (h?.serial ?? 0) + 1,
   };
-  if (k === "chest") q.store = {};
+  if (stores(k)) q.store = {};
+  if (passive(k)) q.since = Date.now();
   const fail = (reason: string) => ({ piece: q, reason, price });
   const list = local(h, q.x, q.z);
   const centers = list
@@ -510,7 +558,12 @@ export function plan(
   )
     return fail("Foundations overlap");
   const b = footprint(q);
-  const onDeck = deck && !structural(k) && k !== "plot";
+  const onDeck =
+    deck &&
+    !structural(k) &&
+    !farming(k) &&
+    !crossing(k) &&
+    !["path", "trap", "channel", "orchard", "well"].includes(k);
   if (
     onDeck &&
     (Math.abs(q.x - deck.x) + b.a > 1.92 || Math.abs(q.z - deck.z) + b.b > 2.01)
@@ -527,6 +580,7 @@ export function plan(
       const entry = k === "door" ? q : r,
         other = k === "door" ? r : q;
       if (
+        (fixture(other.kind) && !walkable(other.kind)) ||
         other.kind === "chest" ||
         station(other.kind) ||
         other.kind === "fence"
@@ -568,7 +622,11 @@ export function plan(
       return fail("Another piece is in the way");
   }
   if (
-    (wall(k) || k === "fence" || k === "chest" || station(k)) &&
+    (wall(k) ||
+      k === "fence" ||
+      k === "chest" ||
+      station(k) ||
+      (fixture(k) && !walkable(k))) &&
     contains(b, p, 0.36)
   )
     return fail("Step clear of the preview");
@@ -577,13 +635,21 @@ export function plan(
     return fail("Move the portable station");
   if (!attached(k) || k === "stairs") {
     let low = Infinity,
-      high = -Infinity;
+      high = -Infinity,
+      water = -Infinity,
+      bank = false,
+      wet = false;
     for (const u of [-1, 0, 1])
       for (const v of [-1, 0, 1]) {
         const x = b.x + u * b.a,
           z = b.z + v * b.b,
           y = w.floorAt(x, z);
-        if (y < w.surfaceAt(x, z) + 0.04) return fail("Needs dry ground");
+        const sy = w.surfaceAt(x, z);
+        water = Math.max(water, sy);
+        if (y < sy + 0.04) {
+          wet = true;
+          if (!crossing(k) && k !== "trap") return fail("Needs dry ground");
+        } else if (y >= sy + 0.04) bank = true;
         if (
           w.ruins.clear(x, z, false, 20) ||
           w.history.clear(x, z) ||
@@ -594,7 +660,27 @@ export function plan(
         low = Math.min(low, y);
         high = Math.max(high, y);
       }
-    if (k === "foundation") {
+    if (crossing(k)) {
+      const adjacent = list.filter(
+        (r) => crossing(r.kind) && overlap(footprint(r), b, 0.06),
+      );
+      if (!bank && !adjacent.length)
+        return fail("Start at a bank or existing span");
+      q.y = Math.max(water + 0.32, high + 0.075);
+      if (adjacent.length && adjacent.every((r) => Math.abs(r.y - q.y) > 0.52))
+        return fail("Find a gentler crossing");
+      if (q.y - low > 9 || q.y - water > 1.8)
+        return fail("Piles need a shallower bed");
+      q.drop = Math.min(3, q.y - low);
+    } else if (k === "trap") {
+      if (
+        !wet ||
+        ground >= w.surfaceAt(q.x, q.z) ||
+        (!bank && water - ground > 1.35)
+      )
+        return fail("Set in the shallows");
+      q.y = w.surfaceAt(q.x, q.z);
+    } else if (k === "foundation") {
       const neighbors = centers.filter((r) => dist(r, q) === 4);
       q.y = neighbors[0]?.y ?? high + 0.24;
       q.drop = q.y - low;
@@ -711,11 +797,13 @@ export function tend(
   now = Date.now(),
   zone?: Zone,
 ) {
-  if (q.kind !== "plot" || !l.home?.pieces.includes(q)) return false;
+  if (!farming(q.kind) || !l.home?.pieces.includes(q)) return false;
   if (q.crop) {
     if (grow(q, now) < 1 || id !== q.crop) return false;
     give(l, { [id]: cropYield(q) });
     delete q.native;
+    delete q.watered;
+    delete q.rich;
     delete q.crop;
     delete q.planted;
     l.harvests++;
@@ -723,6 +811,7 @@ export function tend(
     if (!l.bag[id]) return false;
     give(l, { [id]: -1 });
     q.crop = id;
+    if (watered(local(l.home, q.x, q.z), q)) q.watered = true;
     if (zone && habitat[id] === zone) q.native = true;
     q.planted = now;
   }

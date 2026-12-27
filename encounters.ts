@@ -227,6 +227,9 @@ export function encounters(
     night: boolean,
     safe: boolean,
     nearby: NodeData[],
+    noise = 0,
+    concealed = false,
+    clock = 0,
   ) {
     geometry.index(nearby);
     tick -= dt;
@@ -252,7 +255,9 @@ export function encounters(
         portable && distance(c, portable) < 5.4
           ? portable
           : settlementPieces(l.home, c.x, c.z).find(
-              (q) => q.kind === "fire" && distance(c, q) < 5.4,
+              (q) =>
+                (q.kind === "fire" || q.kind === "hearth") &&
+                distance(c, q) < 5.4,
             );
       c.angry =
         c.wolf &&
@@ -295,12 +300,21 @@ export function encounters(
         }
         continue;
       }
-      const panicked = !c.wolf && (d < 5 || c.flee > 0) && !safe;
+      const audible = noise * (concealed ? 0.77 : 1);
+      const visible =
+        d < (concealed ? 2.45 : night ? 3.5 : 5) && !geometry.obscured(c, p);
+      const panicked =
+        !c.wolf && (d < audible || visible || c.flee > 0) && !safe;
+      if (!c.wolf && !safe && !panicked && noise > 0 && d < audible + 3) {
+        c.angle = Math.atan2(p.x - c.x, p.z - c.z);
+        c.moving = false;
+        continue;
+      }
       const goal = c.angry || panicked ? p : (repel ?? c.home);
       const home = goal === c.home;
       const yaw =
         home && distance(c, c.home) < 4
-          ? Math.sin(c.home.x + c.stride * 0.19) * 3
+          ? Math.sin(c.home.x + c.stride * 0.19 + clock * 0.065) * 3
           : Math.atan2(goal.x - c.x, goal.z - c.z) +
             (panicked || repel ? Math.PI : 0);
       const pace = panicked ? 4.8 : c.angry ? 3.5 : repel ? 2 : 0.64;

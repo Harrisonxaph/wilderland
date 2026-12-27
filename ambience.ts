@@ -230,7 +230,8 @@ export function soundField(ctx: BaseAudioContext) {
         break;
     }
   }
-  let next = 0,
+  let indoor = false,
+    next = 0,
     call = 1,
     foot = -1;
   function update(
@@ -239,10 +240,15 @@ export function soundField(ctx: BaseAudioContext) {
     moving: boolean,
     wet: boolean,
     stone: boolean,
+    cavern = false,
   ) {
+    indoor = cavern;
     const now = ctx.currentTime;
     const phase = Math.floor(stride / Math.PI);
-    if (phase !== foot && moving && foot >= 0) step(wet, stone, now);
+    if (phase !== foot && moving && foot >= 0) {
+      step(wet, stone, now);
+      if (indoor) pulse(now + 0.11, 191, 91, 0.024, 0.31, -0.27);
+    }
     foot = phase;
     if (now < next) return;
     next = now + 0.16;
@@ -251,7 +257,11 @@ export function soundField(ctx: BaseAudioContext) {
     low.frequency.setTargetAtTime(mix.deep ? 360 : 13500, now, 0.095);
     if (now < call) return;
     const pan = rand() * 1.7 - 0.85;
-    if (mix.deep || mix.brook > 0.015) {
+    if (indoor && !mix.deep) {
+      pulse(now, 740, 1310, 0.026, 0.057, pan);
+      pulse(now + 0.14, 650, 886, 0.011, 0.17, -pan);
+      call = now + 0.65 + rand() * 2.2;
+    } else if (mix.deep || mix.brook > 0.015) {
       const f = 240 + rand() * 470;
       pulse(now, f, f * 1.56, 0.014, 0.088, pan);
       call = now + 0.21 + rand() * 0.69;
@@ -381,6 +391,7 @@ export function ambience(world: World) {
       moving,
       wet || submerged,
       !!cave || region === "Mountains",
+      !!cave,
     );
   }
   function play(id: Cue) {

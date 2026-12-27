@@ -3,6 +3,8 @@ import { readFileSync, writeFileSync } from "node:fs";
 import assert from "node:assert/strict";
 import { items, recipes, repairCost } from "./provisions.ts";
 import { ammunition, bowStats, fittings, serviceLife } from "./equipment.ts";
+import { fixtureCost, furnishings, processes } from "./homestead.ts";
+import { niches } from "./calendar.ts";
 import { crops, habitat } from "./settlement.ts";
 import { shoals, requirementFor, yieldFor } from "./activities.ts";
 const rows = [
@@ -150,6 +152,26 @@ table(
         .map((r) => name(r.out))
         .join(", ") || "—",
     ]),
+);
+table(
+  "Additional buildings and furnishings",
+  ["Piece", "Construction materials"],
+  Object.entries(furnishings).map(([k, name]) => [name, stock(fixtureCost[k])]),
+);
+table(
+  "Specialist processes",
+  ["Workplace", "Action", "Materials", "Result"],
+  Object.entries(processes).flatMap(([k, jobs]) =>
+    jobs.map((q) => [furnishings[k], q.name, stock(q.need), stock(q.out)]),
+  ),
+);
+table(
+  "Local finds",
+  ["Place", "Extra yield"],
+  Object.values(niches).map(([name, tag]) => [
+    name,
+    tag === "water" ? "Fish" : tag,
+  ]),
 );
 const md = rows.join("\n");
 if (process.argv.includes("--check"))

@@ -18,6 +18,7 @@ function carve(w: World, s: Site, detail: boolean) {
   const xyz: number[] = [],
     rgb: number[] = [],
     lights: number[] = [];
+  const ice = s.kind === "Mountain cave" && (s.base >= 20 || s.phase < 2.8);
   const salt = s.kind === "Sea cave",
     fall = s.kind === "Waterfall cave",
     gem = s.kind === "Crystal cavern",
@@ -33,13 +34,31 @@ function carve(w: World, s: Site, detail: boolean) {
           ? 0x486878
           : fall
             ? 0x415656
-            : 0x6a594d,
+            : ice
+              ? 0x6199bc
+              : 0x6a594d,
   );
   const floor = new C(
-    gem ? 0x564578 : salt ? 0x517f80 : fall ? 0x4d736a : 0x886650,
+    gem
+      ? 0x564578
+      : salt
+        ? 0x517f80
+        : fall
+          ? 0x4d736a
+          : ice
+            ? 0xa8c9da
+            : 0x886650,
   );
   const accent = new C(
-    gem ? 0x54faff : salt ? 0x26ffdb : fall ? 0xa9ff74 : 0xffb74c,
+    gem
+      ? 0x54faff
+      : salt
+        ? 0x26ffdb
+        : fall
+          ? 0xa9ff74
+          : ice
+            ? 0x90f4ff
+            : 0xffb74c,
   );
   const stone = new T.IcosahedronGeometry(1).attributes.position;
   function tri(a: Pt, b: Pt, c: Pt, col: T.Color, shine = 0, gain = 1) {
@@ -369,7 +388,7 @@ function carve(w: World, s: Site, detail: boolean) {
           -length,
           0.09 + length * 0.16,
           0.18 * rnd(),
-          rock,
+          ice ? new C(i % 3 ? 0x99deea : 0x71bacd) : rock,
           false,
         );
         if ((gem || fall) && i % 4 === 0) {
@@ -451,6 +470,7 @@ export function grottoes(world: World, ground: T.Texture, ripples: T.Texture) {
   const uniforms = {
     time: wind,
     day,
+    lamp: { value: 0 },
     foot: { value: new V() },
     grain: { value: ground },
     ripples: { value: ripples },
@@ -460,7 +480,7 @@ export function grottoes(world: World, ground: T.Texture, ripples: T.Texture) {
     uniforms,
     vertexShader: `attribute vec4 pigment; varying vec3 relative;uniform vec3 foot; varying vec4 tint;varying vec3 local;varying float dist;
  void main(){tint=pigment;relative=(modelMatrix*vec4(position,1.)).xyz-foot;local=position;vec4 eye=modelViewMatrix*vec4(position,1.);dist=-eye.z;gl_Position=projectionMatrix*eye;}`,
-    fragmentShader: `uniform float day,time;uniform sampler2D grain,ripples;varying vec3 relative;
+    fragmentShader: `uniform float day,time,lamp;uniform sampler2D grain,ripples;varying vec3 relative;
  varying vec3 local;varying float dist;varying vec4 tint;
  void main(){
    vec2 uv=vec2(local.x+.76*local.z,local.y+.35*local.z+.14*local.x);
@@ -474,7 +494,9 @@ export function grottoes(world: World, ground: T.Texture, ripples: T.Texture) {
      col=tint.rgb*flicker*(.66+.38*pow(.5+.5*band,6.));
    }else{
      float contact=1.-smoothstep(.0,.56,dot(relative,relative));
-     col*=1.-.86*contact;
+     vec3 offset=relative-vec3(.3,1.3,0.);
+ col+=tint.rgb*vec3(1.,.55,.18)*lamp*2.7/(1.+.23*dot(offset,offset));
+ col*=1.-.86*contact;
    }
    gl_FragColor=vec4(mix(col,vec3(.47,.63,.77)*(.035+day),smoothstep(42.,122.,dist)),1.);
    #include <colorspace_fragment>
@@ -571,5 +593,5 @@ export function grottoes(world: World, ground: T.Texture, ripples: T.Texture) {
           );
     }
   }
-  return { group, update, count: () => active.size };
+  return { group, update, lamp: uniforms.lamp, count: () => active.size };
 }

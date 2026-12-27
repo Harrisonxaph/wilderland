@@ -1,6 +1,8 @@
 # Wilderland · Profession depth and equipment progression
 
-[Play](https://wilderland-three.vercel.app/) · [All ingredients, 50 recipes, yields and equipment statistics](CATALOGUE.md) · [Building guide](PHASE3.md)
+[Play](https://wilderland-three.vercel.app/) · [Current catalogue of ingredients, recipes and equipment](CATALOGUE.md) · [Building guide](PHASE3.md)
+
+For the seasonal world, expanded homesteads and 82 recipes, see [Phase 4.5](PHASE4_5.md). The results below describe the earlier Phase 4 release.
 
 ![The upgraded outdoor workshop](review/Workshop.jpg)
 

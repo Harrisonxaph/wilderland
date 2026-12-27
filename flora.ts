@@ -1,6 +1,6 @@
 import { dampness, habitats } from "./habitats.ts";
 import { patchAt, candidates, type Patch } from "./resources.ts";
-import { biomes, type World, type Zone, type Changes } from "./world.ts";
+import { regen, biomes, type World, type Zone, type Changes } from "./world.ts";
 
 export const regions = Object.keys(biomes) as Zone[];
 export const bloomLimit = 32;
@@ -137,9 +137,12 @@ export function floraCell(world: World, a: number, b: number) {
 // the entering row or column. The closest edge is always at least 16 m away.
 export function floraWindow(world: World) {
   const cache = new Map<string, ReturnType<typeof floraCell>>();
-  return (mx: number, mz: number, changes: Changes) => {
+  return (mx: number, mz: number, changes: Changes, now = Date.now()) => {
+    const progress = (id: string) =>
+      Math.min(1, Math.max(0, 1 - (changes[id] - now) / (regen.plant * 1000)));
     const retained = new Set<string>(),
-      field = patch();
+      field = patch(),
+      sprouts: Patch[] = [];
     for (let a = mx - 2; a <= mx + 2; a++)
       for (let b = mz - 2; b <= mz + 2; b++) {
         const key = a + "," + b;
@@ -150,12 +153,29 @@ export function floraWindow(world: World) {
           field.grass.push(...part.grass);
           for (const p of part.patches)
             if (!changes[p.id]) field.patches.push(p);
+            else if (
+              ![
+                "windfall",
+                "tangle",
+                "seam",
+                "shellstone",
+                "amethyst",
+                "shell",
+              ].includes(p.kind)
+            ) {
+              const scale = Math.max(0.08, progress(p.id));
+              const point = p.point.slice();
+              point[4] *= scale;
+              point[3] *= 0.4 + scale * 0.6;
+              point[5] *= 0.4 + scale * 0.6;
+              sprouts.push({ ...p, point });
+            }
           field.ferns.push(...part.ferns);
           field.gravel.push(...part.gravel);
           for (const plant of part.plants) {
             if (changes[plant.id]) {
               const flat = plant.blade.slice();
-              flat[4] = 0.065;
+              flat[4] = Math.max(0.065, flat[4] * progress(plant.id));
               field.grass.push(flat);
             } else {
               field.grass.push(plant.blade);
@@ -165,6 +185,6 @@ export function floraWindow(world: World) {
         }
       }
     for (const key of cache.keys()) if (!retained.has(key)) cache.delete(key);
-    return field;
+    return Object.assign(field, { sprouts });
   };
 }

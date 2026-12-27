@@ -1,3 +1,5 @@
+import { niches, historical, type Niche } from "./calendar.ts";
+import type { Stacks } from "./provisions.ts";
 import { absolute, fort, local, threshold, type Layout } from "./depth.ts";
 import type { Patch } from "./resources.ts";
 import { along, bend, type Site } from "./geology.ts";
@@ -12,7 +14,92 @@ const past = "Relics",
   rock = "Cave art",
   fauna = "Wildlife",
   bones = "Ancient beasts";
+const sketches = {
+  water:
+    "M4 23q18-17 36 0t36 0M6 32q17-13 34 0t34 0M12 41q15-9 28 0t28 0M44 3q-14 14-4 16q10 1 4-16",
+  herb: "M41 51V24Q16 3 39 15Q55-8 51 18Q71 28 42 27M41 47Q19 47 13 30Q31 27 41 47M41 40Q51 26 65 32Q53 45 41 40",
+  wood: "M13 46H67M31 46L38 19L25 8M50 46L42 18L56 4M36 21Q4 36 13 17T28 9Q32-4 46 7Q63-3 69 14Q76 30 47 24",
+  rock: "M6 43L20 27L34 30L42 5L54 25L67 23L72 43ZM34 30L39 43M42 5L48 43M54 25L59 42",
+  ruin: "M8 46H72M12 43V17L31 8V13L46 7L68 16V28M22 18V42H30V28Q39 14 49 28V42H58V18M21 19H60M61 35L70 45",
+  fish: "M13 25Q35 6 58 22L72 13L69 37L58 29Q39 46 13 25M27 17Q35 25 27 34M21 24h3M35 17L45 8L53 19M33 25Q44 32 54 26",
+};
+const pocketNotes = Object.fromEntries(
+  (Object.keys(niches) as Niche[]).map((id) => {
+    const [name, tag, prose] = niches[id];
+    const old = historical.includes(id);
+    return [
+      "site-" + id,
+      [
+        old ? "Old works" : "Landscapes",
+        name,
+        prose,
+        sketches[
+          old
+            ? "ruin"
+            : tag === "ore" || tag === "crystal"
+              ? "rock"
+              : tag === "wood" || tag === "fruit"
+                ? "wood"
+                : tag === "water" || tag === "shell"
+                  ? "water"
+                  : "herb"
+        ],
+      ],
+    ];
+  }),
+) as Record<`site-${Niche}`, string[]>;
+const samples = {
+  fish: [
+    "River fish",
+    "The plain line brought in a fish for oil. No bait needed.",
+  ],
+  dace: ["Silver dace", "Can be found in the meadows, especially in daylight."],
+  trout: [
+    "Speckled trout",
+    "Watch the woodland pools in rain. Steam it with herbs for steady breath.",
+  ],
+  char: ["Ice char", "Mountain rivers run silver with char in daylight."],
+  eel: [
+    "Reed eel",
+    "Eels stir in marsh water after dark. Cook one with copper caps to work more quickly.",
+  ],
+  bass: [
+    "Tide bass",
+    "Rain draws them to coastal banks. Sea holly lends flavour to the broth.",
+  ],
+  quartz: [
+    "Quartz",
+    "Pale fragments lead to shellstone. Hard enough for optics and stills.",
+  ],
+  iron: [
+    "Iron",
+    "Rust-brown stain, dark heart. The ore smelts well with timber.",
+  ],
+  tin: [
+    "Tin",
+    "I washed pale grains from a mixed seam. A little tin makes copper hard.",
+  ],
+  copper: [
+    "Copper",
+    "Green streaks in broken rock mark deposits. Mix with tin for bronze.",
+  ],
+  salt: ["Salt", "The white crust on exposed shellstone tastes of the sea."],
+};
+type Sample = keyof typeof samples;
+const samplesList = Object.keys(samples) as Sample[];
+const fieldNotes = Object.fromEntries(
+  samplesList.map((id) => [
+    id,
+    [
+      ...(["fish", "dace", "trout", "char", "eel", "bass"].includes(id)
+        ? ["Fishing", ...samples[id], sketches.fish]
+        : ["Minerals", ...samples[id], sketches.rock]),
+    ],
+  ]),
+) as Record<Sample, string[]>;
 export const catalogue = {
+  ...pocketNotes,
+  ...fieldNotes,
   skyhorn: [
     bones,
     "The sky crown",
@@ -375,6 +462,8 @@ export type Entry = {
   z: number;
   region: Zone;
   day: number;
+  memo?: string;
+  cast?: true;
 };
 const zones = ["Meadows", "Woodland", "Mountains", "Coastlands", "Marshlands"];
 export function validNotes(v: unknown): v is Entry[] {
@@ -387,6 +476,12 @@ export function validNotes(v: unknown): v is Entry[] {
       typeof n.id !== "string" ||
       !Object.hasOwn(catalogue, n.id) ||
       seen.has(n.id) ||
+      (n.memo !== undefined &&
+        (typeof n.memo !== "string" || n.memo.length > 320)) ||
+      (n.cast !== undefined &&
+        (n.cast !== true ||
+          !n.id.startsWith("site-") ||
+          !historical.includes(n.id.slice(5)))) ||
       !zones.includes(n.region) ||
       !Number.isSafeInteger(n.day) ||
       n.day < 0 ||
@@ -398,6 +493,17 @@ export function validNotes(v: unknown): v is Entry[] {
   return true;
 }
 
+export function specimens(
+  entries: Entry[],
+  loot: Stacks,
+  p: { x: number; z: number },
+  region: Zone,
+  day: number,
+) {
+  for (const id of samplesList)
+    if (loot[id] && !entries.some((q) => q.id === id))
+      entries.push({ id, x: Math.round(p.x), z: Math.round(p.z), day, region });
+}
 export function observations(w: World, entries: Entry[]) {
   const seen = new Set(entries.map((n) => n.id));
   const places: [Subject, { x: number; z: number }, number][] = [
@@ -418,6 +524,7 @@ export function observations(w: World, entries: Entry[]) {
     patches: readonly Patch[] = [],
     aurora = 0,
     vault?: Layout,
+    site?: Niche,
   ) {
     const first = entries.length;
     const record = (id: Subject) => {
@@ -434,6 +541,20 @@ export function observations(w: World, entries: Entry[]) {
       });
       seen.add(id);
     };
+    if (
+      vault &&
+      vault.cell(local(vault.site, p).x, local(vault.site, p).z - threshold)
+        ?.room === "annex" &&
+      Math.abs(local(vault.site, p).x + vault.far * 4 * vault.hand) < 3
+    )
+      record("site-cistern");
+    if (
+      cave?.kind === "Mountain cave" &&
+      (cave.base >= 20 || cave.phase < 2.8) &&
+      along(cave, p.z) > 6
+    )
+      record("site-ice");
+    if (site && !vault && !cave) record(`site-${site}`);
     if (vault) {
       const q = local(vault.site, p);
       record("depths");

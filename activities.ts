@@ -164,6 +164,7 @@ export function yieldFor(
     case "water":
       return fishingPlan(t, l, weather).loot;
     case "wood": {
+      if (t.label === "Stump") return { log: 1, pitch: 1 };
       const axe = l.gear.axe;
       if (t.label === "Windfall" || t.label === "Resin tangle") {
         const n = axe === "bronzeAxe" ? 2 : 1;
@@ -278,17 +279,43 @@ export function begin(
   if (l.energy < energy) return;
   const line = t.tag === "water" ? fishingPlan(t, l, weather) : undefined;
   const loot = line?.loot ?? yieldFor(t, l);
+  const extra = (id: Item) => (loot[id] = (loot[id] ?? 0) + 1);
+  if (t.tag === "herb") {
+    extra("root");
+    if (t.label === "Field poppy") extra("honey");
+    if (weather.season === "Spring") extra("leaf");
+  }
+  if (t.tag === "fruit") {
+    extra("apple");
+    if (weather.season === "Summer") extra("berry");
+  }
+  if (
+    t.tag === "fungus" &&
+    (weather.rain > 0.25 || weather.season === "Autumn")
+  )
+    extra(loot.cap ? "cap" : "morel");
+  if (
+    (l.gear.carry === "basket" && ["fruit", "fungus"].includes(t.tag)) ||
+    weather.bonus === t.tag
+  )
+    extra(Object.keys(loot)[0] as Item);
+  if (l.gear.lens && loot.quartz) extra("quartz");
+  if (t.tag === "water" && weather.season === "Winter" && loot.fish)
+    extra("fish");
   l.energy -= energy;
   if (line?.bait) give(l, { bait: -1 });
   const duration = line
-    ? 1.6 + roll * 1.9 * (line.match ? 0.55 : 1) * (line.bait ? 0.7 : 1)
+    ? (l.effects?.scent ? 0.8 : 1.6) +
+      roll * 1.9 * (line.match ? 0.55 : 1) * (line.bait ? 0.7 : 1)
     : (heavy
         ? id === "steelpick" || id === "steelaxe"
           ? 0.81
           : bronze
             ? 1.1
             : 1.55
-        : 0.46) * (l.effects?.focus ? 0.65 : 1);
+        : 0.46) *
+      (l.effects?.focus ? 0.65 : 1) *
+      (l.effects?.rested ? 0.86 : 1);
   return {
     target: t,
     loot,
@@ -296,7 +323,9 @@ export function begin(
     start: { x: p.x, y: p.y, z: p.z },
     elapsed: 0,
     duration,
-    window: id === "reel" ? 3.2 : id === "spinner" ? 1.5 : 1.95,
+    window:
+      (id === "reel" ? 3.2 : id === "spinner" ? 1.5 : 1.95) +
+      (l.gear.hook ? 1 : 0),
   };
 }
 export function advance(
@@ -324,7 +353,9 @@ export function advance(
     if (job.elapsed > job.duration + job.window) return "The fish got away";
     if (!reel) return;
     changes[t.id] = now + 45000;
-  } else if ("timer" in t) disturb(changes, t.id, t.timer, now);
+  } else if (t.label === "Stump")
+    changes[t.id] = changes[t.id.slice(6)] ?? now + 1000;
+  else if ("timer" in t) disturb(changes, t.id, t.timer, now);
   const loot = job.loot;
   const broken = wear(l, job.implement);
   if (loot.iris) grant(l, "poison", 40);

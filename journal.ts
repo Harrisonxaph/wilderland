@@ -1,3 +1,5 @@
+import { historical, type Niche } from "./calendar.ts";
+import { give } from "./provisions.ts";
 import { dampness, habitats } from "./habitats.ts";
 import { station, validHome } from "./settlement.ts";
 import type { VaultSave } from "./depth.ts";
@@ -170,6 +172,8 @@ export function atlas(
     ctx.fillStyle = "#ffe19f";
     const groups = camps(data.life?.stations ?? {}, zoom);
     for (const q of data.life?.home?.pieces ?? []) {
+      if (q.label && zoom >= 2)
+        ctx.fillText("◇ " + q.label.slice(0, 24), u(q.x), v(q.z) + 13);
       if (q.kind !== "bed" && !station(q.kind)) continue;
       if (q.id === data.life?.home?.spawn) {
         ctx.fillText("✦ Home", u(q.x) - 6, v(q.z) + 15);
@@ -253,6 +257,15 @@ export function atlas(
   const folio = get<HTMLDialogElement>("folio");
   const subjects = get("subjects");
   const show = get("recall");
+  const memo = document.createElement("textarea"),
+    cast = document.createElement("button");
+  cast.id = "cast";
+  memo.id = "memo";
+  memo.maxLength = 320;
+  memo.placeholder = "Write a field note…";
+  memo.setAttribute("aria-label", "Personal note");
+  show.after(memo, cast);
+  memo.hidden = cast.hidden = true;
   get("toMap").onclick = () => folio.close();
   get("notes").onclick = () => {
     folio.showModal();
@@ -281,6 +294,39 @@ export function atlas(
       get("noteTitle").textContent = title;
       get("prose").textContent = text;
       show.hidden = !entry;
+      memo.hidden = !entry;
+      memo.value = entry?.memo ?? "";
+      memo.oninput = () => {
+        if (entry) {
+          if (memo.value) entry.memo = memo.value;
+          else delete entry.memo;
+        }
+      };
+      cast.hidden =
+        !entry ||
+        !historical.includes(entry.id.slice(5) as Niche) ||
+        !entry.id.startsWith("site-");
+      if (entry && !cast.hidden) {
+        const close =
+          Math.hypot(entry.x - data.x, entry.z - data.z) < 9 &&
+          !data.vault &&
+          !data.cave;
+        cast.disabled = !!entry.cast || !data.life?.bag.clay || !close;
+        cast.textContent = entry.cast
+          ? "Cast collected"
+          : !close
+            ? "Return here to take a cast"
+            : !data.life?.bag.clay
+              ? "Bring one clay"
+              : "Press a clay cast";
+        cast.onclick = () => {
+          if (!data.life?.bag.clay || entry.cast || !close) return;
+          give(data.life, { clay: -1, relic: 1 });
+          entry.cast = true;
+          log.save();
+          read(entry);
+        };
+      }
       if (entry)
         show.onclick = () => {
           x = entry.x;

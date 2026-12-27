@@ -6,6 +6,11 @@ export type Ammo = (typeof ammunition)[number];
 export const flies = ["dace", "trout", "char", "eel", "bass"] as const;
 export type Fly = (typeof flies)[number];
 export const effects = {
+  rested: "Well rested",
+  hearty: "Second wind",
+  light: "Lamplight",
+  torchlight: "Torchlight",
+  scent: "Fish lure",
   incense: "Trail incense",
   warmth: "Hearth warmth",
   endurance: "Steady breath",
@@ -19,6 +24,8 @@ export const effects = {
 export type Effect = keyof typeof effects;
 export type TradeState = {
   fly?: Fly;
+  pinned?: Item;
+  favourites?: Item[];
   ammo?: Ammo;
   baited?: boolean;
   wear?: Partial<Record<Item, number>>;

@@ -1,3 +1,4 @@
+import { capacity, validPlans } from "./provisions.ts";
 import { validTrades } from "./equipment.ts";
 import { validHome } from "./settlement.ts";
 import { validNotes } from "./observations.ts";
@@ -94,7 +95,7 @@ export function readWorld(source: string): Save {
     const l = s.life;
     check(plain(l) && plain(l.bag) && plain(l.gear) && plain(l.stations));
     check(
-      [l.hp, l.food, l.energy, l.chill].every(
+      [l.hp, l.food, l.chill].every(
         (v) => Number.isFinite(v) && v >= 0 && v <= 100,
       ),
     );
@@ -119,7 +120,13 @@ export function readWorld(source: string): Save {
       );
       check(plain(p) && coordinate(p.x) && coordinate(p.z) && coordinate(p.y));
     }
-    check(validTrades(l));
+    check(
+      validTrades(l) &&
+        validPlans(l) &&
+        Number.isFinite(l.energy) &&
+        l.energy >= 0 &&
+        l.energy <= capacity(l),
+    );
     if (l.home !== undefined) check(validHome(l.home));
     s.life = restore(l);
   }

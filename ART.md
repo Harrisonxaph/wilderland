@@ -181,3 +181,11 @@ The new recurve has swept tips, bronze tools have warm metal heads, and bronze s
 The ten palettes in `habitats.ts` share a continuous moisture sample across the terrain mesh and the nearby grass and wildflower instances. The strongest tints appear towards the dry and wet extremes. This leaves the original elevation, river geometry, vegetation random stream and resource IDs in place. Four additional field sketches, the fly rod and its brass reel, bark rings, resin drops, patinated metal seams and pale shellstone are original project artwork under the MIT licence.
 
 Three extra candidates sit between the original four patch sites in each eight-metre cell. Four instanced meshes share the existing rigid material, culling and adaptive distance. The windfall uses 270 triangles, resin tangle 344, mixed seam 240 and shellstone 250. All stay below the 500-triangle ground-cover limit. See [the five rendered views](review/diversity.json) and [habitat guide](PHASE4.md#living-in-one-biome).
+
+## Seasons and homesteads
+
+The new meshes, colours and effects in `pocketArt.ts`, `fixtureArt.ts`, `living.ts` and `roads.ts` are original procedural work distributed under the project MIT licence. They use the existing Three.js renderer and project textures. No new downloaded meshes, fonts, recordings or texture packs are required. The cave drips and echoes use the existing synthesised ambience system.
+
+Seasonal light follows a remapped solar hour. Shader uniforms tint foliage and the ground without rebaking chunks. The game keeps a small moving window of 32 m cells for local discoveries and combines each site's geometry. The compact setting uses a 3 × 3 window and the wider view uses 5 × 5. The nearby layer gives way to player buildings. A shared point light follows the traveller's portable light. A test checks generated attributes and caps each sample site's vertex count.
+
+The [Phase 4.5 views](PHASE4_5.md) come from WebKit running the production bundle with seeded review saves and a fixed time and weather.

@@ -270,9 +270,35 @@ function expedition(seed) {
   make("charcoal");
   make("antidote");
   assert(use(life, "antidote") && !life.effects.poison);
-  make("copperBar", 4);
-  make("bronze", 3);
-  make("ingot", 7);
+  for (const name of [
+    "Bog iron",
+    "Magnetite",
+    "Iron",
+    "Copper",
+    "Copper",
+    "Quartz",
+    "Salt",
+    "Windfall",
+    "Windfall",
+    "Resin tangle",
+    "Resin tangle",
+    "Resin tangle",
+    "Resin tangle",
+    "Resin tangle",
+    "Shore pine",
+    "Fir",
+    "Dwarf spruce",
+    "Copper cap",
+    "Cotton sedge",
+    "Cotton sedge",
+    "Buttercup",
+    "Bluebell",
+    "Sea thrift",
+  ])
+    gather(name);
+  make("copperBar", 6);
+  make("bronze", 5);
+  make("ingot", 11);
   make("sword");
   // A sword brings down a stag in one hit. Use seeded wildlife and actual drops.
   let hides = 0;
@@ -311,7 +337,7 @@ function expedition(seed) {
     assert(life.bag[shoals[zone].id]);
   }
   assert(use(life, "bait"));
-  for (let i = 0; i < 3; i++) {
+  for (let i = 0; i < 6; i++) {
     let found = false;
     for (let x = -90; x < 90 && !found; x += 3)
       for (let z = -90; z < 90 && !found; z += 3) {
@@ -325,6 +351,7 @@ function expedition(seed) {
       }
     assert(found);
   }
+  make("fishOil", 2);
   for (const r of recipes) if (!done.has(r)) make(r.out);
   assert.equal(done.size, recipes.length);
   assert.deepEqual(roundtrip(life, seed), life);

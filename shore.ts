@@ -193,7 +193,7 @@ varying vec3 v;
 varying float depth;
 varying vec3 channel, swellData;
 uniform vec4 weather;
-uniform float time,light,confidence;
+uniform float time,light,confidence,runoff;
 uniform vec3 h,sunDir,moonDir,swimmer;
 uniform sampler2D ripples,lake;
 uniform vec4 rings[5],pools;
@@ -278,6 +278,8 @@ void main(){
    col+=vec3(.006,.21,.23)*glow*(.66+.6*chop.b)*(1.-.6*light);
  }
  col=mix(col,vec3(.81,.94,.87)*daylight,clamp(lace,0.,.94));
+ col+=vec3(.006,.17,.17)*smoothstep(.5,.8,swell.r+chop.g*.28)*(1.-stream)*(1.-smoothstep(.03,.25,light));
+ col+=vec3(.11,.18,.16)*stream*runoff*(.4+lace);
  col+=vec3(.008,.44,.47)*min(lace,1.)*(1.-smoothstep(.04,.45,light))*(1.-stream);
  if(channel.z<-.1)col=mix(col,vec3(.016,.65,.56)*(.18+.82*light)*(.72+.42*swell.g),.67);
  float haze=max(smoothstep(35.,160.,distanceToEye),weather.y*smoothstep(5.,46.,distanceToEye)+weather.z*.65*smoothstep(15.,87.,distanceToEye));

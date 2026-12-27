@@ -16,7 +16,24 @@ import {
 import { local, validHome, type Home } from "./settlement.ts";
 import type { Zone } from "./world.ts";
 
-export type Slot = "weapon" | "axe" | "pick" | "coat" | "rod" | "striker";
+export type Slot =
+  | "weapon"
+  | "axe"
+  | "pick"
+  | "coat"
+  | "rod"
+  | "striker"
+  | "carry"
+  | "feet"
+  | "head"
+  | "travel"
+  | "vessel"
+  | "cook"
+  | "case"
+  | "camp"
+  | "hook"
+  | "lens"
+  | "light";
 export type Station = "fire" | "bench" | "forge" | "still";
 export type Position = { x: number; y: number; z: number };
 type Definition = {
@@ -64,6 +81,154 @@ function kit(name: string, station: Station, hint: string): Definition {
   return { name, station, icon: station, hint };
 }
 export const items = {
+  clay: item(
+    "River clay",
+    "rock",
+    "Separate damp stone and wild roots by hand",
+  ),
+  flint: item(
+    "Flint flakes",
+    "rock",
+    "Split ordinary stone by hand for sparks",
+  ),
+  cord: item("Waxed lashings", "coil", "Twist fibres and seal with resin"),
+  pottery: item(
+    "Stoneware crock",
+    "bowl",
+    "Fire clay at camp or use a kiln for a double batch",
+  ),
+  hook: item(
+    "Barbed hooks",
+    "rod",
+    "Extend the bite window by a second",
+    "hook",
+  ),
+  pot: item(
+    "Iron cooking pot",
+    "bowl",
+    "Double portions of stews and chowder",
+    "cook",
+  ),
+  stonebox: item(
+    "Carved stone jar",
+    "rock",
+    "Build into a larder or fill with preserved provisions",
+  ),
+  oil: item(
+    "Starflower oil",
+    "flask",
+    "Combine resin, wild herbs and fish oil in a still",
+  ),
+  lantern: item(
+    "Bronze expedition lantern",
+    "fire",
+    "Reusable · burn one starflower oil for 10 minutes",
+    "light",
+  ),
+  whetstone: item("Whetstone", "rock", "Polished stone for pack repairs"),
+  mending: item(
+    "Field repair kit",
+    "pick",
+    "Restore a worn metal piece from Smithing, away from a forge",
+  ),
+  brine: item(
+    "Preserving brine",
+    "flask",
+    "A salt and herb wash for long journeys",
+  ),
+  kindling: item("Split firewood", "log", "Dry fuel for smoking food"),
+  torch: meal("Pine torch", "fire", 0, 0, 0, ["torchlight", 180]),
+  basket: item(
+    "Willow picking basket",
+    "coil",
+    "One extra fruit or mushroom",
+    "carry",
+  ),
+  pack: item(
+    "Spruce pack frame",
+    "hide",
+    "Light frame reduces hunger on the move by 20%",
+    "carry",
+  ),
+  boots: item(
+    "Fishing waders",
+    "hide",
+    "Sealed bronze greaves keep off spray and swimming chill",
+    "feet",
+  ),
+  mask: item(
+    "Quartz diving mask",
+    "gem",
+    "Clearer water and faster dives",
+    "head",
+  ),
+  staff: item(
+    "Walking staff",
+    "log",
+    "Quicker travel over open ground",
+    "travel",
+  ),
+  rope: item(
+    "Climbing harness",
+    "coil",
+    "Quicker uphill strides and cheaper jumps",
+    "travel",
+  ),
+  caseBag: item(
+    "Waterproof satchel",
+    "hide",
+    "Keeps supplies dry · swim faster",
+    "case",
+  ),
+  roll: item(
+    "Traveller’s bedroll",
+    "hide",
+    "Rest briefly on land from Inventory",
+    "camp",
+  ),
+  stove: item(
+    "Folding stove",
+    "fire",
+    "Cook on land away from the hearth",
+    "cook",
+  ),
+  raft: item(
+    "Spruce raft",
+    "log",
+    "Floats on deep water · dive to dismount",
+    "vessel",
+  ),
+  boat: item(
+    "Oak rowing boat",
+    "log",
+    "Fast passage in deep water · dive to dismount",
+    "vessel",
+  ),
+  lens: item(
+    "Amethyst loupe",
+    "gem",
+    "Spot extra quartz while mining shellstone or quartz",
+    "lens",
+  ),
+  apple: meal("Orchard apple", "berry", 16, 3, 24),
+  root: meal("Golden root", "leaf", 12, 2, 12),
+  honey: meal("Wildflower honey", "bowl", 16, 5, 18),
+  fertiliser: item(
+    "Fish fertiliser",
+    "bowl",
+    "Enrich living crops for a larger harvest",
+  ),
+  preserve: meal("Sealed trail crock", "bowl", 68, 22, 25, ["thrift", 420]),
+  feast: meal("Orchard hotpot", "bowl", 62, 32, 28, ["hearty", 360]),
+  pie: meal("Forager’s pie", "bread", 43, 18, 14, ["focus", 240]),
+  infusion: meal("Honeyed herbal tea", "bowl", 16, 7, 28, ["endurance", 300]),
+  lure: meal("Scented fish lure", "fish", 0, 0, 0, ["scent", 300]),
+  relic: item(
+    "Ancient cast",
+    "gem",
+    "A clay impression of an old carving · display on a shelf",
+  ),
+
   flyRod: item(
     "Fly rod",
     "rod",
@@ -79,7 +244,7 @@ export const items = {
   fishOil: item(
     "Fish oil",
     "bowl",
-    "Rendered from river fish · fuel for trail incense",
+    "Rendered from river fish · incense and lamp oil",
   ),
   incense: {
     ...meal("Trail incense", "fire", 0, 0, 0, ["incense", 240]),
@@ -232,7 +397,11 @@ export const items = {
   cap: item("Copper cap", "cap", "Woodland mushrooms · cook first"),
   fish: item("River fish", "fish", "Reel in a bite from the bank."),
   meat: item("Game meat", "meat", "Hunt deer or wolves · cook first"),
-  hide: item("Hide", "hide", "Hunt deer or wolves · tailoring"),
+  hide: item(
+    "Hide",
+    "hide",
+    "Hunt or cure barkcloth on a drying rack · tailoring",
+  ),
   ingot: item("Iron bar", "bar", "Smelt iron ore with timber."),
   arrow: item("Arrows", "arrow", "Equip a bow to use these."),
   bread: meal("Trail bread", "bread", 32, 10, 12),
@@ -305,6 +474,18 @@ export type Survival = TradeState & {
   home?: Home;
 };
 const clamp = (n: number) => Math.max(0, Math.min(100, n));
+export function validPlans(l: Survival) {
+  const ok = (id: Item) => recipes.some((r) => r.out === id);
+  return (
+    (l.pinned === undefined || ok(l.pinned)) &&
+    (l.favourites === undefined ||
+      (Array.isArray(l.favourites) &&
+        l.favourites.length <= recipes.length &&
+        l.favourites.every(ok) &&
+        new Set(l.favourites).size === l.favourites.length))
+  );
+}
+export const capacity = (l: Survival) => (l.effects?.hearty ? 125 : 100);
 export function restore(raw?: Survival): Survival {
   const life: Survival = {
     bag: { knife: 1, axe: 1, pick: 1, rod: 1, bread: 2 },
@@ -334,6 +515,10 @@ export function restore(raw?: Survival): Survival {
     }
   }
   if (validTrades(raw)) {
+    if (validPlans(raw)) {
+      if (raw.pinned) life.pinned = raw.pinned;
+      if (raw.favourites) life.favourites = [...raw.favourites];
+    }
     if (raw.baited !== undefined) life.baited = raw.baited;
     if (raw.fly) life.fly = raw.fly;
     if (raw.ammo) life.ammo = raw.ammo;
@@ -341,7 +526,11 @@ export function restore(raw?: Survival): Survival {
     if (raw.wear) life.wear = { ...raw.wear };
   }
   for (const k of ["hp", "food", "energy", "chill"] as const)
-    if (Number.isFinite(raw[k])) life[k] = clamp(raw[k]);
+    if (Number.isFinite(raw[k]))
+      life[k] =
+        k === "energy"
+          ? Math.max(0, Math.min(capacity(life), raw[k]))
+          : clamp(raw[k]);
   if (Number.isSafeInteger(raw.harvests) && raw.harvests >= 0)
     life.harvests = raw.harvests;
   return life;
@@ -450,6 +639,38 @@ export const recipes: Recipe[] = [
   make("Fletching", "flyRod", { copperBar: 1, spruce: 1, fiber: 2 }, "bench"),
   make("Cooking", "fishOil", { fish: 1 }, "fire"),
   make("Alchemy", "incense", { fishOil: 1, leaf: 2, pitch: 1 }, "still", 3),
+  make("Fieldcraft", "clay", { stone: 1, leaf: 1 }, undefined, 4),
+  make("Fieldcraft", "flint", { stone: 1 }, undefined, 4),
+  make("Fletching", "cord", { fiber: 2, pitch: 1 }, undefined, 6),
+  make("Fieldcraft", "pottery", { clay: 2 }, "fire", 2),
+  make("Smithing", "hook", { ingot: 1 }, "forge"),
+  make("Smithing", "pot", { ingot: 1 }, "forge"),
+  make("Fieldcraft", "stonebox", { stone: 2, flint: 1 }, "bench", 2),
+  make("Alchemy", "oil", { fishOil: 1, leaf: 1, pitch: 1 }, "still", 3),
+  make("Smithing", "lantern", { bronze: 1, log: 1, cord: 1, oil: 1 }, "forge"),
+  make("Fieldcraft", "torch", { log: 1, pitch: 1, flint: 1 }, undefined, 3),
+  make("Fletching", "basket", { willow: 1, cord: 1 }, "bench"),
+  make("Fieldcraft", "pack", { spruce: 1, cord: 1 }, "bench"),
+  make("Smithing", "boots", { bronze: 1, pitch: 1 }, "forge"),
+  make("Fieldcraft", "mask", { quartz: 1, pitch: 1 }, "bench"),
+  make("Fletching", "staff", { willow: 1 }, "bench"),
+  make("Fletching", "rope", { cord: 1, ingot: 1 }, "bench"),
+  make("Fieldcraft", "caseBag", { fiber: 2, pitch: 1 }, "bench"),
+  make("Fieldcraft", "roll", { fiber: 2, cord: 1 }, "bench"),
+  make("Smithing", "stove", { ingot: 1, flint: 1 }, "forge"),
+  make("Fieldcraft", "raft", { spruce: 2, cord: 1 }, "bench"),
+  make("Fieldcraft", "boat", { oakHeart: 2, bronze: 1, pitch: 1 }, "bench"),
+  make("Fieldcraft", "lens", { crystal: 1, quartz: 1 }, "bench"),
+  make("Fieldcraft", "fertiliser", { fish: 1, leaf: 1 }, undefined, 4),
+  make("Fieldcraft", "whetstone", { stone: 2, flint: 1 }, "bench", 3),
+  make("Smithing", "mending", { whetstone: 1, copperBar: 1 }, "forge", 2),
+  make("Alchemy", "brine", { salt: 1, leaf: 1 }, "still", 3),
+  make("Fieldcraft", "kindling", { log: 1 }, undefined, 4),
+  make("Cooking", "preserve", { fish: 1, brine: 1, stonebox: 1 }, "fire", 2),
+  make("Cooking", "feast", { apple: 1, root: 1, pottery: 1 }, "fire", 2),
+  make("Cooking", "pie", { cap: 1, root: 1 }, "fire"),
+  make("Cooking", "infusion", { honey: 1, leaf: 1 }, "fire", 2),
+  make("Fishing", "lure", { berry: 1, oil: 1 }, undefined, 2),
 ];
 export function stationPiece(
   l: Survival,
@@ -483,11 +704,10 @@ export function repair(l: Survival, id: Item, p: Position, land: boolean) {
     !land ||
     !l.bag[id] ||
     !l.wear?.[id] ||
-    !l.bag[input] ||
-    !near(l, p, "forge")
+    (!(l.bag[input] && near(l, p, "forge")) && !l.bag.mending)
   )
     return false;
-  give(l, { [input]: -1 });
+  give(l, { [l.bag[input] && near(l, p, "forge") ? input : "mending"]: -1 });
   delete l.wear[id];
   if (!Object.keys(l.wear).length) delete l.wear;
   return true;
@@ -496,7 +716,11 @@ export function near(l: Survival, p: Position, kind: Station) {
   const spot = l.stations[kind];
   return (
     (!!spot && distance(p, spot) <= 4) ||
-    local(l.home, p.x, p.z).some((q) => q.kind === kind && distance(p, q) <= 4)
+    local(l.home, p.x, p.z).some(
+      (q) =>
+        (q.kind === kind || (kind === "fire" && q.kind === "hearth")) &&
+        distance(p, q) <= 4,
+    )
   );
 }
 export function requirement(
@@ -509,7 +733,12 @@ export function requirement(
   if (def.slot && l.bag[r.out]) return "Owned";
   if (def.station && (l.bag[r.out] || l.stations[def.station]))
     return l.stations[def.station] ? "Placed" : "Packed";
-  if (r.at && (!land || !near(l, p, r.at)))
+  if (
+    r.at &&
+    (!land ||
+      (!(r.craft === "Cooking" && l.gear.cook === "stove") &&
+        !near(l, p, r.at)))
+  )
     return "Near " + items[r.at].name.toLowerCase();
   if (r.at && r.improved && !stationPiece(l, p, r.at, true))
     return "Fit " + items[fittings[r.at as Improved]].name;
@@ -518,10 +747,13 @@ export function requirement(
     if ((l.bag[id] ?? 0) < n) return "Need " + items[id].name.toLowerCase();
   return "";
 }
+export const portions = (l: Survival, r: Recipe, p: Position) =>
+  r.amount *
+  (l.gear.cook === "pot" && ["stew", "chowder"].includes(r.out) ? 2 : 1);
 export function craft(l: Survival, r: Recipe, p: Position, land: boolean) {
   if (requirement(l, r, p, land)) return false;
   for (const [id, n] of Object.entries(r.inputs)) give(l, { [id]: -n });
-  give(l, { [r.out]: r.amount });
+  give(l, { [r.out]: portions(l, r, p) });
   const slot = info(r.out).slot;
   if (slot) l.gear[slot] = r.out;
   return true;
@@ -529,6 +761,13 @@ export function craft(l: Survival, r: Recipe, p: Position, land: boolean) {
 export function use(l: Survival, id: Item) {
   if (!l.bag[id]) return false;
   const { slot, use } = info(id);
+  if (id === "lantern") {
+    if (!l.bag.oil || (l.effects?.light ?? 0) > 580) return false;
+    give(l, { oil: -1 });
+    grant(l, "light", 600);
+    l.gear.light = id;
+    return true;
+  }
   if (id === "incense" && l.gear.striker !== "fireBow") return false;
   if (id === "bait") {
     l.baited = !l.baited;
@@ -550,14 +789,14 @@ export function use(l: Survival, id: Item) {
     (boon && (l.effects?.[boon[0]] ?? 0) < boon[1]) ||
     (food && l.food < 100) ||
     (hp && l.hp < 100) ||
-    (energy && l.energy < 100)
+    (energy && l.energy < capacity(l))
   ))
     return false;
   give(l, { [id]: -1 });
   if (boon) grant(l, ...boon);
   l.food = clamp(l.food + food);
   l.hp = clamp(l.hp + hp);
-  l.energy = clamp(l.energy + energy);
+  l.energy = Math.min(capacity(l), l.energy + energy);
   return true;
 }
 export function endure(
@@ -583,7 +822,7 @@ export function endure(
     : (env.zone === "Mountains" ? 1.5 : 0) +
       (env.night ? 0.46 : 0) +
       env.rain * 0.98 +
-      (env.swimming ? 0.32 : 0) +
+      (env.swimming && !l.gear.feet ? 0.32 : 0) +
       (hazard === "Wind chill" ? 0.42 : hazard === "Sea spray" ? 0.65 : 0);
   const buffs = l.effects;
   const insulation =
@@ -607,7 +846,11 @@ export function endure(
     );
   l.chill = clamp(l.chill + dt * (env.fire ? -9 : loss > 0 ? loss : -1.6));
   l.food = clamp(
-    l.food - dt * (env.moving ? 0.21 : 0.115) * (buffs?.thrift ? 0.5 : 1),
+    l.food -
+      dt *
+        (env.moving ? (l.gear.carry === "pack" ? 0.168 : 0.21) : 0.115) *
+        (buffs?.rested ? 0.8 : 1) *
+        (buffs?.thrift ? 0.5 : 1),
   );
   // Weather only affects stamina recovery. Keep exposure independent
   // of health, healing and food consumption even at maximum chill.
@@ -618,11 +861,13 @@ export function endure(
         ? 0.75
         : 1;
   if (!env.busy)
-    l.energy = clamp(
+    l.energy = Math.min(
+      capacity(l),
       l.energy +
         dt *
           (l.food < 15 ? 4 : 13) *
           (buffs?.endurance ? 1.6 : 1) *
+          (buffs?.rested ? 1.25 : 1) *
           recovery *
           (l.chill > 70 ? 0.55 : 1),
     );
@@ -630,6 +875,7 @@ export function endure(
   else if (!buffs?.poison && !env.busy && l.food > 45)
     l.hp = clamp(l.hp + dt * (env.fire ? 1.7 : 0.34));
   tickEffects(l, dt);
+  l.energy = Math.min(capacity(l), l.energy);
   return hazard;
 }
 export function revive(l: Survival) {

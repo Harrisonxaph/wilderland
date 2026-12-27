@@ -57,16 +57,15 @@ for (const [i, id] of ["berry", "fiber", "leaf"].entries()) {
 for (let x = -26; x <= -20; x += 2) place("fence", x, 24);
 for (let z = 19; z < 24; z += 2) place("fence", -27, z, 1);
 for (let z = 17; z <= 23; z += 2) place("fence", -9, z, 1, "stone");
-console.log(
-  JSON.stringify({
-    seed: 732,
-    x: -17,
-    z: 27,
-    yaw: 0,
-    hour: 10,
-    changes,
-    seen: [],
-    pins: [],
-    life,
-  }),
-);
+export const fixtureSave = JSON.stringify({
+  seed: 732,
+  x: -17,
+  z: 27,
+  yaw: 0,
+  hour: 10,
+  changes,
+  seen: [],
+  pins: [],
+  life,
+});
+if (import.meta.main) console.log(fixtureSave);

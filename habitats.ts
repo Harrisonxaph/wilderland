@@ -74,7 +74,12 @@ export const localRisk: Record<Zone, Exposure> = {
   Marshlands: "Midges",
   Coastlands: "Sea spray",
 };
-export type Conditions = { night: boolean; rain: number };
+export type Conditions = {
+  night: boolean;
+  rain: number;
+  season?: string;
+  bonus?: string;
+};
 export function hazard(
   zone: Zone,
   wet: boolean,
@@ -116,7 +121,8 @@ export function exposed(l: Survival, hazard: Exposure | undefined) {
       if (b?.warmth || b?.resistance || l.gear.coat === "coat") return;
       break;
     case "Sea spray":
-      if (b?.warmth || b?.resistance || l.gear.coat === "scale") return;
+      if (l.gear.feet || b?.warmth || b?.resistance || l.gear.coat === "scale")
+        return;
       break;
   }
   return hazard;

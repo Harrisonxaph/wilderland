@@ -1,3 +1,4 @@
+import { fixture } from "./homestead.ts";
 import assert from "node:assert/strict";
 import * as T from "three";
 import { generate, recover, disturb, biomes } from "./world.ts";
@@ -234,7 +235,7 @@ for (const bad of [
 }
 assert.deepEqual(
   new Set(l.home.pieces.map((q) => q.kind)),
-  new Set(Object.keys(parts)),
+  new Set(Object.keys(parts).filter((k) => !fixture(k))),
 );
 const scene = new T.Scene(),
   view = settlementView(scene, new T.Texture(), l);

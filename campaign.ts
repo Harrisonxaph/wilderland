@@ -1,6 +1,7 @@
 import { dampness, hazard, type Exposure } from "./habitats.ts";
 import { bowStats, quiver } from "./equipment.ts";
 import { builder } from "./builder.ts";
+import { occupies } from "./settlement.ts";
 import type { Piece } from "./settlement.ts";
 import type { Cue } from "./ambience.ts";
 import type * as T from "three";
@@ -32,6 +33,11 @@ import type { World, Changes, NodeData, Zone } from "./world.ts";
 import type { resourceWindow } from "./resources.ts";
 import type { traveller } from "./traveller.ts";
 type Context = {
+  pond?: import("./calendar.ts").Pocket;
+  locality?: import("./calendar.ts").Niche;
+  season: string;
+  bonus?: string;
+  shade: boolean;
   yaw: number;
   region: Zone;
   rain: number;
@@ -57,6 +63,7 @@ export function campaign(
   returnHome: () => void,
   play: (cue: Cue) => void,
   ground: T.Texture,
+  record: (loot: import("./provisions.ts").Stacks, zone: Zone) => void,
 ) {
   const life = restore(saved);
   const p = hero.position;
@@ -85,6 +92,8 @@ export function campaign(
     conditions: () => ({
       region: env?.region ?? "Meadows",
       wet,
+      season: env?.season ?? "Spring",
+      locality: env?.locality,
       risk,
       active,
       cave: !!env?.cave,
@@ -160,7 +169,48 @@ export function campaign(
     index = 0;
     if (!env?.land || !env.resources) return;
     const resources = env.resources.nearby(p, 2.95, changes);
-    const water = catchSpot(world, p, env.yaw, changes, foes.impact);
+    for (const n of env.nodes)
+      if (
+        n.tree &&
+        changes[n.id] &&
+        !changes["stump:" + n.id] &&
+        Math.hypot(n.x - p.x, n.z - p.z, n.y + 0.48 - p.y) < 2.95 &&
+        !occupies(life.home, n.x, n.z, 0.15)
+      ) {
+        resources.push({
+          x: n.x,
+          z: n.z,
+          y: n.y + 0.48,
+          region: n.region,
+          id: "stump:" + n.id,
+          label: "Stump",
+          tag: "wood",
+          timer: "tree",
+        });
+        break;
+      }
+    let water = catchSpot(world, p, env.yaw, changes, foes.impact);
+    const pond = env.pond;
+    if (!water && pond) {
+      const id =
+          "shoal:" + Math.floor(pond.x / 7) + "," + Math.floor(pond.z / 7),
+        d = Math.hypot(p.x - pond.x, p.z - pond.z);
+      if (
+        !changes[id] &&
+        d > 1.5 &&
+        d < 6 &&
+        (p.x - pond.x) * Math.sin(env.yaw) +
+          (p.z - pond.z) * Math.cos(env.yaw) >
+          d * 0.6
+      )
+        water = {
+          ...pond,
+          y: pond.y + 0.24,
+          tag: "water",
+          id,
+          label: "Fishing spot",
+        };
+    }
     const priority: Target[] = [];
     if (water) priority.push(water);
     for (const s of resources) {
@@ -201,6 +251,7 @@ export function campaign(
     }
     if (result) {
       if (changes[job.target.id]) {
+        record(job.loot, t.region);
         refresh();
         save();
       }
@@ -278,7 +329,16 @@ export function campaign(
   function animate(dt: number, e: Context, time: number) {
     env = e;
     home.update(dt, e.cave || e.submerged);
-    foes.step(p, dt, e.night, e.swimming || e.cave, e.nodes);
+    foes.step(
+      p,
+      dt,
+      e.night,
+      e.swimming || e.cave,
+      e.nodes,
+      job?.implement && !fishing(job.target) ? 15 : e.moving ? 6 : 0,
+      e.shade,
+      time,
+    );
     if (e.swimming || e.cave) held = false;
     if (held && foes.cooldown === 0) attack();
     if (foes.hurt > 0.73 && job) {
@@ -411,6 +471,9 @@ export function campaign(
       for (const id of ["fire", "bench", "still", "forge"] as const)
         if (near(life, p, id)) return "Camp";
       return env?.swimming ? "Swimming" : env?.cave ? "Caves" : "Travel";
+    },
+    get noise() {
+      return job?.implement && !fishing(job.target) ? 15 : env?.moving ? 6 : 0;
     },
     get aiming() {
       return job ? fishing(job.target) : ranged(life.gear.weapon);

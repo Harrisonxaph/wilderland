@@ -1,3 +1,20 @@
+import {
+  fixture,
+  furnishings,
+  comfort,
+  rest,
+  passive,
+  produce,
+  collect,
+  farming,
+  processes,
+  processStock,
+  lessons,
+  walkable,
+} from "./homestead.ts";
+import { cropSeconds } from "./settlement.ts";
+import { give, use as equip, info } from "./provisions.ts";
+import { describe as supplies } from "./activities.ts";
 import * as T from "three";
 import { settlementView } from "./buildingArt.ts";
 import {
@@ -62,6 +79,18 @@ export function builder(
  <optgroup label="Structure">${options(["foundation", "floor", "wall", "window", "door", "roof", "stairs", "fence"])}</optgroup>
  <optgroup label="Homestead">${options(["bed", "chest", "plot"])}</optgroup>
  <optgroup label="Permanent stations">${options(["fire", "bench", "forge", "still"])}</optgroup>
+ ${[
+   ["Specialist workshops", 0, 7],
+   ["Growing and water", 7, 14],
+   ["Furniture", 14, 20],
+   ["Storage and signs", 20, 27],
+   ["Travel and fishing", 27, 31],
+ ]
+   .map(
+     ([name, a, b]) =>
+       `<optgroup label="${name}">${options(Object.keys(furnishings).slice(Number(a), Number(b)) as Part[])}</optgroup>`,
+   )
+   .join("")}
  </select>
  <button id="material">Timber</button><button id="buildExit">Done</button>
  </div>
@@ -305,9 +334,10 @@ export function builder(
     deposit = true;
   get("houseExit").onclick = () => house.close();
   function describe(q: Piece) {
+    if (q.label) return q.label.slice(0, 20);
     if (q.kind === "door") return q.open ? "Close door" : "Open door";
     if (q.kind === "chest") return "Open chest";
-    if (q.kind === "plot")
+    if (farming(q.kind))
       return !q.crop
         ? "Plant crop"
         : grow(q) >= 1
@@ -319,8 +349,10 @@ export function builder(
   }
   function paint() {
     const q = item!;
-    get("houseTitle").textContent = parts[q.kind];
+    get("houseTitle").textContent = q.label?.slice(0, 24) || parts[q.kind];
     let html = "";
+    const list = local(l.home, q.x, q.z),
+      score = comfort(list, q);
     if (q.store) {
       const from = deposit ? l.bag : q.store;
       html = `<div class="transferBar"><button data-mode="in" aria-pressed="${deposit}">Store</button><button data-mode="out" aria-pressed="${!deposit}">Take</button></div>`;
@@ -333,9 +365,9 @@ export function builder(
     } else if (q.kind === "bed") {
       const active = l.home?.spawn === q.id;
       html = `<p>${active ? "If you fall, you will wake here." : "Choose this bed to wake here after falling. Your previous return point will be replaced."}</p><button id="sleepHere">${active ? "Return to trailhead instead" : "Set respawn here"}</button>`;
-    } else if (q.kind === "plot") {
+    } else if (farming(q.kind)) {
       if (q.crop) {
-        const left = Math.ceil((1 - grow(q)) * crops[q.crop].minutes * 60);
+        const left = Math.ceil((1 - grow(q)) * cropSeconds(q));
         html = `<p>${crops[q.crop].name} · ${left ? Math.floor(left / 60) + "m " + (left % 60) + "s to harvest" : "Ready to harvest"}</p><button data-crop="${q.crop}" ${left ? "disabled" : ""}>Harvest × ${cropYield(q)}</button>`;
       } else {
         html =
@@ -344,7 +376,34 @@ export function builder(
           html += `<div class="stock"><span>${crops[id].name} × ${l.bag[id] ?? 0}<small>${crops[id].minutes} min · yields ${crops[id].yield}${habitat[id] ? " · +1 in " + habitat[id] : ""}</small></span><button data-crop="${id}" ${l.bag[id] ? "" : "disabled"}>Plant</button></div>`;
       }
     }
+    if (q.crop && !q.rich)
+      html += `<button data-apply ${l.bag.fertiliser ? "" : "disabled"}>Add fertiliser · +2 yield</button>`;
+    if (q.kind === "bed" || q.kind === "seat")
+      html += `<p>Comfort ${score} · Rest for faster work and stamina recovery. Food lasts longer.</p><button data-rest>Rest · ${60 + 45 * score} s</button>`;
+    if (fixture(q.kind)) {
+      const k = q.kind;
+      if (lessons[k]) html += `<p>${lessons[k]}</p>`;
+      if (passive(k)) {
+        const { wait, item, quantity } = produce(q, list);
+        html += `<p>${items[item].name} × ${quantity}</p><button data-take ${wait ? "disabled" : ""}>${wait ? wait + " s until ready" : "Gather"}</button>`;
+      }
+      for (const [i, s] of (processes[k] ?? []).entries())
+        html += `<p>${supplies(s.need)} → ${supplies(s.out)}</p><button data-step="${i}">${s.name}</button>`;
+      if (k === "grinder")
+        for (const id of Object.keys(l.wear ?? {}) as Item[])
+          html += `<button data-grind="${id}">${items[id].name} · 1 stone</button>`;
+      if (k === "rack")
+        for (const id of Object.keys(l.bag) as Item[])
+          if (info(id).slot)
+            html += `<button data-equip="${id}">${items[id].name}</button>`;
+    }
+    if (q.store || q.kind === "sign" || q.kind === "board")
+      html =
+        `<div class="rename"><input maxlength="100" placeholder="${q.store ? "Name this storage" : "Write a message"}" aria-label="Inscription"><button data-label>Save</button></div>` +
+        html;
     houseList.innerHTML = html;
+    const field = houseList.querySelector("input");
+    if (field) field.value = q.label ?? "";
   }
   houseList.onclick = (e) => {
     const q = item,
@@ -358,7 +417,46 @@ export function builder(
       paint();
       return;
     }
-    if (b.id === "sleepHere") {
+    const list = local(l.home, q.x, q.z);
+    if (b.hasAttribute("data-label")) {
+      const name = houseList.querySelector("input")!.value.trim();
+      if (name) q.label = name;
+      else delete q.label;
+      note.textContent = "Saved";
+    } else if (b.hasAttribute("data-rest")) {
+      note.textContent = "Rested · " + rest(l, comfort(list, q)) + " s";
+    } else if (
+      b.hasAttribute("data-apply") &&
+      q.crop &&
+      !q.rich &&
+      l.bag.fertiliser
+    ) {
+      give(l, { fertiliser: -1 });
+      q.rich = true;
+      note.textContent = "Soil enriched";
+    } else if (b.hasAttribute("data-take")) {
+      if (!collect(l, q, list)) return;
+      note.textContent = "Collected";
+    } else if (b.dataset.step && fixture(q.kind)) {
+      const s = processes[q.kind]![+b.dataset.step];
+      note.textContent = processStock(l, s)
+        ? supplies(s.out)
+        : "Need " + supplies(s.need);
+    } else if (b.dataset.grind) {
+      const id = b.dataset.grind as Item;
+      if (!l.bag.stone || !l.wear?.[id]) {
+        note.textContent = "Need a stone";
+        return;
+      }
+      give(l, { stone: -1 });
+      delete l.wear[id];
+      if (!Object.keys(l.wear).length) delete l.wear;
+      note.textContent = "Restored";
+    } else if (b.dataset.equip) {
+      note.textContent = equip(l, b.dataset.equip as Item)
+        ? "Equipped"
+        : "Repair first";
+    } else if (b.id === "sleepHere") {
       if (l.home.spawn === q.id) delete l.home.spawn;
       else l.home.spawn = q.id;
       note.textContent = l.home.spawn
@@ -370,12 +468,13 @@ export function builder(
       note.textContent =
         (deposit ? "Stored " : "Took ") + items[id].name + " × " + n;
     } else if (crop) {
-      const harvest = !!q.crop;
+      const harvest = !!q.crop,
+        yieldCount = cropYield(q);
       if (!tend(l, q, crop, Date.now(), world.zone(q.x, q.z, q.y))) return;
       note.textContent =
         (harvest ? "Harvested " : "Planted ") +
         crops[crop].name.toLowerCase() +
-        (harvest ? " × " + crops[crop].yield : "");
+        (harvest ? " × " + yieldCount : "");
     } else return;
     persist();
     view.refresh();
@@ -401,9 +500,9 @@ export function builder(
       note.textContent = "";
       paint();
       house.showModal();
-      if (q.kind === "plot")
+      if (farming(q.kind) || passive(q.kind))
         timer = window.setInterval(() => {
-          if (item && house.open && item.crop) paint();
+          if (item && house.open && (item.crop || passive(item.kind))) paint();
         }, 1000);
     }
   }
@@ -411,7 +510,11 @@ export function builder(
     return local(l.home, p.x, p.z)
       .filter(
         (q) =>
-          (q.kind === "door" || !structural(q.kind)) && canReach(l.home, p, q),
+          (q.kind === "door" ||
+            (!structural(q.kind) &&
+              (!walkable(q.kind) ||
+                ["seat", "glass", "trap"].includes(q.kind)))) &&
+          canReach(l.home, p, q),
       )
       .sort((a, b) => {
         const dist = (q: Piece) => {

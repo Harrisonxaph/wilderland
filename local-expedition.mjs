@@ -16,7 +16,7 @@ import {
   give,
 } from "./provisions.ts";
 import { flies, fittings } from "./equipment.ts";
-import { build, demolish, occupies } from "./settlement.ts";
+import { build, demolish, occupies, tend, grow } from "./settlement.ts";
 import { readWorld, exportWorld } from "./backups.ts";
 import { hazard, localRisk } from "./habitats.ts";
 const zones = Object.keys(biomes);
@@ -65,10 +65,10 @@ function survey(seed) {
     zones.map((z) => [z, { spots: {}, banks: [], fields: [] }]),
   );
   const limits = {
-    Windfall: 16,
+    Windfall: 20,
     "Resin tangle": 16,
-    "Mixed seam": 12,
-    Shellstone: 7,
+    "Mixed seam": 19,
+    Shellstone: 10,
     "Field poppy": 3,
     "Honey morel": 3,
     "Copper cap": 3,
@@ -260,17 +260,18 @@ function run(seed, region, { w, nodes, point, zone, dry, supplies }) {
     assert.equal(life.bag[species], 1);
   }
   assert(use(life, "rod"));
-  take("water", 2);
+  take("water", 5);
   make("ingot", 3);
   make("steelpick");
   make("steelaxe");
-  take("Mixed seam", 4);
-  take("Shellstone", 3);
-  take("Windfall", 7);
-  take("Resin tangle", 7);
+  take("Mixed seam", 8);
+  take("Shellstone", 5);
+  take("Windfall", 10);
+  take("Copper cap");
+  take("Resin tangle", 10);
   take(spots.Blackberry?.length >= 2 ? "Blackberry" : "Bilberry", 2);
   for (const c of fields) {
-    if (life.bag.leaf >= 11) break;
+    if (life.bag.leaf >= 17) break;
     if (geo.blocked(c.x, c.y, c.z, true)) continue;
     const plants = floraCell(w, c.x / 8, c.z / 8).flatMap((q) => q.plants);
     const candidates = resourceWindow(
@@ -292,13 +293,85 @@ function run(seed, region, { w, nodes, point, zone, dry, supplies }) {
         advance(job, job.duration + 0.01, life, c, changes, true, false, time),
         /×/,
       );
-      if (life.bag.leaf >= 11) break;
+      if (life.bag.leaf >= 17) break;
     }
   }
-  make("ingot", 7);
+  make("ingot", 11);
   make("sword");
-  make("copperBar", 3);
-  make("bronze", 3);
+  make("copperBar", 5);
+  make("bronze", 5);
+  make("fishOil");
+  // Fork the pre-hunt save. Two hours of nutrition at a working homestead,
+  // including a full 16-day seasonal cycle. No enemies, loot or gifted items.
+  const resident = state(life, seed, changes);
+  assert(!resident.bag.hide && !resident.bag.meat);
+  for (const out of ["cord", "oil", "lantern", "roll", "pack"]) {
+    assert(
+      craft(
+        resident,
+        recipes.find((r) => r.out === out),
+        camp,
+        true,
+      ),
+      context + out,
+    );
+  }
+  assert(use(resident, "lantern"));
+  const crops = ["root", "berry", "root"],
+    beds = [];
+  for (const origin of [camp, ...fields]) {
+    if (beds.length === crops.length) break;
+    const adjacent = nodes.filter(
+      (n) => Math.abs(n.x - origin.x) < 12 && Math.abs(n.z - origin.z) < 12,
+    );
+    for (let dx = -6; dx <= 6 && beds.length < crops.length; dx++)
+      for (let dz = -6; dz <= 6 && beds.length < crops.length; dz++) {
+        const site = point(origin.x + dx, origin.z + dz);
+        if (zone(site) !== region || !dry(site)) continue;
+        const result = build(
+          resident,
+          w,
+          changes,
+          adjacent,
+          origin,
+          site,
+          "plot",
+          "timber",
+          0,
+        );
+        if (result.reason) continue;
+        assert(tend(resident, result.piece, crops[beds.length], time, region));
+        beds.push(result.piece);
+      }
+  }
+  assert.equal(beds.length, 3, context + "plantable beds");
+  let meals = 0;
+  for (let sec = 1; sec <= 7200; sec++) {
+    const now = time + sec * 1000;
+    for (const q of beds)
+      if (grow(q, now) === 1) {
+        const id = q.crop;
+        assert(tend(resident, q, id, now, region));
+        assert(tend(resident, q, id, now, region));
+      }
+    if (resident.food < 47) {
+      const id = ["root", "berry", "bread"].find((id) => resident.bag[id]);
+      if (id) {
+        assert(use(resident, id));
+        meals++;
+      }
+    }
+    endure(resident, 1, {
+      ...quiet,
+      zone: region,
+      night: sec % 360 < 180,
+      rain: sec % 600 < 200,
+      moving: true,
+    });
+    assert(resident.food > 0, context + "food ran out at " + sec);
+  }
+  assert(meals > 55);
+  assert.deepEqual(state(resident, seed, changes), resident);
   // Only after testing the survival kit do we hunt for the hide recipes.
   for (let i = -16; i < 16 && (life.bag.hide ?? 0) < 7; i++)
     for (let j = -16; j < 16 && (life.bag.hide ?? 0) < 7; j++) {
@@ -335,6 +408,8 @@ function run(seed, region, { w, nodes, point, zone, dry, supplies }) {
     context,
     done.size,
     "recipes",
+    meals,
+    "meals in 2 h",
     life.harvests,
     "harvests · camp",
     camp.x,

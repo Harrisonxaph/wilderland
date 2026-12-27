@@ -62,6 +62,7 @@ export function stream(
   const submerged = { value: 0 },
     seconds = { value: 0 };
   const canopy = canopyShade(tiles);
+  const seasons = { value: new T.Vector3() };
   const contact = { value: new T.Vector3() };
   material.onBeforeCompile = (shader) => {
     shader.uniforms.canopyBlend = canopy.blend;
@@ -71,6 +72,7 @@ export function stream(
     shader.uniforms.bedOrigin = { value: bed?.origin ?? new T.Vector2() };
     shader.uniforms.ripples = { value: ripples };
     shader.uniforms.contact = contact;
+    shader.uniforms.seasons = seasons;
     shader.uniforms.spring = {
       value: new T.Vector2(world.grove.x, world.grove.z + 6),
     };
@@ -85,7 +87,7 @@ export function stream(
     landPoint=(modelMatrix*vec4(position,1.)).xyz;`,
       );
     shader.fragmentShader =
-      "uniform sampler2D canopyMap,bedShade,ripples; uniform vec2 canopyOrigin,bedOrigin,spring; varying vec4 weights; varying vec3 landPoint; uniform vec3 contact; uniform float submerged,seconds,canopyBlend;\n" +
+      "uniform sampler2D canopyMap,bedShade,ripples; uniform vec2 canopyOrigin,bedOrigin,spring; varying vec4 weights; varying vec3 landPoint; uniform vec3 contact,seasons; uniform float submerged,seconds,canopyBlend;\n" +
       shader.fragmentShader
         .replace("#include <lights_fragment_begin>", canopyLights)
         .replace(
@@ -124,7 +126,11 @@ export function stream(
           diffuseColor.rgb+=vec3(.54,.77,.71)*glimmer*(.61+fine.x);
           diffuseColor.rgb*=mix(vec3(1.),vec3(.51,1.04,1.19),lit)* (1.-.84*occlusion);
         }
-        float wet=1.-smoothstep(.0,.48,landPoint.y+.35*(fine.b-.55));
+        float grassCover=(1.-max(weights.x,weights.y))*smoothstep(.06,.68,landPoint.y);
+diffuseColor.rgb*=mix(vec3(1.),vec3(1.45,.78,.62),seasons.y*grassCover);
+float frost=(.26+.66*smoothstep(3.,16.,landPoint.y))*smoothstep(.06,.68,landPoint.y)*seasons.z;
+diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.69,.78,.88)*snow,frost*drift);
+float wet=1.-smoothstep(.0,.48,landPoint.y+.35*(fine.b-.55));
         diffuseColor.rgb*=max(.15,relief)*grainTint*mix(vec3(1.),vec3(.39,.42,.5),shadow)*(1.-wet*.33);
       `,
         )
@@ -310,5 +316,5 @@ export function stream(
       }
     return Array.from(tiles.values()).flatMap((t) => t.nodes);
   }
-  return { load, tiles, contact, submerged, seconds, canopy };
+  return { load, tiles, seasons, contact, submerged, seconds, canopy };
 }
