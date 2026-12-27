@@ -3,7 +3,7 @@ import { beasts, attacks, oneHand, type Species } from "./bestiary.ts";
 import { wildForm, terrainRisk } from "./wildForms.ts";
 import { risks } from "./danger.ts";
 import type { Zone } from "./world.ts";
-import { ranged } from "./encounters.ts";
+import { ranged,fullHealth } from "./encounters.ts";
 import * as T from "three";
 import {
   distance,
@@ -785,7 +785,7 @@ export function fieldArt(
       id === "wolf" || id === "stag"
         ? animal(id === "wolf")
         : wildForm(model(), id);
-    const step = new T.InstancedBufferAttribute(new Float32Array(9), 1);
+    const step = new T.InstancedBufferAttribute(new Float32Array(12), 1);
     geo.setAttribute("gait", step);
     const mat = ground.clone();
     mat.onBeforeCompile = (s) => {
@@ -800,7 +800,7 @@ export function fieldArt(
        transformed.y+=.14*max(0.,cos(gait)*sign(position.x*position.z))*blend;`,
         );
     };
-    const mesh = new T.InstancedMesh(geo, mat, 9);
+    const mesh = new T.InstancedMesh(geo, mat, 12);
     mesh.frustumCulled = false;
     mesh.receiveShadow = true;
     mesh.castShadow = true;
@@ -983,6 +983,12 @@ export function fieldArt(
     if (changed) dirty--;
     return { point: ghost.position, changed };
   }
+  const flecks=new T.InstancedMesh(new T.OctahedronGeometry(1),new T.MeshBasicMaterial(),52);
+  flecks.frustumCulled=false;
+  const trailPos=new T.BufferAttribute(new Float32Array(36),3);
+  const trail=new T.Line(new T.BufferGeometry().setAttribute("position",trailPos),new T.LineBasicMaterial({color:0xffebbd,opacity:.71,transparent:true}));
+  trail.frustumCulled=false;group.add(trail,flecks);
+  const edgePoint=new T.Vector3();let samples=0;
   function update(
     p: Position,
     foes: Encounters,
@@ -1031,6 +1037,29 @@ export function fieldArt(
     heat.value = time;
     syncCamp(p, yaw);
     if (hidden) return;
+    flecks.count=0;
+    for(const x of foes.bursts)for(let i=0;i<8;i++){
+      const a=i*2.4,r=x.age*(2+i*.18);
+      dot.position.set(x.x+sin(a)*r,x.y+r*.84-5*x.age*x.age,x.z+cos(a)*r);
+      dot.scale.set(.022,.061,.022).multiplyScalar(1-x.age*2);
+      dot.rotation.set(a,a,0);dot.updateMatrix();
+      flecks.setColorAt(flecks.count,color.setHex(x.metal?0xffdb69:i%2?0xffedbe:0xcf9665));
+      flecks.setMatrixAt(flecks.count++,dot.matrix);
+    }
+    if(foes.dodging)for(let i=0;i<10;i++){
+      const a=2.4*i,r=.3+foes.dodging*1.8;
+      dot.position.set(p.x+sin(a)*r,p.y+.05+i*.022,p.z+cos(a)*r);
+      dot.scale.setScalar(.04+(i%3)*.02);dot.updateMatrix();
+      flecks.setColorAt(flecks.count,color.setHex(0xb8a17f));flecks.setMatrixAt(flecks.count++,dot.matrix)
+    }
+    flecks.visible=!!flecks.count;
+    if(flecks.count)flecks.instanceMatrix.needsUpdate=flecks.instanceColor!.needsUpdate=true;
+    if(held&&oneHand(held)&&foes.cooldown>0&&foes.cooldown/foes.duration>.19&&!job){
+      gear.get(held)!.localToWorld(edgePoint.set(0,held==="knife"?.45:held==="spear"?1.75:1,0));
+      const a=trailPos.array;a.copyWithin(3,0,33);trailPos.setXYZ(0,edgePoint.x,edgePoint.y,edgePoint.z);
+      samples=Math.min(12,samples+1);trail.geometry.setDrawRange(0,samples);trailPos.needsUpdate=true;
+    }else samples=0;
+    trail.visible=samples>1;
     marker.visible = !!victim;
     if (victim) {
       marker.position.set(
@@ -1102,13 +1131,22 @@ export function fieldArt(
                     ? 0xace9ff
                     : c.elite
                       ? 0xffdf8a
-                      : 0xffffff,
+                      : c.hp<.4*fullHealth(id,c.elite)?0xebbbad:0xffffff,
             )
             .multiplyScalar(
               c.flash > 0 ? 3 : c.windup || c.elite || c.stagger ? 2 : 1,
             ),
         );
         step.setX(i, c.moving ? c.stride : 0);
+      }
+      for(const {c,left} of foes.falls){
+        if(c.species!==id)continue;
+        const t=Math.min(1,(1.6-left)*2.75);
+        dot.rotation.set(.09,c.angle,t*1.52,"YXZ");
+        dot.position.set(c.x,c.y+.22*t-Math.max(0,.58-left),c.z);
+        dot.scale.setScalar(beasts[id].size*(c.elite?1.18:1));dot.updateMatrix();
+        step.setX(mesh.count,0);mesh.setColorAt(mesh.count,color.setHex(0xc9bdab));
+        mesh.setMatrixAt(mesh.count++,dot.matrix);
       }
       mesh.visible = mesh.count > 0;
       if (mesh.count) {

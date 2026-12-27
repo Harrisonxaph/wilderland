@@ -1,4 +1,5 @@
 import { dampness, hazard, type Exposure } from "./habitats.ts";
+import { belt } from "./belt.ts";
 import { oneHand } from "./bestiary.ts";
 import { builder } from "./builder.ts";
 import { occupies } from "./settlement.ts";
@@ -128,6 +129,8 @@ export function campaign(
     },
   });
   const foes = encounters(world, life, changes, ui.notice, save, play);
+  const tactics=belt(life,foes,pause,save,ui.notice);
+  let draw=0,queuedDraw=0;
   const art = fieldArt(
     scene,
     rig.limbs[1].elbow,
@@ -308,16 +311,16 @@ export function campaign(
     }
     if (!targets.length && propIndex >= props.length) propIndex = 0;
   }
-  function attack() {
+  function attack(charge=.001) {
     if (!env || env.swimming || env.cave || !life.hp || home.active) return;
     if (foes.cooldown > 0 || foes.recoil > 0 || foes.dodging > 0) {
       if (Math.max(foes.cooldown, foes.recoil, foes.dodging) <= 0.15)
-        buffer = 0.16;
+        {buffer = 0.16;queuedDraw=charge;}
       return;
     }
     buffer = 0;
     job = undefined;
-    const angle = foes.strike(p, env.yaw);
+    const angle = foes.strike(p,env.yaw,charge,env.moving&&foes.controls.stance===1);
     if (angle !== undefined) attackAngle = angle;
     else held = false;
   }
@@ -348,10 +351,11 @@ export function campaign(
   ui.cycle.onclick = cycle;
   ui.strike.onpointerdown = (e) => {
     ui.strike.setPointerCapture(e.pointerId);
-    held = true;
-    attack();
+    held = true; draw=.001;
   };
-  ui.strike.onlostpointercapture = () => (held = false);
+  function loose(){if(held)attack(draw);held=false;draw=0;}
+  ui.strike.onpointerup=loose;
+  ui.strike.onlostpointercapture = ui.strike.onpointercancel=() => {held=false;draw=0};
   ui.strike.onclick = (e) => {
     if (!e.detail && foes.cooldown === 0) attack();
   };
@@ -360,7 +364,11 @@ export function campaign(
     if (code === "KeyB") ui.show();
     if (code === "KeyF") interact();
     if (code === "Tab") cycle();
-    if (code === "KeyR") attack();
+    if (code === "KeyR"){held=true;draw=.001}
+    if(code==="KeyX")tactics.lock();
+    if(code==="KeyZ")tactics.cycle();
+    if(code==="KeyT")tactics.open();
+    if(code.startsWith("Digit"))tactics.choose(Number(code.slice(5))-1);
     if (code === "KeyC") defend();
     if (code === "KeyV") evade();
   }
@@ -382,8 +390,9 @@ export function campaign(
       held = false;
       buffer = 0;
     }
-    if ((held || buffer > 0) && !foes.cooldown && !foes.recoil && !foes.dodging)
-      attack();
+    if(held)draw=Math.min(1.2,draw+dt);else draw=0;
+    if(buffer>0&&!foes.cooldown&&!foes.recoil&&!foes.dodging)attack(queuedDraw);
+    tactics.update(dt,e.swimming||e.cave||home.active,draw,e.yaw);
     buffer = Math.max(0, buffer - dt);
     if (foes.hurt > 0.73 && job) {
       job = undefined;
@@ -465,6 +474,12 @@ export function campaign(
       }
     }
 
+    if(held){
+      arm.arm.rotation.x=.65+Math.min(1,draw*2);arm.elbow.rotation.x=.98;
+      rig.spine.rotation.y=.42;
+    }
+    if(swing&&foes.combo===2)arm.arm.rotation.y*=-1;
+    if(swing&&foes.combo===3)arm.arm.rotation.x+=.64;
     if (foes.guarding) {
       hero.rotation.y = e.yaw;
       other.arm.rotation.x = 1.26;
@@ -530,7 +545,10 @@ export function campaign(
     animate,
     key,
     group: art.group,
-    unblock,
+    unblock,loose,
+    get stance(){return foes.controls.stance},
+    get focus(){return foes.focus},
+    get shake(){return Math.max(0,foes.hurt-.89)},
     get dodging() {
       return foes.dodging;
     },
@@ -566,7 +584,7 @@ export function campaign(
     drawPlan: home.drawPlan,
     redraw: home.redraw,
     get paused() {
-      return ui.kit.open || ui.fallen.open || home.paused;
+      return tactics.menu.open||ui.kit.open || ui.fallen.open || home.paused;
     },
     herd: foes.herd,
     inspect: () => ({
@@ -580,7 +598,7 @@ export function campaign(
       job: job?.target.label,
       creatures: [...foes.herd.values()],
       shots: foes.arrows.length,
-      guard: foes.guarding,
+      guard: foes.guarding,locked:foes.locked,stance:foes.controls.stance,
       roll: foes.dodging,
       counter: foes.opening,
       cooldown: foes.cooldown,
