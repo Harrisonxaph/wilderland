@@ -40,6 +40,7 @@ export function floraCell(world: World, a: number, b: number) {
       s = 0.13 + rand() * 0.28;
     const sheltered =
       world.land.clear(x, z) ||
+      world.history.clear(x, z, true) ||
       world.formations.opening(x, z) ||
       (world.rivers.section(x, z) && y < world.surfaceAt(x, z));
     const part = quarters[(x >= a * 8 ? 1 : 0) + (z >= b * 8 ? 2 : 0)];

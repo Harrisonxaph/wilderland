@@ -2,6 +2,19 @@
 
 Open [the production game](https://wilderland-three.vercel.app/) in a WebGL 2 browser. Move with the left stick or WASD, drag the view to orbit and press ↑ or Space to jump. Enter deep water to swim automatically and walk ashore to leave it. Tap **Pause** to see frame rates or switch on **Show FPS while playing**. Landscape gives the widest view.
 
+## Traces of the past
+
+Watch for stonework where the grass meets a slope. Some steps end in bare ground. A worn mark appears in more than one place. These discoveries are unmarked and have no interaction prompt or reward. They appear in existing worlds, with a little vegetation and loose stone cleared from the approaches.
+
+<details>
+<summary>Show three discoveries in gameplay screenshots</summary>
+
+| Steps | Carving | Statue |
+| --- | --- | --- |
+| [![Steps disappearing into a slope](review/OldSteps.jpg)](review/OldSteps.jpg) | [![A stag cut into rock](review/Hart.jpg)](review/Hart.jpg) | [![A figure among the trees](review/Keeper.jpg)](review/Keeper.jpg) |
+
+</details>
+
 ## Weather and wildlife
 
 One full day lasts about six minutes of active play at normal speed. The lowlands can fill with morning fog. The first day brings a passing thunderstorm around midday, followed by a lighter evening shower. Some later days are calmer. Head above the trees after dark to see auroras and occasional shooting stars. Day, hour and location determine the local weather. Reloading a save keeps that timeline.
@@ -91,6 +104,7 @@ The default world uses seed 732. Append ?seed=812 to the preview to start or res
 
 ## Architecture
 
+- traces.ts chooses a few dry sites and supplies the same tread heights and widths to foot placement and rendering. relics.ts builds and retires the stone meshes. The map continues to show the surrounding terrain.
 - weather.ts derives fronts and the timing of thunder from the world seed and saved game time. atmosphere.ts renders the sky. ambience.ts handles procedural audio. wildlife.ts batches nearby flocks, insects and fish. landforms.ts shares seeded site definitions between terrain, water and decorative meshes.
 - world.ts defines biome profiles, seeded integer hashing, elevation, terrain interpolation, habitat suitability, resource IDs and real-time regeneration intervals. Five profiles control tree colour, density and scale, ground cover, mineral colour and habitat. Each herb type uses a distinct instanced model. Deposits share low-poly geometry. Natural distribution varies with elevation and local noise. Walking on flowering plants flattens them for five minutes. Tree and mineral timers are available for future interactions. There is no harvesting, crafting, construction, character progression or combat.
 - geology.ts chooses the rock formations and defines cave cross-sections. passage.ts tracks the active floor, side walls, camera and transition through a cave mouth. grottoes.ts builds and streams the rock, crystal and water meshes.
@@ -110,7 +124,7 @@ The default world uses seed 732. Append ?seed=812 to the preview to start or res
 
 Use Node 24, npm ci and npm run build. Vite emits dist for Vercel. Serve dist at port 3000 and run npm test with Chromium installed. CHROME overrides the Chromium binary path. The included GitHub Actions workflow runs the same tests, renders the graphics suite and uploads review screenshots. Import the directory as the repository root. No art editor or external asset downloads are required. The repository includes two generated textures. Run `npm run ground` and `npm run ripples` in Cloud to rebuild them. Tests compare both PNGs against the generators. The remaining textures and models are generated at runtime. Three.js uses the MIT licence.
 
-For an additional Linux WebKit check in Cloud, install the Python Playwright package and its WebKit browser with system dependencies, then run `python webkit_smoke.py` against the same production server. The script tests diving and orientation changes and saves three review captures. Run `python cave_smoke.py` against the same server to test entering, reloading and exiting each cave type. The recorded WebKit run used Playwright 1.62.0. GitHub Actions runs the Node and Chromium checks separately.
+For an additional Linux WebKit check in Cloud, install the Python Playwright package and its WebKit browser with system dependencies, then run `python webkit_smoke.py` against the same production server. The script tests diving and orientation changes and saves three review captures. Run `python cave_smoke.py` against the same server to test entering, reloading and exiting each cave type. Run `python steps_smoke.py` to climb the stairs, reload partway up and descend. The recorded WebKit run used Playwright 1.62.0. GitHub Actions runs the Node and Chromium checks separately.
 
 See VERIFICATION.md for results and open device checks.
 
@@ -118,7 +132,7 @@ See VERIFICATION.md for results and open device checks.
 
 [Art sources, licences and limitations](ART.md) · [Verification](VERIFICATION.md) · [Render samples](review/results.json)
 
-Run npm run visuals against the local production server to capture 39 real WebGL views. The harness selects known coordinates using local saves in isolated browser contexts. These are rendered gameplay images with no post-processing.
+Run `npm run visuals` against the local production server to capture 42 real WebGL views. Use `npm run visuals -- --traces` for the three stonework views and [their measurements](review/traces.json). The harness selects known coordinates using local saves in isolated browser contexts. These are rendered gameplay images with no post-processing.
 
 | Full vegetation range | Compact vegetation range |
 | --- | --- |

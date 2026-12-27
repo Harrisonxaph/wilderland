@@ -24,32 +24,41 @@ const environments = [
   ["Coastlands", 19, -4, 11, "Rain", 0, 0, null, 258, "rain"],
   ["Coastlands", -110, 74, 11, "Gulls", Math.PI, 0, null, 258, "clear"],
 ];
-const shots = [
-  ["Meadows", -8, 6, 9, "Buttercups", -0.57],
-  ["Meadows", -8, 6, 9, "Compact", -0.57],
-  ["Meadows", 20, 41, 11, "Sunbow", 3.08],
-  ["Woodland", -75, 70, 18.3, "Glimmerwood", -0.13],
-  ...environments,
-  ...passages,
-  ["Marshlands", -4, -44, 11, "NorthFalls", 0.58],
-  ["Coastlands", 26, 28, 10, "SouthFalls", Math.PI],
-  ["Coastlands", 19, -4, 15, "RiverMouth"],
-  ["Coastlands", 21, -23, 10, "SurfaceLight", 0, 1.76],
-  ["Coastlands", 21, -11, 11, "Swim"],
-  ["Coastlands", 21, -23, 10, "Underwater", 0, 2.38],
-  ["Meadows", 0, 0, 11, "Traveller", Math.PI],
-  ["Meadows", 0, 0, 7.05],
-  ["Mountains", -104, 2, 10],
-  ["Coastlands", 19, -4, 17, "LakeTurn"],
-  ["Woodland", -107, 59, 15],
-  ["Coastlands", 19, -4, 17],
-  ["Marshlands", 4, -43, 8],
-  ["Coastlands", 19, -4, 23, "Moonlight"],
-  ["Meadows", 0, 0, 11, "Stride"],
-  ["Mountains", -61, 3, 10, "Edelweiss"],
-  ["Meadows", -5.89, 19.67, 15, "Boughs"],
-  ["Meadows", -5.89, 19.67, 15, "Turned", -0.82],
+const traces = [
+  ["Woodland", -33.872, -43.255, 12, "Keeper", 1.476],
+  ["Mountains", 88.31, 49.941, 14, "Hart", -0.634],
+  ["Woodland", -53.036, 45.417, 15, "OldSteps", 0.334],
 ];
+const focused = process.argv.includes("--traces");
+const shots = focused
+  ? traces
+  : [
+      ["Meadows", -8, 6, 9, "Buttercups", -0.57],
+      ["Meadows", -8, 6, 9, "Compact", -0.57],
+      ["Meadows", 20, 41, 11, "Sunbow", 3.08],
+      ["Woodland", -75, 70, 18.3, "Glimmerwood", -0.13],
+      ...traces,
+      ...environments,
+      ...passages,
+      ["Marshlands", -4, -44, 11, "NorthFalls", 0.58],
+      ["Coastlands", 26, 28, 10, "SouthFalls", Math.PI],
+      ["Coastlands", 19, -4, 15, "RiverMouth"],
+      ["Coastlands", 21, -23, 10, "SurfaceLight", 0, 1.76],
+      ["Coastlands", 21, -11, 11, "Swim"],
+      ["Coastlands", 21, -23, 10, "Underwater", 0, 2.38],
+      ["Meadows", 0, 0, 11, "Traveller", Math.PI],
+      ["Meadows", 0, 0, 7.05],
+      ["Mountains", -104, 2, 10],
+      ["Coastlands", 19, -4, 17, "LakeTurn"],
+      ["Woodland", -107, 59, 15],
+      ["Coastlands", 19, -4, 17],
+      ["Marshlands", 4, -43, 8],
+      ["Coastlands", 19, -4, 23, "Moonlight"],
+      ["Meadows", 0, 0, 11, "Stride"],
+      ["Mountains", -61, 3, 10, "Edelweiss"],
+      ["Meadows", -5.89, 19.67, 15, "Boughs"],
+      ["Meadows", -5.89, 19.67, 15, "Turned", -0.82],
+    ];
 await mkdir("review", { recursive: true });
 const browser = await chromium.launch({
   executablePath: process.env.CHROME || "/usr/bin/chromium",
@@ -198,6 +207,11 @@ try {
       }
     }
     const state = await page.evaluate(() => window.wilderland);
+    if (name === "Keeper") assert.deepEqual(state.traces, ["statue"]);
+    if (name === "Hart") assert.deepEqual(state.traces, ["carving"]);
+    if (name === "OldSteps") assert.deepEqual(state.traces, ["steps"]);
+    if (state.cave || state.submerged || name === "Traveller")
+      assert.deepEqual(state.traces, []);
     const animals = state.animals;
     if (name === "Lightning")
       assert(state.weather.flash === 1 && state.drops > 0 && !animals.birds);
@@ -342,6 +356,7 @@ try {
       rings: state.rings,
       falls: state.falls,
       riverLevel: state.surface,
+      traces: state.traces,
       weather: state.weather,
       drops: state.drops,
       jet: state.jet,
@@ -366,7 +381,16 @@ try {
     console.log(results.at(-1));
     await page.close();
   }
-  await writeFile("review/results.json", JSON.stringify(results, null, 2));
+  if (!focused)
+    await writeFile("review/results.json", JSON.stringify(results, null, 2));
+  await writeFile(
+    "review/traces.json",
+    JSON.stringify(
+      results.filter((v) => traces.some((t) => t[4] === v.name)),
+      null,
+      2,
+    ),
+  );
 } finally {
   await browser.close();
 }

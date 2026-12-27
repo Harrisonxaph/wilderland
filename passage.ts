@@ -42,10 +42,11 @@ export function passages(world: World, x: number, z: number, saved?: string) {
         )
           return caveBed(s, along(s, v), u, world.floorAt);
       }
-    return world.floorAt(u, v);
+    return world.history.ground(u, v, world.floorAt(u, v));
   }
   function move(p: Vector3, oldX: number, oldZ: number) {
     refresh(p.x, p.z);
+    if (!inside) world.history.avoid(p);
     if (!inside) {
       for (const s of local) {
         const t = along(s, p.z),

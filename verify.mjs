@@ -1538,3 +1538,94 @@ import { grottoes } from "./grottoes.ts";
     "Landforms and natural storm cycles on eight seeds, shelter, wildlife motion and 1,250 budget samples passed",
   );
 }
+
+// Relics should be rare, stable across streaming and absent from the spawn view.
+{
+  const { place, stride } = await import("./traces.ts");
+  const { relicGeometry, relics } = await import("./relics.ts");
+  const { passages } = await import("./passage.ts");
+  const sites = w.history.nearby(0, 0, 180);
+  assert.deepEqual(
+    sites.map((s) => s.kind),
+    ["steps", "statue", "carving"],
+  );
+  const counts = { steps: 0, carving: 0, statue: 0 };
+  let treads = 0,
+    basins = 0;
+  for (const seed of [0, 1, -505, 31, 42, 354, 732, 9031]) {
+    const world = generate(seed);
+    const initial = world.history.nearby(0, 0, 180);
+    const seen = new Set();
+    for (let i = -3; i <= 3; i++)
+      for (let j = -3; j <= 3; j++) {
+        basins++;
+        const entries = world.history.nearby(i * 320, j * 320, 180);
+        assert(entries.length <= (!i && !j ? 3 : 1));
+        for (const s of entries) {
+          counts[s.kind]++;
+          assert(!seen.has(s.id));
+          seen.add(s.id);
+          assert(Math.hypot(s.x, s.z) > 50 && world.history.clear(s.x, s.z));
+          assert(s.y > world.surfaceAt(s.x, s.z));
+          assert.equal(world.formations.nearby(s.x, s.z, 36).length, 0);
+          const travel = passages(world, s.x, s.z);
+          const p = new T.Vector3(s.x, s.y, s.z);
+          if (s.kind === "steps") {
+            assert(s.treads.length >= 8 && s.treads.length <= 10);
+            const post = place(s, -1.13, 3.5 * stride);
+            p.set(post.x, s.y, post.z);
+            travel.move(p, p.x, p.z);
+            assert(Math.hypot(p.x - post.x, p.z - post.z) > 0.46);
+            for (const [k, step] of s.treads.entries()) {
+              const q = place(s, 0, (4.5 - k) * stride);
+              assert(
+                Math.abs(travel.floorAt(q.x, q.z) - step.height) < 0.00001,
+              );
+              p.set(q.x, step.height, q.z);
+              travel.move(p, p.x, p.z);
+              assert.equal(p.x, q.x);
+              assert.equal(p.z, q.z);
+              if (k)
+                assert(
+                  step.height > s.treads[k - 1].height &&
+                    step.height - s.treads[k - 1].height < 0.3,
+                );
+              treads++;
+            }
+          } else {
+            travel.move(p, s.x, s.z);
+            assert(Math.hypot(p.x - s.x, p.z - s.z) > 0.8);
+          }
+        }
+      }
+    assert.deepEqual(world.history.nearby(0, 0, 180), initial);
+  }
+  assert(Object.values(counts).every((n) => n > 0));
+  const models = relics(w, new T.Texture()),
+    p = new T.Vector3();
+  const triangles = {};
+  for (const s of sites) {
+    models.update(p.set(s.x, s.y, s.z), false);
+    const mesh = models.group.children.find((m) => m.name === s.kind);
+    const geo = mesh.geometry,
+      copy = relicGeometry(s);
+    for (const key of ["position", "color", "normal"]) {
+      const attr = geo.attributes[key].array;
+      assert(attr.every(Number.isFinite));
+      assert.deepEqual(attr, copy.attributes[key].array);
+    }
+    triangles[s.kind] = geo.attributes.position.count / 3;
+    assert(triangles[s.kind] < 2200);
+    copy.dispose();
+    models.update(p, true);
+    assert(!models.group.visible);
+    let freed = 0;
+    geo.addEventListener("dispose", () => freed++);
+    models.update(p.set(7000, 0, -4100), false);
+    assert.equal(freed, 1);
+  }
+  console.log(
+    "Trace sites, footing, solid bases, deterministic meshes and eviction passed",
+    { basins, counts, treads, triangles },
+  );
+}

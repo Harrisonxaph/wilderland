@@ -2,20 +2,20 @@
 
 ## Review status
 
-The player provisionally passed an earlier iPhone build. Physical frame times for this weather, wildlife and landform update remain unmeasured. Final art acceptance, sustained FPS measurements and iPad verification remain open. See [ART.md](ART.md) for asset provenance, the Phase 0 comparison, rendering choices and remaining shortcomings. No Phase 2 systems are included.
+The player provisionally passed an earlier iPhone build. Physical frame times for the stonework update remain unmeasured. Final art acceptance, sustained FPS measurements and iPad verification remain open. See [ART.md](ART.md) for asset provenance, the Phase 0 comparison, rendering choices and remaining shortcomings. No Phase 2 systems are included.
 
 ## Automated results
 
 | Check | Result | Evidence |
 | --- | --- | --- |
 | Phase 0 preflight | Pass | Original browser suite completed before migration. No critical regression identified in covered behaviour. |
-| TypeScript and Vite | Pass | 41 modules, 198.81 kB compressed JavaScript. Vite warns about the 718.80 kB uncompressed bundle. |
+| TypeScript and Vite | Pass | 43 modules, 203.12 kB compressed JavaScript. Vite warns about the 729.21 kB uncompressed bundle. |
 | Landforms | Pass | Eight seeds reproduced terrace locations. Checked pool depths and dry lips, a wet and dry point on the tidal shelf, the flooded floor and lower exit of the sinkhole and the depth of the ravine. Confirmed the plume cycle, distance and shelter rules. |
 | Weather | Pass | Eight seeds produced a first-day storm, a flash with delayed thunder, mist that thins at altitude and a nighttime aurora. Checked midnight continuity and suppressed rain and lightning in shelter. The standard and compact rain caps were 2,000 and 1,000 streaks. Chromium suppressed lightning with Reduce Motion enabled and restored it when disabled. Rain continued during the test. |
 | Ambient animals | Pass | Checked 1,250 combinations of position and detail level against all three animal limits and the shared geometry capacity. Fish animation changed over time and reproduced after moving away and returning. Checked wet, sheltered, underwater and daytime behaviour. |
 | Seeded watercourses | Pass | Checked 4,071 centreline samples on 103 courses in six seeds. Verified a sea-level mouth, monotone water heights, wading depths, two drops per course and repeatability after cache eviction. |
 | Hidden places | Pass | Each tested seed has a drop over 18 m high and a dry tree site beside a submerged spring bed. Seed 732 has four falls in the starting window. Moving 3 km on both axes disposed of the large fall, its mist and bow. Checked finite grove positions, distance visibility and hiding while submerged. |
-| Woodland density | Pass | In seed 732 the starting 49 chunks contain 1,085 woodland trees including 172 saplings. The previous build had 1,089 woodland trees. Terrain and placement exclusions changed at the new sites. |
+| Woodland density | Pass | In seed 732 the starting 49 chunks contain 1,084 woodland trees including 172 saplings. The previous build had 1,085 woodland trees. The new placement exclusions clear small approaches to the relics. |
 | Environmental audio | Pass | Chromium rendered eight three-second 44.1 kHz stereo mixes using OfflineAudioContext. The mixes had distinct RMS levels, nonzero channel differences and peak amplitudes from 0.0540 to 0.1412 on a unit scale. The browser test checked no audio before a gesture, a running context after input and a saved mute setting after reload. These checks do not measure perceived loudness or playback on iPhone. |
 | Underground travel | Pass | In a 1,230 m radius across six seeds, tested 134 cave routes (68 mountain, 38 sea, 22 crystal and six waterfall). Stepped into each, checked headroom along the centre, restored the underground layer and distinguished it from the roof at identical coordinates. Pushed against the far and side bounds and returned to the surface. Both diving probe directions retained 1.1 m depth approaching each sea entrance. |
 | Stone arches | Pass | Checked 91 sampled arches across six seeds. The centre route remained open and contact with a representative support moved the player outside its collision radius. |
@@ -52,7 +52,7 @@ The player provisionally passed an earlier iPhone build. Physical frame times fo
 | Diving | Pass | In a portrait Chromium viewport, touch input on Dive submerged the player, forward input moved them underwater, reloading restored the saved depth and touch input on Rise returned them to the surface. An upward touch drag tilted the view toward the surface while keeping the camera between the bed and waterline. On ascent, the above-water tilt limit, land vegetation, wake and reflections returned. |
 | Camera and bottom clearance | Pass | Simulated descent to the bottom, depth hold, ascent and a shallow-ground reset. Checked 160 underwater camera positions against the surface and seabed at the deep-water test location. These samples do not cover every bank shape. |
 
-## Environment CPU sample
+## Earlier environment CPU sample
 
 `node environment-profile.mjs` ran on Node 24.22.3 in Cloud. It moves the observer around a nine-metre radius in seed 732. Each row uses 1,800 measured updates per detail setting after 240 warm-up updates. The script advances simulated time in fixed steps. It measures the JavaScript work for weather, nearby animals and the new site visibility and plume updates. It excludes drawing, uploads to the GPU, shader cost, Web Audio, terrain streaming and the rest of the frame.
 
@@ -92,9 +92,25 @@ The first render review exposed isolated wet triangles outside the thermal banks
 
 The visual harness fixes weather with the inspection flag so the same scene can be compared under rain, lightning and clear skies. The normal game uses saved time, day, elevation, location and seed. The lightning view holds the peak for capture. Real flashes decay within a second and are followed by delayed thunder. The Geyser view holds the plume during eruption. Real eruptions cycle every 21 seconds. The tests verify rendering state, animal counts and broad image properties. They cannot establish how convincing the motion looks on a physical phone.
 
-## Graphics regression
+## Stonework regression
 
-The checked-in Chromium captures use the updated environments and six-frame shade schedule. GitHub Actions runs the complete set on the committed code. The functional browser harness uses 900 × 540 and 390 × 844 CSS pixels. SwiftShader captured all five biomes, a moving surface swimmer, two underwater views, a moonlit coast, a turned lake view and a running pose at 960 × 540, plus a 390 × 844 frontal portrait. The smoke checks assert the region, populated scene, screenshot size, image luminance and contrast, and absence of browser or shader errors. These checks detect blank and severely broken frames. They cannot score reference-game fidelity or animation quality.
+The focused Chromium run used the production build at 960 × 540 and the regular third-person camera. Each view checked the expected nearby mesh, the biome, scene and reflection state, browser errors, luminance and contrast. The automated test cannot judge whether a discovery feels subtle. The checked-in images allow visual review. The statue is partly hidden by pine branches on approach. The carving is easiest to see in oblique light and the stairway ends in the hillside.
+
+| View | Triangles in the stonework mesh | Triangles in sampled main frame | Main draws |
+| --- | ---: | ---: | ---: |
+| [Worn steps](review/OldSteps.jpg) | 1,382 | 195,747 | 68 |
+| [Carved stag](review/Hart.jpg) | 802 | 111,803 | 49 |
+| [Hooded figure](review/Keeper.jpg) | 1,902 | 176,400 | 56 |
+
+The main counts include the rest of the world and any scheduled shadow work. Each site is a single mesh. These sample counts cannot establish device frame rates. Run `npm run visuals -- --traces` to refresh these views and [the focused data](review/traces.json). The full GitHub Actions run captures all 42 scenarios.
+
+- Node checked 392 basins across eight seeds. The sample contained 76 stairways, 78 carvings and 86 statues. Tests checked 747 tread centres, the clear walking line, blocking at stone bases, minimum site spacing from spawn, cave separation, deterministic reconstruction and mesh disposal after leaving. The post and chipped step ends share their positions with the movement code.
+- Linux WebKit entered the steps from below, climbed, reloaded mid-stair and walked back down. The sampled walking surface was 15.007 m below the flight, 16.138 m before and after reload, 17.408 m above the flight and 15.052 m on return. The test used keyboard movement in a touch-enabled context. Use `python steps_smoke.py` to reproduce it. This test begins near the first tread and does not automate discovery from spawn.
+- The previous build's compressed JavaScript was 198.81 kB. The new build adds about 4.31 kB compressed and no external art files.
+
+## Previous graphics baseline
+
+The following 39 checked-in Chromium captures and counts are retained from [the weather and wildlife build](https://github.com/Harrisonxaph/wilderland/tree/2f7d87f/review). GitHub Actions runs the complete set on the committed code. The functional browser harness uses 900 × 540 and 390 × 844 CSS pixels. SwiftShader captured all five biomes, a moving surface swimmer, two underwater views, a moonlit coast, a turned lake view and a running pose at 960 × 540, plus a 390 × 844 frontal portrait. The smoke checks assert the region, populated scene, screenshot size, image luminance and contrast, and absence of browser or shader errors. These checks detect blank and severely broken frames. They cannot score reference-game fidelity or animation quality.
 
 | Gameplay image | Main triangles | Main draws | Distant objects submitted / loaded | Grass submitted / loaded | Water triangles submitted / loaded | Reflection triangles | Reflection draws |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
@@ -150,7 +166,7 @@ The [previous capture set](https://github.com/Harrisonxaph/wilderland/blob/9f8f1
 
 The graphics harness checks for thirteen bones, non-empty reflection passes when water is visible, meadow oak and flower, woodland fern, alpine gravel, marsh cattail and willow instances plus nighttime lighting. During a sideways run it also checks changes in spine, neck and knee angles across five frames. The samples use Three.js renderer.info for the current main view including any shadow work and the most recent offscreen view. A separate shoreline capture drags the camera by 1.05 radians and waits for a new reflection at full confidence. Capture frequency depends on camera motion and the detail tier. Reflection counts describe one offscreen frame, not an average across the run. Raw data is in review/results.json. For the running and swimming captures the sampled position can differ slightly from the frame saved by the browser. The main totals already include water. The portrait view includes visible water and a reflection pass. The three submerged views switch to a separate surface underside and omit planar reflections. Looking inward from the mountain, crystal and sea chambers also skips the outdoor scene and mirror when the entrance is outside the frustum. The cave pool renders separately from the outdoor water count. These figures measure scene submissions and cannot establish the sustained frame rate.
 
-## Separate Linux WebKit run
+## Earlier Linux WebKit run
 
 Playwright 1.62.0 ran WebKit 26.5 with WebGL 2 and software rendering in Cloud. In a touch-enabled context, the swimmer moved forward in landscape, dived, changed between 844 × 390 and 390 × 844 seven times, then surfaced in portrait. All seven immediate screenshots had visible scene contrast. The measured contrast ranged from 16.4 to 34.7 on the test scale. The three settled captures also passed. The pause panel fit portrait and short landscape layouts. Web Audio ran during the dive. Tapping the sound switch muted the game setting. Resuming with Show FPS enabled displayed the counter. The browser reported no console or page errors. See [swimming](review/WebKitSwim.jpg), [diving](review/WebKitDive.jpg) and [surfacing](review/WebKitRise.jpg). These images are separate from the 39 Chromium samples.
 
@@ -162,4 +178,4 @@ An earlier WebKit check found a transient blank canvas with the HUD still visibl
 
 Sustained 30 FPS remains unmeasured on iPhone and iPad. No iPad playtest was reported. Linux WebKit and Chromium use software rendering here and cannot establish iOS GPU throughput or thermal stability. Final visual acceptance also remains open.
 
-The next device comparison can use the regular pause menu and its optional live display. Spend at least a full day cycle on a coast with water in view, then repeat in woodland. Include dense rain, a lightning event, a dive and the night sky. Check Reduce Motion with active weather. Save the performance report from each device and record the model, OS, orientation and power mode. Cross a cave entrance at the surface and underwater, reload below the roof and look back towards the light. Listen to the transition from the river mouth to the falls. Check the grove at dusk, then check shadows when turning under a tree and approaching one on a slope, then traverse the five biomes, cross tile boundaries, swim above and below water and rotate the device. An exported report from two six-minute cycles can quantify frame times. Device model, OS, power mode and thermal conditions are useful context.
+The next device comparison can use the regular pause menu and its optional live display. Walk the stairs in both directions and orbit the two carved pieces. Spend at least a full day cycle on a coast with water in view, then repeat in woodland. Include dense rain, a lightning event, a dive and the night sky. Check Reduce Motion with active weather. Save the performance report from each device and record the model, OS, orientation and power mode. Cross a cave entrance at the surface and underwater, reload below the roof and look back towards the light. Listen to the transition from the river mouth to the falls. Check the grove at dusk, then check shadows when turning under a tree and approaching one on a slope, then traverse the five biomes, cross tile boundaries, swim above and below water and rotate the device. An exported report from two six-minute cycles can quantify frame times. Device model, OS, power mode and thermal conditions are useful context.

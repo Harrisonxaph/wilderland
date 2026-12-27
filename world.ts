@@ -1,3 +1,4 @@
+import { traces } from "./traces.ts";
 import { landforms } from "./landforms.ts";
 import { geology } from "./geology.ts";
 import { watershed } from "./rivers.ts";
@@ -209,6 +210,20 @@ export function generate(seed: number) {
       height: (0.83 + 0.35 * hash(i - 134, j)) * biomes[region].height,
     };
   }
+  const history = traces(
+    hash,
+    floorAt,
+    surfaceAt,
+    (x, z) =>
+      land.clear(x, z) ||
+      land.thermal(x, z) ||
+      land.shelf(x, z) ||
+      Math.hypot(x - grove.x, z - grove.z - 6) < 24 ||
+      Math.hypot(x - land.pit.x, z - land.pit.z) < 23 ||
+      (Math.abs(x - land.rift.x) < 35 && Math.abs(z - land.rift.z) < 22) ||
+      formations.nearby(x, z, 36).length > 0 ||
+      !!rivers.section(x, z),
+  );
   function populate(cx: number, cz: number) {
     const out = [];
     for (let i = 0; i < 100; i++) {
@@ -223,6 +238,7 @@ export function generate(seed: number) {
         y < 0.08 ||
         formations.clear(x, z) ||
         land.clear(x, z) ||
+        history.clear(x, z) ||
         Math.hypot(x - grove.x, z - grove.z - 6) < 15.4 ||
         // Leave an opening on the downslope side of the great pool.
         (Math.abs(x - rivers.greatFalls.pool.x) < 4 &&
@@ -283,6 +299,7 @@ export function generate(seed: number) {
     surfaceAt,
     rivers,
     formations,
+    history,
     land,
     level,
     grove,

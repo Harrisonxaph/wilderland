@@ -1,0 +1,203 @@
+[
+  {
+    "name": "Keeper",
+    "region": "Woodland",
+    "x": -33.872,
+    "z": -43.255,
+    "hour": 12,
+    "yaw": 1.476,
+    "depth": 0,
+    "pitch": 0.115,
+    "seabedVisible": 0,
+    "seabedLoaded": 0,
+    "rings": 0,
+    "falls": 3,
+    "riverLevel": 0,
+    "traces": [
+      "statue"
+    ],
+    "weather": {
+      "cloud": 0,
+      "mist": 0,
+      "rain": 0,
+      "flash": 0,
+      "thunder": 0,
+      "angle": -0.49,
+      "aurora": 0,
+      "strike": 16,
+      "seconds": 180.325
+    },
+    "drops": 0,
+    "jet": 0,
+    "animals": {
+      "birds": 8,
+      "fish": 0,
+      "butterflies": 8,
+      "dragonflies": 0
+    },
+    "cave": null,
+    "enclosed": false,
+    "driftwood": 41,
+    "bankRocks": 94,
+    "luminance": 51,
+    "contrast": 21,
+    "triangles": 176400,
+    "draws": 56,
+    "grass": 2508,
+    "coverRadius": 14.829999999999998,
+    "blooms": {
+      "Meadows": 0,
+      "Woodland": 66,
+      "Mountains": 0,
+      "Marshlands": 0,
+      "Coastlands": 0
+    },
+    "loadedGrass": 6391,
+    "outerSubmitted": 174,
+    "outerLoaded": 869,
+    "waterTriangles": 2932,
+    "wetTriangles": 13460,
+    "reflection": {
+      "renders": 2,
+      "triangles": 61151,
+      "draws": 33,
+      "confidence": 1,
+      "width": 192,
+      "height": 108
+    }
+  },
+  {
+    "name": "Hart",
+    "region": "Mountains",
+    "x": 88.31,
+    "z": 49.941,
+    "hour": 14,
+    "yaw": -0.634,
+    "depth": 0,
+    "pitch": 0.115,
+    "seabedVisible": 0,
+    "seabedLoaded": 0,
+    "rings": 0,
+    "falls": 2,
+    "riverLevel": 0,
+    "traces": [
+      "carving"
+    ],
+    "weather": {
+      "cloud": 0,
+      "mist": 0,
+      "rain": 0,
+      "flash": 0,
+      "thunder": 0,
+      "angle": -0.49,
+      "aurora": 0,
+      "strike": 19,
+      "seconds": 210.325
+    },
+    "drops": 0,
+    "jet": 0,
+    "animals": {
+      "birds": 8,
+      "fish": 0,
+      "butterflies": 0,
+      "dragonflies": 0
+    },
+    "cave": null,
+    "enclosed": false,
+    "driftwood": 7,
+    "bankRocks": 78,
+    "luminance": 191,
+    "contrast": 57,
+    "triangles": 111803,
+    "draws": 49,
+    "grass": 1272,
+    "coverRadius": 14.829999999999998,
+    "blooms": {
+      "Meadows": 0,
+      "Woodland": 0,
+      "Mountains": 41,
+      "Marshlands": 0,
+      "Coastlands": 0
+    },
+    "loadedGrass": 4359,
+    "outerSubmitted": 216,
+    "outerLoaded": 1057,
+    "waterTriangles": 6224,
+    "wetTriangles": 15002,
+    "reflection": {
+      "renders": 2,
+      "triangles": 47335,
+      "draws": 25,
+      "confidence": 1,
+      "width": 192,
+      "height": 108
+    }
+  },
+  {
+    "name": "OldSteps",
+    "region": "Woodland",
+    "x": -53.036,
+    "z": 45.417,
+    "hour": 15,
+    "yaw": 0.334,
+    "depth": 0,
+    "pitch": 0.115,
+    "seabedVisible": 0,
+    "seabedLoaded": 0,
+    "rings": 0,
+    "falls": 3,
+    "riverLevel": 0,
+    "traces": [
+      "steps"
+    ],
+    "weather": {
+      "cloud": 0,
+      "mist": 0,
+      "rain": 0,
+      "flash": 0,
+      "thunder": 0,
+      "angle": -0.49,
+      "aurora": 0,
+      "strike": 20,
+      "seconds": 225.325
+    },
+    "drops": 0,
+    "jet": 0,
+    "animals": {
+      "birds": 8,
+      "fish": 0,
+      "butterflies": 4,
+      "dragonflies": 0
+    },
+    "cave": null,
+    "enclosed": false,
+    "driftwood": 23,
+    "bankRocks": 108,
+    "luminance": 70,
+    "contrast": 30,
+    "triangles": 195747,
+    "draws": 68,
+    "grass": 2326,
+    "coverRadius": 14.829999999999998,
+    "blooms": {
+      "Meadows": 0,
+      "Woodland": 27,
+      "Mountains": 47,
+      "Marshlands": 0,
+      "Coastlands": 0
+    },
+    "loadedGrass": 6415,
+    "outerSubmitted": 326,
+    "outerLoaded": 795,
+    "waterTriangles": 3054,
+    "wetTriangles": 10525,
+    "reflection": {
+      "renders": 2,
+      "triangles": 70621,
+      "draws": 37,
+      "confidence": 1,
+      "width": 192,
+      "height": 108
+    }
+  }
+]

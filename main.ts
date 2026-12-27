@@ -1,3 +1,4 @@
+import { relics } from "./relics.ts";
 import { weatherAt, weatherFX } from "./weather.ts";
 import { springs } from "./landforms.ts";
 import { wildlife } from "./wildlife.ts";
@@ -115,7 +116,8 @@ const [groundMap, ripples] = await Promise.all([
 ]);
 ripples.wrapS = ripples.wrapT = T.RepeatWrapping;
 const vents = springs(world, groundMap);
-scene.add(vents.group);
+const remnants = relics(world, groundMap);
+scene.add(vents.group, remnants.group);
 const depths = lagoon(scene, world, ripples, sky.material.uniforms.dir);
 const wake = wakeTrail();
 const bank = banks(world, grain, ripples, fog.color);
@@ -978,6 +980,7 @@ renderer.setAnimationLoop((t) => {
     !!cave,
     compact,
   );
+  remnants.update(p, submerged || !!cave);
   caves.update(p, day, submerged, cave);
   sanctuary.update(p, day, submerged);
   const fallsDistance = bank.update(p, day, submerged);
@@ -1155,6 +1158,9 @@ renderer.setAnimationLoop((t) => {
         groundMap.image.width === 256,
       reflection: mirror.stats(),
       reflectNow,
+      traces: remnants.group.visible
+        ? remnants.group.children.filter((m) => m.visible).map((m) => m.name)
+        : [],
       weather: front,
       drops,
       jet,
