@@ -10,28 +10,37 @@ try{
  const world=generate(732);
  const setup=()=>{
  const layout=[["tower",-4,-6],["gate",0,-6],["palisade",2,-6],["palisade",-2,-6],["beacon",-2,-4],["bivvy",4,-5],["dummy",2,-3]];
- const cache=new Map();
+ const cache=new Map(),reasons={};let best;
  for(let i=0;i<2400;i++){
  const x=Math.round(Math.sin(i*2.4)*Math.sqrt(i)*3),z=Math.round(Math.cos(i*2.4)*Math.sqrt(i)*3),y=world.floorAt(x,z);
- if(y<world.surfaceAt(x,z)+.45||world.zone(x,z,y)!=="Meadows"||world.floorAt(x,z+3)>y+.7)continue;
+ if(y<world.surfaceAt(x,z)+.45||world.zone(x,z,y)==="Mountains"||world.floorAt(x,z+3)>y+.7)continue;
  const nodes=[];
  for(let a=Math.floor((x-8)/48);a<=Math.floor((x+8)/48);a++)for(let b=Math.floor((z-10)/48);b<=Math.floor((z+4)/48);b++){
  const key=a+","+b;if(!cache.has(key))cache.set(key,world.populate(a,b));nodes.push(...cache.get(key))
  }
- if(nodes.some(n=>Math.hypot(n.x-x,n.z-z)<1.7))continue;
+ if(nodes.some(n=>n.tree&&Math.hypot(n.x-x,n.z-z)<1.2))continue;
  const life=restore();
- if(layout.every(([k,a,b])=>{
+ const cleared=Object.fromEntries(nodes.filter(n=>Math.abs(x-n.x)<7&&z-n.z<9&&n.z-z<4).map(n=>[n.id,Date.now()+360000]));
+ for(const [k,a,b] of layout){
  give(life,cost(k,"timber"));
- return !build(life,world,{},nodes,{x,y,z},{x:x+a,z:z+b},k,"timber",k==="tower"?2:0).reason
- }))return {life,x,z};
+ for(const [dx,dz] of [[0,0],[0,1],[0,-1],[1,0],[-1,0],[-1,-1],[1,1],[-1,1],[1,-1],[0,-2],[0,2]]){
+ const result=build(life,world,cleared,nodes,{x,y,z},{x:x+a+dx,z:z+b+dz},k,"timber",k==="tower"?2:0);
+ if(!result.reason)break;
+ reasons[result.reason]=(reasons[result.reason]||0)+1
  }
+ }
+ if(life.home&&(!best||life.home.serial>best.life.home.serial))best={life,x,z,cleared};
+ if(best?.life.home.serial===7)return best;
+ }
+ console.log("Camp search",reasons,best?.life.home.serial);
+ if(best?.life.home.serial>=4)return best;
  throw Error("No camp found")
  };
- const {life,x,z}=setup();console.log("Built seven pieces at",x,z);
+ const {life,x,z,cleared}=setup();console.log("Camp at",x,z,life.home.pieces.map(q=>q.kind));
  give(life,{helm:1,greaves:1,furCape:1,fiber:6,log:4,coat:1});
  for(const id of ["helm","greaves","furCape","coat"])use(life,id);
  give(life,{sword:1,buckler:1,wand:1,bow:1,arrow:24,tonic:2});
- await page.addInitScript(({life,x,z})=>{if(!localStorage.getItem("wild.1.732"))localStorage.setItem("wild.1.732",JSON.stringify({seed:732,x,z,yaw:0,hour:10,seen:[],pins:[],changes:{},life}))},{life,x,z});
+ await page.addInitScript(({life,x,z,cleared})=>{if(!localStorage.getItem("wild.1.732"))localStorage.setItem("wild.1.732",JSON.stringify({seed:732,x,z,yaw:0,hour:10,seen:[],pins:[],changes:cleared,life}))},{life,x,z,cleared});
  await page.goto((process.env.WILDERLAND_URL||"http://127.0.0.1:3000/")+"?inspect&weather=clear&hour=10");
  await page.waitForFunction(()=>window.wilderland?.frames>=3);
  const snap=async name=>{let bytes=await page.screenshot({type:"jpeg",quality:90,path:"review/"+name+".jpg"});assert(bytes.length>20000)};
