@@ -1,3 +1,4 @@
+import { campaign } from "./campaign.ts";
 import { patchGeometry } from "./patchArt.ts";
 import {
   varieties,
@@ -35,7 +36,7 @@ import { wakeTrail, shoreline, shoreVertex, shoreFragment } from "./shore.ts";
 import { cadence, foothold, solveLeg } from "./gait.ts";
 import { traveller } from "./traveller.ts";
 import { reflection } from "./reflection.ts";
-import { generate, recover, disturb, type NodeData } from "./world.ts";
+import { generate, recover, type NodeData } from "./world.ts";
 import { journal, atlas } from "./journal.ts";
 import { stream } from "./stream.ts";
 import * as T from "three";
@@ -306,6 +307,7 @@ const outer = distantInstances(
 const reflectedView = mirroredView();
 let obstacles: NodeData[] = [],
   nearby: NodeData[] = [],
+  fieldNodes: NodeData[] = [],
   cell = "";
 const matrix = new T.Matrix4();
 function place(o: NodeData) {
@@ -469,7 +471,7 @@ const groundView = new T.Frustum(),
 const meadow = floraWindow(world);
 let meadowX = Infinity,
   meadowZ = Infinity;
-let flowers: ReturnType<typeof meadow>["plants"] = [];
+
 function refreshMeadow() {
   const mx = Math.round(p.x / 8),
     mz = Math.round(p.z / 8);
@@ -482,7 +484,7 @@ function refreshMeadow() {
     group.rebuild(
       resources.patches.filter((p) => p.kind === kind).map((p) => p.point),
     );
-  flowers = field.plants;
+  const flowers = field.plants;
   turf.rebuild(field.grass);
   undergrowth.rebuild(field.ferns);
   stonesOnGround.rebuild(field.gravel);
@@ -496,7 +498,8 @@ const hero = new T.Group(),
   body = new T.Group();
 scene.add(hero);
 hero.add(body);
-const { drape, limbs, skin, spine, neck } = traveller(body);
+const rig = traveller(body);
+const { drape, limbs, skin, spine, neck } = rig;
 body.scale.set(0.79, 1, 0.86);
 const el = (s: string) => document.querySelector<HTMLElement>(s)!,
   menu = document.querySelector("dialog")!,
@@ -537,19 +540,33 @@ let yaw = log.data.yaw,
   stride = 0,
   hour = log.data.hour;
 function leap() {
-  if (!jump && !swimming) vy = 5;
+  if (!jump && !swimming && game.life.energy >= 6) {
+    vy = 5;
+    game.life.energy -= 6;
+  }
 }
 el("#jump").onpointerdown = leap;
-el("#pause").onclick = () => menu.showModal();
+el("#pause").onclick = () => {
+  clearInput();
+  menu.showModal();
+};
 el("#resume").onclick = () => menu.close();
 onkeydown = (e) => {
-  if (menu.open || book.open) return;
+  if (game.paused || menu.open || book.open) return;
+  if (["KeyB", "KeyF", "Tab", "KeyR"].includes(e.code)) {
+    e.preventDefault();
+    if (!e.repeat) game.key(e.code);
+    return;
+  }
   if (e.code === "KeyM") {
     el("#atlas").click();
     return;
   }
   keys.add(e.code);
-  if (e.code === "Space") leap();
+  if (e.code === "Space") {
+    e.preventDefault();
+    leap();
+  }
 };
 onkeyup = (e) => keys.delete(e.code);
 const stick = el("#stick");
@@ -599,6 +616,7 @@ function release(e: PointerEvent) {
 }
 onpointerup = onpointercancel = release;
 function clearInput() {
+  game.release();
   keys.clear();
   walk = look = divePointer = -1;
   vertical = nudge = 0;
@@ -648,6 +666,29 @@ const clock = new T.Timer(),
 const book = atlas(log, world, clearInput);
 p.x = log.data.x;
 p.z = log.data.z;
+let resourcesDirty = false,
+  shoulder = 0;
+const game = campaign(
+  world,
+  scene,
+  hero,
+  rig,
+  log.data.life,
+  log.data.changes,
+  log.save,
+  () => {
+    resourcesDirty = true;
+    meadowX = Infinity;
+    cell = "";
+  },
+  clearInput,
+  () => {
+    Object.assign(log.data, { x: 0, z: 0, depth: 0, cave: undefined, yaw: 0 });
+    log.save();
+    location.reload();
+  },
+);
+log.data.life = game.life;
 let saved = 0,
   zoneName = "";
 addEventListener("pagehide", log.save);
@@ -664,8 +705,8 @@ const twilight = new T.Color(0xffd5a5),
   blue = new T.Color(0x357eb1);
 renderer.setAnimationLoop((t) => {
   clock.update();
-  sound.pause(menu.open || book.open);
-  if (menu.open || book.open || document.hidden) return;
+  sound.pause(game.paused || menu.open || book.open);
+  if (game.paused || menu.open || book.open || document.hidden) return;
   if (pendingResize) {
     resize();
     pendingResize = false;
@@ -696,7 +737,13 @@ renderer.setAnimationLoop((t) => {
   if (id !== cell) {
     cell = id;
     regroup();
-    nearby = obstacles.filter(
+    fieldNodes = obstacles.filter(
+      (o) =>
+        !log.data.changes[o.id] &&
+        Math.abs(o.x - p.x) < 35 &&
+        Math.abs(o.z - p.z) < 35,
+    );
+    nearby = fieldNodes.filter(
       (o) =>
         !log.data.changes[o.id] &&
         Math.abs(o.x - p.x) < 15 &&
@@ -715,6 +762,7 @@ renderer.setAnimationLoop((t) => {
     }
   }
   if (!travel.current) {
+    for (const q of Object.values(game.life.stations)) avoid(q.x, q.z, 0.94);
     for (const root of sanctuary.roots) avoid(root.x, root.z, root.r);
     for (const { x: a, z: b, s, tree } of nearby) {
       avoid(a, b, 0.22 + s * (tree ? 0.18 : 0.79));
@@ -858,6 +906,12 @@ renderer.setAnimationLoop((t) => {
       ankle.rotation.x = angles.ankle;
     }
   }
+  // Shift over the right shoulder to see the bite indicator or bow target
+  // past the hood. Preserve the existing camera ray for ordinary travel.
+  shoulder +=
+    ((game.aiming && !swimming && !cave ? 1 : 0) - shoulder) *
+    (1 - Math.exp(-10 * dt));
+  if (shoulder < 0.001) shoulder = 0;
   if (submerged) {
     followDiver(camera, p, depth, yaw, pitch, travel);
   } else {
@@ -865,9 +919,9 @@ renderer.setAnimationLoop((t) => {
     const dist = camera.aspect < 1 ? 5.3 : 4.65;
     camera.position
       .set(
-        sin(yaw) * dist * cos(pitch),
-        dist * sin(pitch) + 1.45,
-        cos(yaw) * dist * cos(pitch),
+        sin(yaw) * dist * cos(pitch) + shoulder * cos(yaw),
+        dist * sin(pitch) + 1.45 + shoulder * 0.46,
+        cos(yaw) * dist * cos(pitch) - shoulder * sin(yaw),
       )
       .add(p);
     camera.position.y = max(
@@ -894,17 +948,14 @@ renderer.setAnimationLoop((t) => {
         targetY + (h + (wall ? 0.32 : 0.23) - targetY) / k,
       );
     }
-    camera.lookAt(p.x, p.y + 1.6, p.z);
+    camera.lookAt(
+      p.x + 0.74 * shoulder * cos(yaw),
+      p.y + 1.6 - 0.14 * shoulder,
+      p.z - 0.74 * shoulder * sin(yaw),
+    );
   }
   travel.clip(camera, p, submerged ? -depth + 0.31 : p.y + 1.6);
   if (!submerged) refreshMeadow();
-  if (!cave && speed && !jump && !swimming)
-    flowers.forEach(({ bloom: [x, , z], id }) => {
-      if ((x - p.x) ** 2 + (z - p.z) ** 2 < 0.16) {
-        disturb(log.data.changes, id, "plant");
-        meadowX = Infinity;
-      }
-    });
   log.discover(p.x, p.z);
   Object.assign(log.data, {
     x: p.x,
@@ -940,6 +991,23 @@ renderer.setAnimationLoop((t) => {
     reduce.matches,
     fixture,
   );
+  game.animate(
+    dt,
+    {
+      yaw,
+      region,
+      rain: front.rain,
+      night: hour < 6 || hour > 19,
+      swimming,
+      submerged,
+      cave: !!cave,
+      moving: !!speed,
+      land: !cave && !jump && !swimming && groundY >= surface - 0.08,
+      nodes: fieldNodes,
+      resources,
+    },
+    seconds,
+  );
   const compact = detailRange < 32;
   const drops = weather.update(
     front,
@@ -970,9 +1038,10 @@ renderer.setAnimationLoop((t) => {
     log.data.changes,
     p,
     sun.position,
-    restored,
+    restored || resourcesDirty,
     6,
   );
+  resourcesDirty = false;
   terrain.canopy.advance(dt);
   sky.material.uniforms.dir.value.copy(sun.position).multiplyScalar(day);
   sun.position.multiplyScalar(50).add(p);
@@ -1140,6 +1209,7 @@ renderer.setAnimationLoop((t) => {
         fauna.group,
         bank.group,
         hero,
+        game.group,
         air.points,
         depths.bed.weeds,
         depths.bed.stones,
@@ -1249,6 +1319,7 @@ renderer.setAnimationLoop((t) => {
       region,
       chunks: terrain.tiles.size,
       changes: Object.keys(log.data.changes),
+      ...game.inspect(),
       seed: log.data.seed,
       seen: log.seen.size,
       jump,

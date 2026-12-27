@@ -1,0 +1,360 @@
+import {
+  distance,
+  items,
+  info,
+  recipes,
+  craft,
+  use,
+  near,
+  requirement,
+  type Item,
+  type Station,
+  type Position,
+  type Survival,
+  type Craft,
+} from "./provisions.ts";
+import { actionName, fishing, type Work, type Target } from "./activities.ts";
+import { ranged, type Beast, maximum } from "./encounters.ts";
+const paths: Record<string, string> = {
+  bag: "M8 7V5q0-5 8 0v2 M6 6h12l3 5v9l-3 2H6l-3-2v-9z M4 10l8 3 8-3 M11 12h2v4h-2z M7 17v2h10v-2",
+  sword: "M5 19 2 22m1-8 7 7m-4-4L17 4l5-2-2 6L9 19 M9 15l8-8",
+  axe: "M4 22 17 3M9 5l8 3 2 7 4-6-4-6-8-1zM4 18l3 2",
+  pick: "M4 22 16 6M4 4Q17-2 22 18L15 9z",
+  leaf: "M3 22 16 9M6 17Q2 7 21 3q-2 18-14 16M11 14l-1-4m3 2 4 1",
+  log: "M5 12 16 2q6 0 6 8L10 21M10 21Q1 23 3 14q4-6 8 3zM6 15l1 3m4-6 7-6m-4 9 5-4",
+  rod: "M3 22 17 2l3 13q1 7-4 5l-1-3 2 1 M4 16q-4-4 2-5 5 2 2 6z",
+  bow: "M3 3Q19 2 14 10L10 14Q2 19 3 3M3 3l18 18M10 14q-1 9 11 7 1-13-7-11M4 20 21 3m-6 0h6v6",
+  arrow: "M3 21 20 4M14 4l7-1-1 7-6-6M5 19v-5l4-4v5h5l-4 4z",
+  fire: "M11 2q-1 6-5 10L4 9C-4 24 22 27 21 13l-3 2Q19 7 11 2zM9 21q-2-4 3-8l3 8",
+  bench: "M2 9h20v4H2zM5 13v9m14-9v9M5 17h14M8 3l6 3M13 2l-3 5",
+  forge: "M2 6h20v4l-7 3v3l4 4H5l4-4v-3Q2 12 2 6zM8 6v4h13",
+  still: "M3 21v-6l4-6V3h4v6l3 6v6zM4 15h9M10 4l10 5v6M18 16h4v5h-4z",
+  flask: "M9 3h6m-5 0v6L4 17q-2 5 4 5h8q6 0 4-5l-6-8V3M7 14q3-2 5 0t5 0",
+  gem: "M4 9 10 2l7 1 4 6-9 13zM4 9h17M11 2 9 9l3 12 4-12-3-6",
+  ore: "M2 17 6 7l7-4 6 3 3 11-7 4H6zM6 7l5 4 8-5M11 11l4 9m-4-9-5 9",
+  rock: "M2 18 5 8l8-4 7 5 2 9-9 2zM5 8l7 4 8-3m-8 3 1 8",
+  bar: "M2 13l10-8h8l2 7-11 7H2zM2 13h8l10-8m-10 8 1 6",
+  fish: "M2 12Q11 1 18 10l4-4v12l-4-4Q10 22 2 12zm6-1h1m2-4-2-4 7 4m-2 10-3 4",
+  cap: "M2 13Q3-5 22 13zM10 13l-2 8h8l-2-8M9 8h1m4 1h1",
+  berry:
+    "M11 10q0-7 9-7-1 7-9 7M9 10 6 5M8 10a4 4 0 1 0 .1 0m8 0a4 4 0 1 0 .1 0m-8 7q4 10 8 0",
+  coil: "M8 22Q-3 13 7 5q12-8 14 4t-12 8Q1 11 11 7q8 0 4 6l-4 1-1-3M4 4l16 16",
+  shell: "M10 21 2 10Q11-4 22 10l-8 11zM7 6l4 14M17 6l-4 14M12 5v13",
+  hide: "M8 3Q12 8 16 3l6 4Q14 11 22 17l-6 4q-4-5-8 0l-6-4q8-5 0-10z",
+  bread: "M5 20Q-2 16 11 5q7-6 10 1T10 21zM6 10l5 4m-1-8 5 4",
+  meat: "M6 15Q2 3 14 3t4 12q-4 5-9 2l-4 5-3-4zM14 7a2 2 0 1 0 .1 0",
+  bowl: "M2 11h20q-4 15-17 5zM7 8l1-5m4 5 1-5m4 5 1-5",
+  heart: "M12 21 3 12C-3 3 8 1 12 7c4-6 15-4 9 5z",
+  bolt: "M14 2 4 14h7l-1 8 10-13h-7z",
+  next: "M5 6l6 6-6 6m8-12 6 6-6 6",
+  close: "M5 5l14 14m0-14L5 19",
+  hand: "M4 12l5 3V5q1-3 3 0v5-7q2-2 3 0v7-5q3-2 3 1v5-3q3-1 3 2v6l-4 6H9z",
+};
+const icon = (key: string) =>
+  `<svg aria-hidden="true" viewBox="0 0 24 24"><path d="${paths[key]}"/></svg>`;
+const text = (el: HTMLElement, v: string) => {
+  if (el.textContent !== v) el.textContent = v;
+};
+export function interfaceKit(
+  l: Survival,
+  p: Position,
+  actions: {
+    land: () => boolean;
+    pause: () => void;
+    save: () => void;
+    station: (kind: Station, packed: boolean) => boolean;
+    respawn: () => void;
+  },
+) {
+  const get = (id: string) => document.getElementById(id)!;
+  document
+    .querySelector("section")!
+    .insertAdjacentHTML(
+      "afterbegin",
+      `<button id="bag" aria-label="Pack and crafting">${icon("bag")}</button>`,
+    );
+  document.body.insertAdjacentHTML(
+    "beforeend",
+    `
+ <div id="vitals">${["heart", "bolt", "bread"].map((k, i) => `<div>${icon(k)}<span><b id="fill${i}"></b></span><strong id="points${i}"></strong></div>`).join("")}</div>
+ <div id="climate"></div><div id="injury"></div>
+ <div id="feedback" role="status"></div>
+ <div id="prey" hidden></div>
+ <button id="strike" aria-label="Attack"></button>
+ <div id="target" hidden><button id="interact"><span></span><i></i></button><button id="cycle" aria-label="Next target">${icon("next")}</button></div>
+ <dialog id="kit" aria-labelledby="kitTitle">
+ <div class="topline"><h2 id="kitTitle">Traveller’s pack</h2><button aria-label="Close pack" id="shut">${icon("close")}</button></div>
+ <nav id="tabs"><button>Inventory</button><button>Craft</button><button>Guide</button></nav>
+ <div id="kitBody"></div><div id="kitNote" role="status"></div></dialog>
+ <dialog id="fallen"><h2>The wilds claimed you</h2><p>Return to the meadows with your pack and equipment intact.</p><button id="return">Wake at the trailhead</button></dialog>`,
+  );
+  const kit = get("kit") as HTMLDialogElement,
+    fallen = get("fallen") as HTMLDialogElement,
+    pane = get("kitBody"),
+    note = get("kitNote"),
+    tabs = Array.from(get("tabs").querySelectorAll("button"));
+  let tab = 0,
+    discipline: Craft = "Fieldcraft",
+    lastHand = "",
+    lastTarget = "",
+    until = 0;
+  const jobs: Craft[] = [
+    "Fieldcraft",
+    "Cooking",
+    "Smithing",
+    "Alchemy",
+    "Fletching",
+  ];
+  function notice(msg: string) {
+    text(get("feedback"), msg);
+    until = 2.4;
+  }
+  function row(
+    id: Item,
+    qty: number,
+    hint: string,
+    button: string,
+    key: string,
+    disabled = false,
+  ) {
+    const item = info(id);
+    return `<div class="entry"><div class="illustration ${item.icon}">${icon(item.icon)}</div><div><strong>${item.name}${qty > 1 ? " × " + qty : ""}</strong><small>${hint}</small></div>${button ? `<button data-id="${key}" ${disabled ? "disabled" : ""}>${button}</button>` : ""}</div>`;
+  }
+  function paint(keep = false) {
+    const scroll = keep ? pane.scrollTop : 0;
+    tabs.forEach((b, i) => b.setAttribute("aria-selected", String(i === tab)));
+    const land = actions.land();
+    const stations = Object.keys(l.stations) as Station[];
+    let html = "";
+    if (tab === 0) {
+      const inventory = (Object.keys(l.bag) as Item[]).sort((a, b) => {
+        const order = (id: Item) =>
+          info(id).use ? 0 : info(id).station ? 1 : info(id).slot ? 2 : 3;
+        return order(a) - order(b);
+      });
+      html = `<div class="kitBar">Health ${Math.ceil(l.hp)} · Food ${Math.ceil(l.food)} · Stamina ${Math.ceil(l.energy)}</div>`;
+      for (const id of inventory) {
+        const def = info(id),
+          equipped = def.slot && l.gear[def.slot] === id;
+        html += row(
+          id,
+          l.bag[id]!,
+          def.hint,
+          equipped
+            ? "Ready"
+            : def.slot
+              ? "Equip"
+              : def.station
+                ? "Place"
+                : def.use
+                  ? def.icon === "flask"
+                    ? "Drink"
+                    : "Eat"
+                  : "",
+          id,
+          !!equipped || (!!def.station && !land),
+        );
+      }
+      for (const id of stations) {
+        const pos = l.stations[id]!;
+        html += row(
+          id,
+          1,
+          "Placed · " + Math.round(distance(p, pos)) + " m away · See map",
+          "Pack up",
+          "pack-" + id,
+          !land || !near(l, p, id),
+        );
+      }
+    } else if (tab === 1) {
+      const work = stations
+        .filter((k) => land && near(l, p, k))
+        .map((id) => items[id].name);
+      html = `<div class="kitBar"><select aria-label="Craft type" id="discipline">${jobs.map((j) => `<option ${j === discipline ? "selected" : ""}>${j}</option>`).join("")}</select><span>${work.join(" · ") || "By hand"}</span></div>`;
+      recipes.forEach((r, i) => {
+        if (r.craft !== discipline) return;
+        const reason = requirement(l, r, p, land);
+        const needs = Object.entries(r.inputs)
+          .map(([key, n]) => {
+            const id = key as Item,
+              count = l.bag[id] ?? 0;
+            return `<em class="${count >= n ? "have" : "lack"}">${items[id].name} ${count}/${n}</em>`;
+          })
+          .join(" · ");
+        html += row(
+          r.out,
+          r.amount,
+          `${info(r.out).hint}<br>${r.at ? items[r.at].name + " · " : ""}${needs}`,
+          reason === "Owned" || reason === "Placed" || reason === "Packed"
+            ? reason
+            : "Make",
+          String(i),
+          !!reason,
+        );
+      });
+    } else
+      html = `<article><h3>First camp</h3>Walk up to a tree or a deposit. Tap the named action or press F and stay close. Use the chevrons or Tab to change targets. Tools switch automatically. One tree and one deposit give enough for a campfire.<h3>Work with your hands</h3>Choose Craft, then Fieldcraft. Place a finished station from Inventory on level ground. Work within 4 m. Pack it up nearby. Placed stations appear on the map. A bench opens up the forge and herbal still.<h3>Find materials</h3>Meadow rocks hold quartz. Find copper in woodland, iron in mountains and bogs, and salt on the coast. Trees and cattails yield fibre. Pick berries for food and flowers for remedies.<h3>Fish from shore</h3>Face deep water. Choose Cast and wait for the float to dip. Tap Reel when a fish bites. Give a depleted spot time to recover.<h3>Hunt and defend</h3>Tap or hold the weapon, or press R. Face the target with your bow. Arrows fly toward the highlighted animal. Approach for a knife strike. Back away at the dodge warning. A campfire repels wolves. Animals yield meat and hides.<h3>Stay warm</h3>Cold builds on peaks and in bad weather. A coat or nearby campfire helps. Eat to recover and keep your stamina up. If you fall, you keep your gear. Open your pack with B or the bag icon.</article>`;
+    pane.innerHTML = html;
+    pane.scrollTop = scroll;
+    const select = get("discipline") as HTMLSelectElement | null;
+    if (select)
+      select.onchange = () => {
+        discipline = select.value as Craft;
+        note.textContent = "";
+        paint();
+      };
+  }
+  function show(t = 0, d?: Craft) {
+    if (fallen.open) return;
+    actions.pause();
+    tab = t;
+    if (d) discipline = d;
+    note.textContent = "";
+    kit.showModal();
+    paint();
+  }
+  tabs.forEach(
+    (b, i) =>
+      (b.onclick = () => {
+        tab = i;
+        note.textContent = "";
+        paint();
+      }),
+  );
+  get("bag").onclick = () => show();
+  get("shut").onclick = () => kit.close();
+  kit.onclose = actions.pause;
+  kit.onkeydown = (e) => {
+    if (e.code === "KeyB") {
+      e.stopPropagation();
+      kit.close();
+    }
+  };
+  pane.onclick = (e) => {
+    const key = (e.target as HTMLElement).closest("button")?.dataset.id;
+    if (!key) return;
+    let msg = "";
+    if (tab === 1) {
+      const r = recipes[Number(key)];
+      if (!craft(l, r, p, actions.land())) return;
+      const def = info(r.out);
+      msg =
+        def.name +
+        (def.slot
+          ? " equipped"
+          : def.station
+            ? " made · Place from Inventory"
+            : " crafted");
+    } else {
+      const pack = key.startsWith("pack-"),
+        id = key.replace("pack-", "") as Item,
+        def = info(id);
+      if (def.station) {
+        msg = actions.station(def.station, pack)
+          ? def.name + (pack ? " packed" : " placed")
+          : "Find open, flatter ground";
+      } else
+        msg = use(l, id)
+          ? def.name + (def.slot ? " equipped" : " used")
+          : "Already replenished";
+    }
+    text(note, msg);
+    actions.save();
+    paint(true);
+  };
+  fallen.oncancel = (e) => e.preventDefault();
+  get("return").onclick = () => {
+    actions.respawn();
+    // Keep the game paused until the home save is reloaded.
+  };
+  const meters = [0, 1, 2].map((i) => [get("fill" + i), get("points" + i)]);
+  const strike = get("strike"),
+    action = get("interact"),
+    prompt = action.querySelector("span")!,
+    cycle = get("cycle"),
+    progress = action.querySelector("i")!;
+  const prey = get("prey");
+  function update(
+    dt: number,
+    t: Target | undefined,
+    count: number,
+    job: Work | undefined,
+    victim: Beast | undefined,
+    hurt: number,
+    warm: boolean,
+    safe: boolean,
+  ) {
+    if (!l.hp && !fallen.open) {
+      actions.pause();
+      fallen.showModal();
+    }
+    if (until > 0) {
+      until -= dt;
+      if (until <= 0) text(get("feedback"), "");
+    }
+    for (const [i, n] of [l.hp, l.energy, l.food].entries()) {
+      const v = String(Math.ceil(n));
+      if (meters[i][1].textContent !== v) {
+        text(meters[i][1], v);
+        meters[i][0].style.width = v + "%";
+      }
+    }
+    text(
+      get("climate"),
+      warm
+        ? "Fireside"
+        : l.chill > 16
+          ? "Cold · " + Math.ceil(l.chill) + "%"
+          : l.food < 20
+            ? "Hungry"
+            : "",
+    );
+    get("injury").style.opacity = String(Math.max(0, hurt - 0.31));
+    const weapon = l.gear.weapon!,
+      bow = ranged(weapon),
+      key = weapon + (bow ? (l.bag.arrow ?? 0) : "");
+    strike.hidden = safe;
+    if (lastHand !== key) {
+      strike.innerHTML =
+        icon(info(weapon).icon) +
+        (bow ? "<small>" + (l.bag.arrow ?? 0) + "</small>" : "");
+      lastHand = key;
+    }
+    prey.hidden = !victim;
+    if (victim)
+      text(
+        prey,
+        (victim.wolf ? (victim.windup ? "Dodge!" : "Wolf") : "Stag") +
+          " · " +
+          Math.ceil(victim.hp) +
+          " / " +
+          maximum(victim.wolf),
+      );
+    const site = job?.target ?? t;
+    get("target").hidden = !site;
+    if (site) {
+      const bite = job && fishing(site) && job.elapsed >= job.duration;
+      const label = bite
+        ? "Reel now!"
+        : job
+          ? fishing(site)
+            ? "Wait for a bite…"
+            : site.label
+          : actionName(site) + " · " + (fishing(site) ? "Fish" : site.label);
+      if (label !== lastTarget) {
+        text(prompt, label);
+        lastTarget = label;
+      }
+      cycle.hidden = !!job || count < 2;
+      action.classList.toggle("bite", !!bite);
+      progress.style.width =
+        (job
+          ? 100 *
+            (bite
+              ? 1 - (job.elapsed - job.duration) / job.window
+              : job.elapsed / job.duration)
+          : 0) + "%";
+    }
+  }
+  return { kit, fallen, show, update, notice, action, cycle, strike };
+}

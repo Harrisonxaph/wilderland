@@ -1,6 +1,8 @@
+import type { Survival } from "./provisions.ts";
 import { biomes, type Changes, type World } from "./world.ts";
 type Point = { x: number; z: number };
 type Save = Point & {
+  life?: Survival;
   seed: number;
   yaw: number;
   depth?: number;
@@ -127,6 +129,9 @@ export function atlas(
     ctx.fillStyle = "white";
     for (const p of data.pins)
       ctx.fillText("◆ " + p.name, u(p.x) - 6, v(p.z) + 4);
+    ctx.fillStyle = "#ffe19f";
+    for (const [name, q] of Object.entries(data.life?.stations ?? {}))
+      ctx.fillText("◇ " + name, u(q.x) - 6, v(q.z) - 5);
     ctx.strokeStyle = "white";
     ctx.lineWidth = 2;
     ctx.strokeRect(u(spot.x) - 9, v(spot.z) - 9, 18, 18);

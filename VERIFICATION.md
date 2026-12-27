@@ -1,5 +1,7 @@
 # Wilderland Phase 1 verification
 
+Archived baseline. See the [Phase 2 audit](PHASE2.md) for the current build.
+
 ## Review status
 
 The player provisionally passed an earlier iPhone build. Physical frame times for the expanded biomes and stonework remain unmeasured. Final art acceptance, sustained FPS measurements and iPad verification remain open. See [ART.md](ART.md) for asset provenance, the Phase 0 comparison, rendering choices and remaining shortcomings. No Phase 2 systems are included.
