@@ -46,7 +46,7 @@ function ribbonGrass() {
   return g;
 }
 
-function outcrop() {
+export function outcrop() {
   const pieces = [];
   for (let i = 0; i < 3; i++) {
     const g = i ? new T.OctahedronGeometry() : new T.IcosahedronGeometry();

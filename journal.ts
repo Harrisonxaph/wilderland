@@ -105,7 +105,7 @@ export function atlas(
         continue;
       const y = world.floorAt(a + 2, b + 2);
       ctx.fillStyle =
-        y < 0
+        y < world.surfaceAt(a + 2, b + 2)
           ? "#377889"
           : "#" +
             biomes[world.zone(a + 2, b + 2, y)].land

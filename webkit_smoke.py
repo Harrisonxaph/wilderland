@@ -68,6 +68,7 @@ def exercise(browser):
         capture("Rotation" + str(i + 1), settle=False)
     page.wait_for_function("innerWidth < innerHeight && window.wilderland.depth > 0.65")
     dive = capture("WebKitDive")
+    assert dive["audio"] == "running"
     assert dive["bedAtEye"] < dive["cameraY"] < 0
     assert not dive["visibleWater"] and not dive["terrestrial"]
     page.tap("#rise")
@@ -79,6 +80,9 @@ def exercise(browser):
     for width, height in ((390,844), (667,320)):
         page.set_viewport_size({"width":width,"height":height})
         assert page.locator("#pauseMenu").evaluate("d=>d.scrollHeight<=d.clientHeight+1")
+    assert page.is_checked("#sound")
+    page.tap("#sound")
+    assert not page.is_checked("#sound")
     page.tap("#showFps")
     assert page.is_checked("#showFps")
     page.tap("#resume")

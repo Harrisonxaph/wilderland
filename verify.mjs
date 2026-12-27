@@ -28,6 +28,10 @@ for (let a = -3; a <= 3; a++)
           ["cover", "getY"],
           ["cover", "getZ"],
           ["cover", "getW"],
+          ["flow", "getX"],
+          ["flow", "getY"],
+          ["flow", "getZ"],
+          ["flow", "getW"],
         ]) {
           const read = component === "getR" ? "getX" : component;
           assert.equal(tile[attr][read](j), other[attr][read](k));
@@ -206,9 +210,9 @@ for (const x of [0, 48, -49, 3072]) {
     for (let i = 0; i < idx.length; i += 3)
       if (
         Math.min(
-          pos.getY(idx[i]),
-          pos.getY(idx[i + 1]),
-          pos.getY(idx[i + 2]),
+          pos.getY(idx[i]) - mesh.geometry.attributes.flow.getX(idx[i]),
+          pos.getY(idx[i + 1]) - mesh.geometry.attributes.flow.getX(idx[i + 1]),
+          pos.getY(idx[i + 2]) - mesh.geometry.attributes.flow.getX(idx[i + 2]),
         ) <= 0
       )
         expected += 3;
@@ -217,13 +221,16 @@ for (const x of [0, 48, -49, 3072]) {
   for (let i = 0; i < drawRange.count; i += 3) {
     let u = 0,
       v = 0,
-      h = 0;
+      h = 0,
+      level = 0;
     for (let k = i; k < i + 3; k++) {
       const j = index.getX(k);
       u += position.getX(j);
       v += position.getZ(j);
       h += position.getY(j);
+      level += shore.geometry.attributes.flow.getX(j);
     }
+    assert(Math.abs(w.surfaceAt(u / 3, v / 3) - level / 3) < 1e-5);
     assert(Math.abs(w.floorAt(u / 3, v / 3) - h / 3) < 1e-5);
   }
   console.log("Verified", expected / 3, "wet triangles at", x);
@@ -244,7 +251,11 @@ for (let i = 0; i < shore.geometry.drawRange.count; i += 3) {
   for (let k = i; k < i + 3; k++) {
     const j = waterIndex.getX(k);
     bounds.expandByPoint(
-      new T.Vector3(waterPosition.getX(j), 0, waterPosition.getZ(j)),
+      new T.Vector3(
+        waterPosition.getX(j),
+        shore.geometry.attributes.flow.getX(j),
+        waterPosition.getZ(j),
+      ),
     );
   }
   faces.push({
@@ -1072,7 +1083,8 @@ import { wildflower } from "./art.ts";
           if (y < 0 || y > 29 || world.noise(x * 0.45, z * 0.45) < 0.27)
             continue;
           rand();
-          if (rand() < 0.045) legacy.push([a + "," + b + "/" + i, x, y, z]);
+          if (rand() < 0.045 && y >= world.surfaceAt(x, z))
+            legacy.push([a + "," + b + "/" + i, x, y, z]);
         }
         const plants = quarters
           .flatMap((q) => q.plants)
@@ -1239,4 +1251,69 @@ import { frameMeter } from "./meter.ts";
   console.log(
     "Six-frame crown updates match single-pass shade at seven handovers and after interruption",
   );
+}
+
+import { banks } from "./banks.ts";
+import { glade } from "./landmarks.ts";
+{
+  let rows = 0,
+    courses = 0;
+  for (const seed of [732, 812, 999, -412, 0, 2147483647]) {
+    const field = generate(seed),
+      r = field.rivers;
+    const home = r.nearby(0, 0, 128);
+    assert.equal(home.length, 2);
+    assert(r.greatFalls.top.level - r.greatFalls.pool.level > 18);
+    assert(field.floorAt(field.grove.x, field.grove.z + 6) < -0.65);
+    assert(field.floorAt(field.grove.x, field.grove.z) > 0.1);
+    const area = r.nearby(0, 0, 1140);
+    for (const river of area) {
+      courses++;
+      assert.equal(river.drops.length, 2);
+      let previous = 0;
+      for (const row of river.rows) {
+        if (row.t < 0 || row.cap > 0) continue;
+        assert(row.level >= previous);
+        const depth =
+          field.surfaceAt(row.x, row.z) - field.floorAt(row.x, row.z);
+        assert(
+          depth > 0.28 && depth < 0.89,
+          JSON.stringify({ seed, row, depth }),
+        );
+        if (!row.t) assert.equal(row.level, 0);
+        previous = row.level;
+        rows++;
+      }
+    }
+    assert.deepEqual(r.nearby(0, 0, 1140), area);
+    assert.equal(r.nearby(0, 0, 128)[1].drops[1], r.greatFalls);
+  }
+  const saplings = nodes.filter((n) => n.young);
+  assert(
+    saplings.length > 0 &&
+      saplings.every((n) => n.tree && n.region === "Woodland"),
+  );
+  const scene = banks(w, new T.Texture(), new T.Texture(), new T.Color());
+  const p = new T.Vector3();
+  scene.update(p, 1, false);
+  assert.equal(scene.falls.size, 4);
+  assert(scene.rock.count > 0 && scene.logs.count > 0);
+  const large = scene.falls.get(w.rivers.greatFalls);
+  assert.equal(large.children.length, 3);
+  let disposed = 0;
+  for (const o of large.children)
+    o.geometry.addEventListener("dispose", () => disposed++);
+  scene.update(p.set(3000, 0, -3000), 1, false);
+  assert.equal(disposed, 3);
+  const grove = glade(w);
+  grove.update(p, 1, false);
+  assert(!grove.group.visible);
+  p.set(w.grove.x, 0, w.grove.z);
+  grove.update(p, 0, false);
+  assert(grove.group.visible);
+  for (const child of grove.group.children)
+    assert(child.geometry.attributes.position.array.every(Number.isFinite));
+  grove.update(p, 0, true);
+  assert(!grove.group.visible);
+  console.log({ courses, rows, saplings: saplings.length });
 }

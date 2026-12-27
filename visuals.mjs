@@ -4,6 +4,11 @@ import { mkdir, writeFile } from "node:fs/promises";
 const shots = [
   ["Meadows", -8, 6, 9, "Buttercups", -0.57],
   ["Meadows", -8, 6, 9, "Compact", -0.57],
+  ["Meadows", 20, 41, 11, "Sunbow", 3.08],
+  ["Woodland", -75, 70, 18.3, "Glimmerwood", -0.13],
+  ["Marshlands", -4, -44, 11, "NorthFalls", 0.58],
+  ["Coastlands", 26, 28, 10, "SouthFalls", Math.PI],
+  ["Coastlands", 19, -4, 15, "RiverMouth"],
   ["Coastlands", 21, -23, 10, "SurfaceLight", 0, 1.76],
   ["Coastlands", 21, -11, 11, "Swim"],
   ["Coastlands", 21, -23, 10, "Underwater", 0, 2.38],
@@ -35,6 +40,7 @@ try {
           : { width: 960, height: 540 },
       hasTouch: true,
     });
+    page.setDefaultTimeout(90000);
     const errors = [];
     page.on("pageerror", (e) => errors.push(String(e)));
     page.on("console", (m) => {
@@ -66,10 +72,13 @@ try {
     await page.waitForFunction(() => window.wilderland?.frames >= 3, null, {
       timeout: 90000,
     });
-    if (preset) {
+    if (preset || name === "Sunbow" || name === "Glimmerwood") {
       await page.mouse.move(700, 300);
       await page.mouse.down();
-      await page.mouse.move(700, 264);
+      await page.mouse.move(
+        700,
+        name === "Sunbow" ? 231 : name === "Glimmerwood" ? 262 : 264,
+      );
       await page.mouse.up();
       await page.waitForFunction(() => window.wilderland.pitch < -0.05);
     }
@@ -144,6 +153,16 @@ try {
         assert(state.grass < results[0].grass);
       }
     }
+    if (name === "Sunbow")
+      assert(state.falls >= 2 && state.visibleWater && state.pitch < -0.2);
+    if (name === "Glimmerwood")
+      assert(state.glade && state.day < 0.25 && state.visibleWater);
+    if (name.endsWith("Falls")) {
+      assert(state.fallsDistance < 10 && state.falls >= 2 && state.surface > 1);
+      assert(state.visibleWater && state.rings > 0 && !state.swimming);
+      assert(state.bed < state.surface && state.bankRocks > 0);
+    }
+    if (name === "RiverMouth") assert(state.logs > 0 && state.bankRocks > 0);
     if (name === "Edelweiss") assert(state.blooms.Mountains > 0);
     assert(state.shadeVersion > 0);
     assert(state.outerSubmitted < state.outerLoaded);
@@ -230,6 +249,10 @@ try {
       seabedVisible: state.seabedVisible,
       seabedLoaded: state.seabedLoaded,
       rings: state.rings,
+      falls: state.falls,
+      riverLevel: state.surface,
+      driftwood: state.logs,
+      bankRocks: state.bankRocks,
       ...stats,
       triangles: state.triangles,
       draws: state.draws,

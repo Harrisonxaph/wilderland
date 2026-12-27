@@ -1,0 +1,67 @@
+// Render the same procedural mix in Web Audio without timing or speakers.
+import { chromium } from "playwright-core";
+import { stripTypeScriptTypes } from "node:module";
+import { readFile } from "node:fs/promises";
+import assert from "node:assert/strict";
+const source = stripTypeScriptTypes(await readFile("ambience.ts", "utf8"));
+const b = await chromium.launch({
+  executablePath: process.env.CHROME || "/usr/bin/chromium",
+});
+try {
+  const page = await b.newPage();
+  const results = await page.evaluate(async (code) => {
+    const mod = await import(
+      URL.createObjectURL(new Blob([code], { type: "text/javascript" }))
+    );
+    const samples = [];
+    for (const [place, day, deep, water, river, falls] of [
+      ["Meadows", 1, false, 0, 0, 100],
+      ["Woodland", 1, false, 0, 0, 100],
+      ["Marshlands", 0, false, 0.6, 0, 100],
+      ["Coastlands", 1, false, 1, 0, 100],
+      ["Coastlands", 1, false, 1, 1, 3],
+      ["Coastlands", 1, true, 1, 0, 100],
+      ["Mountains", 1, false, 0, 0, 100],
+    ]) {
+      const ctx = new OfflineAudioContext(2, 44100 * 3, 44100);
+      const sound = mod.soundField(ctx);
+      const mix = mod.mixFor(place, day, deep, water, river, falls);
+      sound.update(mix, 0, false, false, false);
+      const later = ctx.suspend(1.3).then(async () => {
+        sound.update(mix, Math.PI, true, water > 0, place === "Mountains");
+        await ctx.resume();
+      });
+      const result = await ctx.startRendering();
+      await later;
+      const ch = result.getChannelData(0),
+        right = result.getChannelData(1);
+      let peak = 0,
+        sum = 0,
+        stereo = 0;
+      for (let i = 0; i < ch.length; i++) {
+        peak = Math.max(peak, Math.abs(ch[i]), Math.abs(right[i]));
+        sum += ch[i] * ch[i] + right[i] * right[i];
+        stereo += Math.abs(right[i] - ch[i]);
+      }
+      samples.push({
+        place,
+        deep,
+        river,
+        peak,
+        rms: Math.sqrt(sum / (2 * ch.length)),
+        stereo,
+      });
+    }
+    return samples;
+  }, source);
+  for (const sample of results) {
+    assert(
+      sample.rms > 0.0001 && sample.peak < 0.95 && sample.stereo > 0,
+      JSON.stringify(sample),
+    );
+  }
+  assert.equal(new Set(results.map((s) => s.rms)).size, results.length);
+  console.log("Offline Web Audio mixes", results);
+} finally {
+  await b.close();
+}

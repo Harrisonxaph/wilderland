@@ -70,6 +70,9 @@ export function stream(
     shader.uniforms.bedOrigin = { value: bed?.origin ?? new T.Vector2() };
     shader.uniforms.ripples = { value: ripples };
     shader.uniforms.contact = contact;
+    shader.uniforms.spring = {
+      value: new T.Vector2(world.grove.x, world.grove.z + 6),
+    };
     shader.uniforms.submerged = submerged;
     shader.uniforms.seconds = seconds;
     shader.vertexShader =
@@ -81,7 +84,7 @@ export function stream(
     landPoint=(modelMatrix*vec4(position,1.)).xyz;`,
       );
     shader.fragmentShader =
-      "uniform sampler2D canopyMap,bedShade,ripples; uniform vec2 canopyOrigin,bedOrigin; varying vec4 weights; varying vec3 landPoint; uniform vec3 contact; uniform float submerged,seconds,canopyBlend;\n" +
+      "uniform sampler2D canopyMap,bedShade,ripples; uniform vec2 canopyOrigin,bedOrigin,spring; varying vec4 weights; varying vec3 landPoint; uniform vec3 contact; uniform float submerged,seconds,canopyBlend;\n" +
       shader.fragmentShader
         .replace("#include <lights_fragment_begin>", canopyLights)
         .replace(
@@ -120,6 +123,15 @@ export function stream(
       `,
         )
         .replace(
+          "#include <emissivemap_fragment>",
+          `#include <emissivemap_fragment>
+           vec2 toSpring=landPoint.xz-spring;
+           float r2=dot(toSpring,toSpring);
+           vec3 spill=mix(vec3(.006,.19,.16),vec3(.11,.014,.066),smoothstep(8.,49.,r2));
+           totalEmissiveRadiance+=spill*(1.-smoothstep(10.,167.,r2))*(.2+.67*fine.r);
+          `,
+        )
+        .replace(
           "#include <fog_fragment>",
           `
         float haze=1.-exp(-fogDensity*fogDensity*vFogDepth*vFogDepth);
@@ -154,6 +166,7 @@ export function stream(
           p = g.attributes.position,
           n = g.attributes.normal,
           cover = new Uint8Array(4 * p.count),
+          flow = new Float32Array(4 * p.count),
           c = [];
         const water = new T.Box3(),
           point = new T.Vector3();
@@ -174,7 +187,19 @@ export function stream(
             id = (i % 25) + 1 + (1 + Math.floor(i / 25)) * 27,
             h = heights[id];
           p.setY(i, h);
-          if (h <= 0) water.expandByPoint(point.set(u, 0, v));
+          const section = world.rivers.section(u, v);
+          const level = section ? world.rivers.level(u, v) : 0;
+          if (section && Math.abs(u - section.x) < section.width + 3)
+            flow.set(
+              [
+                level,
+                u - section.x,
+                -section.dir * T.MathUtils.smoothstep(section.t, -4, 4),
+                section.white,
+              ],
+              4 * i,
+            );
+          if (h <= level) water.expandByPoint(point.set(u, level, v));
           normal
             .set(
               heights[id - 1] - heights[id + 1],
@@ -200,6 +225,7 @@ export function stream(
             smooth(h, 12, 20),
             1 - smooth(normal.y, 0.62, 0.85),
           );
+          const bank = section ? 1 - smooth(Math.abs(h - level), 0.55, 1.8) : 0;
           const snow =
             smooth(h + jitter * 5, 25, 32) * smooth(normal.y, 0.48, 0.87);
           coat(biomes.Woodland.land, forest);
@@ -207,7 +233,8 @@ export function stream(
           coat(biomes.Marshlands.land, marsh);
           coat(biomes.Mountains.land, stone);
           coat(0xfaf8f1, snow);
-          cover[i * 4] = Math.round(255 * stone);
+          coat(0x706957, bank * 0.89);
+          cover[i * 4] = Math.round(255 * Math.max(bank, stone));
           cover[i * 4 + 1] = Math.round(255 * beach * (1 - marsh));
           cover[i * 4 + 2] = Math.round(255 * snow);
           cover[i * 4 + 3] = Math.round(
@@ -222,6 +249,7 @@ export function stream(
           }
           c.push(color.r, color.g, color.b);
         }
+        g.setAttribute("flow", new T.BufferAttribute(flow, 4));
         g.setAttribute("cover", new T.Uint8BufferAttribute(cover, 4, true));
         g.setAttribute("color", new T.Float32BufferAttribute(c, 3));
         const mesh = new T.Mesh(g, material);

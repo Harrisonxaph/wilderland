@@ -1,3 +1,6 @@
+import { ambience } from "./ambience.ts";
+import { glade } from "./landmarks.ts";
+import { banks } from "./banks.ts";
 import { performancePanel } from "./meter.ts";
 import { sightLine } from "./sight.ts";
 import {
@@ -97,6 +100,10 @@ const [groundMap, ripples] = await Promise.all([
 ripples.wrapS = ripples.wrapT = T.RepeatWrapping;
 const depths = lagoon(scene, world, ripples, sky.material.uniforms.dir);
 const wake = wakeTrail();
+const bank = banks(world, grain, ripples, fog.color);
+const sanctuary = glade(world);
+scene.add(bank.group, sanctuary.group);
+const plunge = world.rivers.greatFalls.pool;
 groundMap.wrapS = groundMap.wrapT = T.RepeatWrapping;
 groundMap.repeat.setScalar(8);
 groundMap.anisotropy = 2;
@@ -142,6 +149,14 @@ const water = new T.Mesh(
       ripples: { value: ripples },
       rings: { value: wake.rings },
       swimmer: { value: new T.Vector3() },
+      pools: {
+        value: new T.Vector4(
+          plunge.x,
+          plunge.z - 6,
+          world.grove.x,
+          world.grove.z + 6,
+        ),
+      },
       ...mirror.uniforms,
     },
     transparent: true,
@@ -490,7 +505,7 @@ function move(e: PointerEvent) {
     yaw += (e.clientX - lx) * 0.006;
     pitch = clamp(
       pitch + (e.clientY - ly) * 0.005,
-      depth >= 0.56 ? -1.05 : -0.1,
+      depth >= 0.56 ? -1.05 : -0.38,
       1,
     );
     lx = e.clientX;
@@ -560,6 +575,7 @@ onresize = () => {
 resize();
 
 const measure = performancePanel();
+const sound = ambience(world);
 const probe = params.has("inspect") ? {} : null;
 if (probe) {
   Object.assign(window, { wilderland: probe });
@@ -587,6 +603,7 @@ const twilight = new T.Color(0xffd5a5),
   blue = new T.Color(0x357eb1);
 renderer.setAnimationLoop((t) => {
   clock.update();
+  sound.pause(menu.open || book.open);
   if (menu.open || book.open || document.hidden) return;
   if (pendingResize) {
     resize();
@@ -625,13 +642,20 @@ renderer.setAnimationLoop((t) => {
         Math.abs(o.z - p.z) < 15,
     );
   }
-  for (const { x: a, z: b, s, tree } of nearby) {
-    const d = hypot(a - p.x, b - p.z),
-      r = 0.22 + s * (tree ? 0.18 : 0.79);
-    if (d < r && d) {
+  function avoid(a: number, b: number, r: number) {
+    const d = hypot(a - p.x, b - p.z);
+    if (d === 0) {
+      p.x += r;
+      return;
+    }
+    if (d < r) {
       p.x += ((p.x - a) * (r - d)) / d;
       p.z += ((p.z - b) * (r - d)) / d;
     }
+  }
+  for (const root of sanctuary.roots) avoid(root.x, root.z, root.r);
+  for (const { x: a, z: b, s, tree } of nearby) {
+    avoid(a, b, 0.22 + s * (tree ? 0.18 : 0.79));
   }
   if (speed) {
     const turn = Math.atan2(-dx, -dz) - hero.rotation.y;
@@ -641,7 +665,8 @@ renderer.setAnimationLoop((t) => {
   vy -= 14 * dt;
   jump = max(0, jump + vy * dt);
   if (!jump) vy = 0;
-  const groundY = floorAt(p.x, p.z);
+  const groundY = floorAt(p.x, p.z),
+    surface = world.surfaceAt(p.x, p.z);
   swimming = groundY < -0.92 && !jump;
   p.y = max(-0.92, groundY) + jump;
   if (!swimming) {
@@ -692,7 +717,7 @@ renderer.setAnimationLoop((t) => {
   }
   terrain.contact.value.copy(p);
   horizon.follow(p.x, p.z);
-  const atSurface = !submerged && groundY < -0.07 && !jump;
+  const atSurface = !submerged && groundY < surface - 0.07 && !jump;
   wake.update(p.x, p.z, atSurface, speed, dt);
   water.material.uniforms.swimmer.value.set(p.x, atSurface ? 1 : 0, p.z);
   const velocity =
@@ -767,7 +792,7 @@ renderer.setAnimationLoop((t) => {
   if (submerged) {
     followDiver(camera, p, depth, yaw, pitch, world);
   } else {
-    pitch = max(-0.1, pitch);
+    pitch = max(-0.38, pitch);
     const dist = camera.aspect < 1 ? 5.3 : 4.65;
     camera.position
       .set(
@@ -780,6 +805,7 @@ renderer.setAnimationLoop((t) => {
       0.18,
       camera.position.y,
       floorAt(camera.position.x, camera.position.z) + 0.55,
+      world.surfaceAt(camera.position.x, camera.position.z) + 0.23,
     );
     for (let i = 1; i < 8; i++) {
       const k = i / 8;
@@ -855,6 +881,19 @@ renderer.setAnimationLoop((t) => {
   ambient.color.set(0x9abbec).lerp(daySky, day);
   ambient.groundColor.set(0x6e6386).lerp(bounce, day);
   sky.material.uniforms.zen.value.set(0x071029).lerp(blue, day);
+  sanctuary.update(p, day, submerged);
+  const fallsDistance = bank.update(p, day, submerged);
+  sound.update(
+    p.x,
+    p.z,
+    region,
+    day,
+    submerged,
+    fallsDistance,
+    stride,
+    speed > 0 && !jump,
+    atSurface,
+  );
   depths.update(p, submerged, seconds, day);
   terrain.submerged.value = submerged ? 1 : 0;
   terrain.seconds.value = seconds;
@@ -922,6 +961,7 @@ renderer.setAnimationLoop((t) => {
       camera,
       [
         water,
+        bank.group,
         hero,
         air.points,
         depths.bed.weeds,
@@ -981,6 +1021,13 @@ renderer.setAnimationLoop((t) => {
       oak: oak.count,
       willow: willow.count,
       conifers: crowns.count,
+      surface,
+      audio: sound.state(),
+      fallsDistance,
+      glade: sanctuary.group.visible,
+      falls: bank.falls.size,
+      logs: bank.logs.count,
+      bankRocks: bank.rock.count,
       shadeVersion: terrain.canopy.map.version,
       outerLoaded: outer.total,
       outerSubmitted: submerged ? 0 : farTrunks.count + distantRocks.count,

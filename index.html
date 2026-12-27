@@ -272,7 +272,7 @@
       15px system-ui,
       sans-serif;
   }
-  #showFps {
+  #preferences input {
     appearance: none;
     -webkit-appearance: none;
     width: 44px;
@@ -284,7 +284,7 @@
       #0c202a;
     cursor: pointer;
   }
-  #showFps:checked {
+  #preferences input:checked {
     background: radial-gradient(
         circle at 30px 50%,
         #132729 8px,
@@ -295,6 +295,17 @@
   #resume:focus-visible {
     outline: 1px solid #ffe6af;
     outline-offset: 2px;
+  }
+  #preferences {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 14px;
+  }
+  @media (max-width: 489px) {
+    #preferences {
+      grid-template-columns: 1fr;
+      gap: 0;
+    }
   }
   #actions {
     display: grid;
@@ -408,7 +419,10 @@
       <span><b id="lowest">—</b>Lowest 2 s</span>
     </div>
   </div>
-  <label>Show FPS while playing<input type="checkbox" id="showFps" /></label>
+  <div id="preferences">
+    <label>Show FPS while playing<input type="checkbox" id="showFps" /></label>
+    <label>Nature sounds<input type="checkbox" checked id="sound" /></label>
+  </div>
   <div id="actions">
     <button id="resume" autofocus>Resume</button>
     <button id="report" disabled>Save performance report</button>

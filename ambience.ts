@@ -1,0 +1,273 @@
+import type { World, Zone } from "./world.ts";
+
+export function mixFor(
+  region: Zone,
+  day: number,
+  deep: boolean,
+  nearWater: number,
+  river: number,
+  falls: number,
+) {
+  const woods = region === "Woodland",
+    marsh = region === "Marshlands",
+    coast = region === "Coastlands";
+  const surface = deep ? 0 : 1;
+  return {
+    wind: deep ? 0.09 : region === "Mountains" ? 0.36 : 0.17,
+    leaves: surface * (woods ? 0.088 : marsh ? 0.035 : 0.017),
+    surf: surface * nearWater * (coast ? 0.28 : 0.12) * (1 - river),
+    brook: surface * river * 0.106,
+    cascade: surface * Math.max(0, 1 - falls / 42) ** 2 * 0.37,
+    deep: deep ? 0.36 : 0,
+    birds:
+      surface *
+      day *
+      (woods
+        ? 1
+        : marsh
+          ? 0.53
+          : coast
+            ? 0.23
+            : region === "Meadows"
+              ? 0.74
+              : 0),
+    insects:
+      surface * (1 - day) * (marsh ? 1 : region === "Mountains" ? 0 : 0.51),
+  };
+}
+
+// Original non-musical environmental effects. A short noise buffer feeds
+// independent, slowly modulated filters rather than streamed recordings.
+export function soundField(ctx: BaseAudioContext) {
+  const buffer = ctx.createBuffer(1, ctx.sampleRate * 5, ctx.sampleRate);
+  const data = buffer.getChannelData(0);
+  let seed = 21348;
+  const rand = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
+  for (let i = 0; i < data.length; i++) data[i] = rand() * 2 - 1;
+  const master = ctx.createGain(),
+    low = ctx.createBiquadFilter();
+  master.gain.value = 0.62;
+  low.type = "lowpass";
+  low.frequency.value = 14000;
+  low.connect(master);
+  master.connect(ctx.destination);
+  function layer(
+    freq: number,
+    q: number,
+    period: number,
+    swing: number,
+    pan: number,
+  ) {
+    const source = ctx.createBufferSource(),
+      filter = ctx.createBiquadFilter(),
+      gain = ctx.createGain();
+    source.buffer = buffer;
+    source.loop = true;
+    source.playbackRate.value = 0.83 + 0.24 * rand();
+    filter.type = "bandpass";
+    filter.frequency.value = freq;
+    filter.Q.value = q;
+    gain.gain.value = 0;
+    const wave = ctx.createOscillator(),
+      amp = ctx.createGain();
+    wave.frequency.value = 1 / period;
+    amp.gain.value = swing;
+    wave.connect(amp);
+    amp.connect(filter.frequency);
+    wave.start();
+    const spatial = ctx.createStereoPanner();
+    spatial.pan.value = pan;
+    source.connect(filter);
+    filter.connect(gain);
+    gain.connect(spatial);
+    spatial.connect(low);
+    source.start(0, rand() * 4);
+    return gain.gain;
+  }
+  const channels = {
+    wind: layer(310, 0.67, 11.3, 124, -0.18),
+    leaves: layer(3080, 1.3, 5.13, 1480, 0.43),
+    surf: layer(760, 0.68, 3.8, 540, 0.12),
+    brook: layer(1650, 1.44, 0.42, 490, -0.28),
+    cascade: layer(955, 0.47, 1.92, 178, 0.04),
+    deep: layer(128, 0.53, 5, 45, 0.03),
+  };
+  function pulse(
+    at: number,
+    hz: number,
+    end: number,
+    volume: number,
+    duration: number,
+    pan: number,
+  ) {
+    const tone = ctx.createOscillator(),
+      gain = ctx.createGain(),
+      spatial = ctx.createStereoPanner();
+    tone.frequency.setValueAtTime(hz, at);
+    tone.frequency.exponentialRampToValueAtTime(end, at + duration);
+    gain.gain.setValueAtTime(0, at);
+    gain.gain.linearRampToValueAtTime(volume, at + 0.013);
+    gain.gain.exponentialRampToValueAtTime(0.00001, at + duration);
+    spatial.pan.value = pan;
+    tone.connect(gain);
+    gain.connect(spatial);
+    spatial.connect(low);
+    tone.start(at);
+    tone.stop(at + duration + 0.01);
+  }
+  function step(wet: boolean, stone: boolean, at: number) {
+    const burst = ctx.createBufferSource(),
+      filter = ctx.createBiquadFilter(),
+      gain = ctx.createGain();
+    burst.buffer = buffer;
+    filter.type = "lowpass";
+    filter.frequency.setValueAtTime(
+      (wet ? 2700 : stone ? 1080 : 690) * (0.75 + 0.5 * rand()),
+      at,
+    );
+    filter.frequency.exponentialRampToValueAtTime(121, at + 0.175);
+    gain.gain.setValueAtTime(0, at);
+    gain.gain.linearRampToValueAtTime(wet ? 0.22 : 0.18, at + 0.009);
+    gain.gain.exponentialRampToValueAtTime(0.0001, at + (wet ? 0.33 : 0.19));
+    burst.connect(filter);
+    filter.connect(gain);
+    gain.connect(low);
+    burst.start(at, rand() * 3, 0.37);
+    if (wet) pulse(at + 0.036, 270 + rand() * 200, 820, 0.014, 0.078, 0.13);
+  }
+  let next = 0,
+    call = 1,
+    foot = -1;
+  function update(
+    mix: ReturnType<typeof mixFor>,
+    stride: number,
+    moving: boolean,
+    wet: boolean,
+    stone: boolean,
+  ) {
+    const now = ctx.currentTime;
+    const phase = Math.floor(stride / Math.PI);
+    if (phase !== foot && moving && foot >= 0) step(wet, stone, now);
+    foot = phase;
+    if (now < next) return;
+    next = now + 0.16;
+    for (const name of Object.keys(channels) as (keyof typeof channels)[])
+      channels[name].setTargetAtTime(mix[name], now, 0.42);
+    low.frequency.setTargetAtTime(mix.deep ? 360 : 13500, now, 0.095);
+    if (now < call) return;
+    const pan = rand() * 1.7 - 0.85;
+    if (mix.deep || mix.brook > 0.015) {
+      const f = 240 + rand() * 470;
+      pulse(now, f, f * 1.56, 0.014, 0.088, pan);
+      call = now + 0.21 + rand() * 0.69;
+    } else if (mix.insects > 0.15) {
+      for (let i = 0; i < 5; i++)
+        pulse(now + 0.074 * i, 3760, 3930, 0.009 * mix.insects, 0.061, pan);
+      call = now + 0.7 + rand() * 1.34;
+    } else {
+      const f = 1410 + rand() * 1260;
+      if (mix.birds > 0.05)
+        for (let i = 0; i < 3; i++)
+          pulse(
+            now + 0.142 * i,
+            f * (0.89 + 0.31 * rand()),
+            f * (1.55 - 0.61 * rand()),
+            0.035 * mix.birds,
+            0.185,
+            pan,
+          );
+      call = now + 2.8 + rand() * 5.4;
+    }
+  }
+  return { update, master };
+}
+
+export function ambience(world: World) {
+  const toggle = document.querySelector<HTMLInputElement>("#sound")!;
+  const key = "wild.sound";
+  let ctx: AudioContext | undefined,
+    field: ReturnType<typeof soundField> | undefined;
+  let paused = false,
+    prevX = Infinity,
+    prevZ = Infinity,
+    water = 0,
+    river = 0;
+  try {
+    toggle.checked = localStorage.getItem(key) !== "off";
+  } catch {}
+  function sync(gesture = false) {
+    try {
+      if (!toggle.checked || paused || document.hidden) {
+        if (ctx && ctx.state !== "closed") void ctx.suspend().catch(() => {});
+        return;
+      }
+      if (!ctx && gesture) {
+        ctx = new AudioContext();
+        field = soundField(ctx);
+      }
+      if (ctx && ctx.state !== "running") void ctx.resume().catch(() => {});
+    } catch {
+      toggle.checked = false;
+      toggle.disabled = true;
+      void ctx?.close().catch(() => {});
+      ctx = undefined;
+      field = undefined;
+    }
+  }
+  toggle.onchange = () => {
+    try {
+      localStorage.setItem(key, toggle.checked ? "on" : "off");
+    } catch {}
+    sync(true);
+  };
+  for (const name of ["pointerdown", "touchend", "keydown", "click"])
+    document.addEventListener(
+      name,
+      () => {
+        if (!paused && (!ctx || ctx.state !== "running")) sync(true);
+      },
+      { passive: true },
+    );
+  document.addEventListener("visibilitychange", () => sync());
+  function pause(value: boolean) {
+    if (paused === value) return;
+    paused = value;
+    sync();
+  }
+  function update(
+    x: number,
+    z: number,
+    region: Zone,
+    day: number,
+    submerged: boolean,
+    falls: number,
+    stride: number,
+    moving: boolean,
+    wet: boolean,
+  ) {
+    if (!field || ctx?.state !== "running") return;
+    if ((x - prevX) ** 2 + (z - prevZ) ** 2 > 1) {
+      prevX = x;
+      prevZ = z;
+      water = river = 0;
+      for (const d of [0, 4, 9, 16]) {
+        for (let i = 0; i < (d ? 8 : 1); i++) {
+          const u = x + d * Math.cos(i * 0.785398),
+            v = z + d * Math.sin(i * 0.785398);
+          const level = world.surfaceAt(u, v);
+          if (world.floorAt(u, v) >= level) continue;
+          water = Math.max(water, 1 - d / 21);
+          if (level > 0.01) river = Math.max(river, 1 - d / 21);
+        }
+      }
+    }
+    field.update(
+      mixFor(region, day, submerged, water, river, falls),
+      stride,
+      moving,
+      wet || submerged,
+      region === "Mountains",
+    );
+  }
+  return { pause, update, state: () => ctx?.state ?? "idle" };
+}

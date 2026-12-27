@@ -38,8 +38,9 @@ export function floraCell(world: World, a: number, b: number) {
       z = (b + rand() - 0.5) * 8,
       y = world.floorAt(x, z, sample),
       s = 0.13 + rand() * 0.28;
+    const inWater = world.rivers.section(x, z) && y < world.surfaceAt(x, z);
     const part = quarters[(x >= a * 8 ? 1 : 0) + (z >= b * 8 ? 2 : 0)];
-    if (i % 13 === 0 && y > -0.11) {
+    if (i % 13 === 0 && y > -0.11 && !inWater) {
       const k = world.hash(a * 320 + i, b),
         zone = world.zone(x, z, y);
       if (zone === "Coastlands" || zone === "Mountains" || k < 0.095) {
@@ -56,7 +57,7 @@ export function floraCell(world: World, a: number, b: number) {
         ]);
       } else if (
         y > 0 &&
-        k < (zone === "Woodland" ? 0.71 : zone === "Marshlands" ? 0.31 : 0.21)
+        k < (zone === "Woodland" ? 0.92 : zone === "Marshlands" ? 0.31 : 0.21)
       ) {
         const r = 0.48 + s * 1.62;
         part.ferns.push([
@@ -93,7 +94,9 @@ export function floraCell(world: World, a: number, b: number) {
       i,
       profile.grass[rand() < 0.5 ? 0 : 1],
     ];
-    if (rand() < 0.045 && blooms < bloomLimit) {
+    const flower = rand() < 0.045;
+    if (inWater) continue;
+    if (flower && blooms < bloomLimit) {
       blooms++;
       const width = marsh ? 0.085 : region === "Woodland" ? 0.082 : 0.095;
       const bloom = [

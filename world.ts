@@ -1,3 +1,4 @@
+import { watershed } from "./rivers.ts";
 export const size = 48;
 export const biomes = {
   Meadows: {
@@ -112,7 +113,7 @@ export function generate(seed: number) {
       z * ((1 - x) * hash(a, b + 1) + x * hash(a + 1, b + 1))
     );
   }
-  function height(x: number, z: number) {
+  function raw(x: number, z: number) {
     const r = Math.hypot(x, z),
       k = Math.max(0, Math.min(1, (r - 35) / 46));
     const lake =
@@ -134,7 +135,36 @@ export function generate(seed: number) {
       0.34 * noise(x * 0.5, z * 0.5)
     );
   }
+  const rivers = watershed(raw, hash, noise);
+  const grove = {
+    x: -72 + Math.round(8 * (hash(241, 89) - 0.5)),
+    z: 53 + Math.round(8 * (hash(53, 217) - 0.5)),
+  };
+  // Shelter a small sea-level spring inside a ring of woodland.
+  function height(x: number, z: number) {
+    const h = rivers.height(x, z);
+    const dx = x - grove.x,
+      dz = z - grove.z - 6;
+    if (Math.abs(dx) >= 24 || Math.abs(dz) >= 24) return h;
+    const r = Math.hypot(dx * 0.86, dz);
+    const edge = Math.min(1, Math.max(0, (r - 11) / 8));
+    const rise = Math.min(1, Math.max(0, (r - 2) / 4.3));
+    const pool =
+      -1.52 +
+      rise * rise * (3 - 2 * rise) * 2.65 +
+      0.65 * noise(x * 0.22, z * 0.22) +
+      Math.max(r - 8, 0) * 0.24;
+    return pool + (h - pool) * edge * edge * (3 - 2 * edge);
+  }
+  function surfaceAt(x: number, z: number) {
+    return floorAt(x, z, rivers.level);
+  }
   function zone(x: number, z: number, y = height(x, z)): Zone {
+    if (
+      Math.abs(x - grove.x) < 22 &&
+      Math.hypot(x - grove.x, z - grove.z - 6) < 19
+    )
+      return "Woodland";
     if (y > 16) return "Mountains";
     if (y < 2)
       return y > -0.55 && noise(x / 60 + 9, z / 60) > 0.5
@@ -183,16 +213,32 @@ export function generate(seed: number) {
         profile = biomes[region];
       if (
         y < 0.08 ||
+        Math.hypot(x - grove.x, z - grove.z - 6) < 15.4 ||
+        // Leave an opening on the downslope side of the great pool.
+        (Math.abs(x - rivers.greatFalls.pool.x) < 4 &&
+          Math.abs(z - rivers.greatFalls.pool.z + 18) < 6) ||
+        (rivers.section(x, z) && y < surfaceAt(x, z) + 0.24) ||
         Math.hypot(x, z) < 6 ||
         (Math.abs(x) < 4 && z > -18 && z < 10)
       )
         continue;
-      const tree =
+      let young = false;
+      let tree =
         hash(a, b + 142) < profile.density * (0.52 + noise(x / 17, z / 17));
-      if (!tree && hash(a, b - 74) > (region === "Mountains" ? 0.56 : 0.19))
-        continue;
+      if (!tree && hash(a, b - 74) > (region === "Mountains" ? 0.56 : 0.19)) {
+        // Add saplings in vacant woodland cells without replacing deposits.
+        if (
+          region !== "Woodland" ||
+          hash(a + 66, b - 39) > 0.33 + 0.63 * noise(x / 14 + 57, z / 14)
+        )
+          continue;
+        young = true;
+        tree = true;
+      }
       const s =
-        (0.55 + hash(a - 48, b) ** 2 * 1.14) * (tree ? profile.scale : 1);
+        (0.55 + hash(a - 48, b) ** 2 * 1.14) *
+        (tree ? profile.scale : 1) *
+        (young ? 0.57 : 1);
       out.push({
         id: cx + "," + cz + ":" + i,
         x,
@@ -202,6 +248,7 @@ export function generate(seed: number) {
         tree,
         region,
         color: tree ? profile.leaf : profile.ore,
+        young,
         slot: 0,
         form: tree ? treeForm(x, z, region) : null,
       });
@@ -211,12 +258,24 @@ export function generate(seed: number) {
   function habitat(x: number, z: number) {
     const y = floorAt(x, z),
       region = zone(x, z, y);
-    if (y < -0.4 || noise(x / 16 + 1, z / 16 - 12) < 0.48) return null;
+    if (y < surfaceAt(x, z) - 0.4 || noise(x / 16 + 1, z / 16 - 12) < 0.48)
+      return null;
     const slope = Math.hypot(floorAt(x + 1, z) - y, floorAt(x, z + 1) - y);
     if (region === "Mountains" ? slope > 1.3 : slope > 0.6) return null;
     return biomes[region].habitat;
   }
-  return { hash, noise, height, zone, floorAt, populate, habitat };
+  return {
+    hash,
+    noise,
+    height,
+    zone,
+    floorAt,
+    surfaceAt,
+    rivers,
+    grove,
+    populate,
+    habitat,
+  };
 }
 export type World = ReturnType<typeof generate>;
 export type NodeData = ReturnType<World["populate"]>[number];

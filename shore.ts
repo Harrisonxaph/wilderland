@@ -9,6 +9,11 @@ export function shoreline() {
     new Float32Array(3 * capacity),
     3,
   ).setUsage(T.DynamicDrawUsage);
+  const flow = new T.BufferAttribute(
+    new Float32Array(4 * capacity),
+    4,
+  ).setUsage(T.DynamicDrawUsage);
+  geometry.setAttribute("flow", flow);
   const index = new T.BufferAttribute(
     new Uint16Array(49 * 24 * 24 * 6),
     1,
@@ -31,6 +36,8 @@ export function shoreline() {
       const point = new T.Vector3();
       const source = mesh.geometry.attributes.position;
       const triangles = mesh.geometry.index!.array;
+      const river = mesh.geometry.attributes.flow;
+      flow.array.set(river.array, offset * 4);
       for (let i = 0; i < source.count; i++) {
         position.setXYZ(
           offset + i,
@@ -55,16 +62,20 @@ export function shoreline() {
                 b = triangles[i + 1],
                 c = triangles[i + 2];
               if (
-                source.getY(a) > 0 &&
-                source.getY(b) > 0 &&
-                source.getY(c) > 0
+                source.getY(a) > river.getX(a) &&
+                source.getY(b) > river.getX(b) &&
+                source.getY(c) > river.getX(c)
               )
                 continue;
               for (let k = i; k < i + 3; k++) {
                 const index = triangles[k] + offset;
                 faces[used++] = index;
                 bounds.expandByPoint(
-                  point.set(position.getX(index), 0, position.getZ(index)),
+                  point.set(
+                    position.getX(index),
+                    flow.getX(index),
+                    position.getZ(index),
+                  ),
                 );
               }
             }
@@ -80,6 +91,9 @@ export function shoreline() {
     total = used / 3;
     position.clearUpdateRanges();
     if (offset) {
+      flow.clearUpdateRanges();
+      flow.addUpdateRange(0, offset * 4);
+      flow.needsUpdate = true;
       position.addUpdateRange(0, offset * 3);
       position.needsUpdate = true;
     }
@@ -124,11 +138,14 @@ export function shoreline() {
 }
 
 export const shoreVertex = `
+attribute vec4 flow;
 varying vec3 v;
 varying float depth;
+varying vec3 channel;
 void main(){
- v=vec3(position.x,0.,position.z);
- depth=-position.y;
+ v=vec3(position.x,flow.x,position.z);
+ channel=flow.yzw;
+ depth=flow.x-position.y;
  gl_Position=projectionMatrix*viewMatrix*vec4(v,1.);
 }`;
 
@@ -161,19 +178,25 @@ export function wakeTrail() {
 export const shoreFragment = `
 varying vec3 v;
 varying float depth;
+varying vec3 channel;
 uniform float time,light,confidence;
 uniform vec3 h,sunDir,moonDir,swimmer;
 uniform sampler2D ripples,lake;
-uniform vec4 rings[5];
+uniform vec4 rings[5],pools;
 uniform mat4 mirrorVP;
 void main(){
  vec3 toEye=cameraPosition-v;
  float distanceToEye=length(toEye);
  vec3 eye=toEye/distanceToEye;
  vec2 q=v.xz;
- vec3 swell=texture2D(ripples,q*vec2(.115,.083)+time*vec2(.012,-.038)).rgb;
+ float stream=abs(channel.y);
+ float rapids=channel.z*stream;
+ // Along-channel coordinates carry ripples down slopes and over the lip.
+ vec2 run=vec2(channel.x,v.z*sign(channel.y)-v.y-time*1.82);
+ vec2 uvWater=q;
+ vec3 swell=texture2D(ripples,uvWater*vec2(.115,.083)+time*vec2(.012,-.038)).rgb;
  mat2 wind=mat2(.8,.6,-.6,.8);
- vec3 chop=texture2D(ripples,wind*q*.267+time*vec2(-.025,.049)).rgb;
+ vec3 chop=texture2D(ripples,wind*uvWater*.267+time*vec2(-.025,.049)).rgb;
  vec2 slope=(swell.rg-.5)*vec2(.19,.27)+(chop.rg-.5)*wind*.124;
  float shallows=1.-smoothstep(.0,1.56,depth);
  float froth=0.;
@@ -200,6 +223,7 @@ void main(){
  vec2 uv=image.xy/max(.01,image.w)*.5+.5+n.xz*vec2(.101,.162);
  float edge=confidence*step(.01,image.w)*smoothstep(.0,.065,min(min(uv.x,1.-uv.x),min(uv.y,1.-uv.y)));
  vec3 reflected=texture2D(lake,clamp(uv,.001,.999)).rgb;
+ edge*=1.-stream;
  vec3 body=mix(vec3(.004,.069,.119),vec3(.024,.319,.267),exp(-max(depth,0.)*.63));
  float daylight=.063+light;
  float visibility=(.27+.63*fres)*(1.-.41*shallows);
@@ -210,12 +234,30 @@ void main(){
  float lace=(1.-smoothstep(.012,.091,abs(band-.072)))*(.17+.85*chop.b+.36*swell.b);
  lace+=.56*(1.-smoothstep(.0,.095,abs(band-.21)))*chop.b*swell.g;
  lace+=froth+smoothstep(.118,.18,slope.y)*chop.b*.63;
+ // Breaking wave fronts move from deeper water up the beach.
+ float front=fract(.72*depth+time*.29+.08*(chop.g-.5)+.12*swell.r);
+ float breaker=(1.-smoothstep(.0,.13,abs(front-.63)))*smoothstep(.09,.28,depth)*(1.-smoothstep(.32,1.1,depth));
+ lace+=(1.-stream)*breaker*(.18+.85*chop.b+.26*swell.g);
+ col+=vec3(.013,.072,.062)*daylight*breaker;
+ float slopeUp=abs(normalize(cross(dFdx(v),dFdy(v))).y);
+ if(stream>.01){
+   vec3 riffle=texture2D(ripples,run*vec2(.57,.18)+swell.rg*.09).rgb;
+   float streak=smoothstep(.35,.76,riffle.g+.28*chop.b);
+   float plunge=1.-smoothstep(.0,.64,slopeUp);
+   lace+=stream*(.14*riffle.b+.07*streak)+rapids*(.15+.41*streak+.28*swell.b)*(1.-.77*plunge);
+   col=mix(col,daylight*vec3(.045,.36,.33),stream*(.23+.46*streak));
+   float turquoise=1.-smoothstep(4.,15.,distance(pools.xy,q));
+   col=mix(col,vec3(.001,.39,.39)*(.23+.81*light)*(.72+.42*swell.g),.76*turquoise);
+ }else{
+   float glow=1.-smoothstep(1.,6.,distance(pools.zw,q));
+   col+=vec3(.006,.21,.23)*glow*(.66+.6*chop.b)*(1.-.6*light);
+ }
  col=mix(col,vec3(.81,.94,.87)*daylight,clamp(lace,0.,.94));
  float haze=smoothstep(35.,160.,distanceToEye);
  float path=max(0.,depth)/max(.29,eye.y);
  float clear=exp(-.51*path)*(1.-.92*fres);
  clear=max(clear,closeBody*swimmer.y*.59);
  float alpha=1.-.83*clear*(1.-haze)*(1.-clamp(lace+flash,0.,1.));
- gl_FragColor=vec4(mix(col,h,haze),alpha);
+ gl_FragColor=vec4(mix(col,h,haze),mix(alpha,1.,rapids*.68));
  #include <colorspace_fragment>
 }`;

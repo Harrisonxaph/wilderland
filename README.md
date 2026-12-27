@@ -2,6 +2,25 @@
 
 Open [the production game](https://wilderland-three.vercel.app/) in a WebGL 2 browser. Move with the left stick or WASD, drag the view to orbit and press ↑ or Space to jump. Enter deep water to swim automatically and walk ashore to leave it. Tap **Pause** to see frame rates or switch on **Show FPS while playing**. Landscape gives the widest view.
 
+## Following the water
+
+The first tap or keypress enables environmental audio. Switch **Nature sounds** off or on under **Pause**. The browser remembers the setting. The mix changes with the landscape and time of day. Listen for falling water, follow the current upstream and drag upwards to look higher. Two special places are deliberately unmarked. Revisit at different hours to see how they change.
+
+The rivers are shallow enough to wade. The deeper sea-level water still supports diving. Existing saves keep their seed, position, exploration history and waypoints. The new river beds and woodland clearing reshape local terrain and can move a bank, replace a patch of plants or leave a former land position in water.
+
+<details>
+<summary>Show the two hidden places in gameplay screenshots</summary>
+
+| Sunbow Falls by day | Glimmerwood at dusk |
+| --- | --- |
+| ![A rainbow in the spray](review/Sunbow.jpg) | ![Lights around a woodland spring](review/Glimmerwood.jpg) |
+
+</details>
+
+| Wading upstream | At the river mouth |
+| --- | --- |
+| ![Wading between banks](review/NorthFalls.jpg) | ![A river joining the lake](review/RiverMouth.jpg) |
+
 ## Swimming and diving
 
 Swim out into deeper water, then hold **Dive** (Q) or **Rise** (E or Space). Release to hover, or tap for a short stroke. Use the movement stick and drag to turn as on land. Drag upward while submerged to look toward the light at the surface. The camera returns to its above-water pitch range on ascent. The map button shows depth in metres. If it says **Too shallow**, move farther out. Rising near the waterline returns you to surface swimming. Shallower ground also lifts the swimmer. There is no breath timer. Depth saves with the character. Older saves start at the surface.
@@ -29,6 +48,8 @@ The default world uses seed 732. Append ?seed=812 to the preview to start or res
 ## Architecture
 
 - world.ts defines biome profiles, seeded integer hashing, elevation, terrain interpolation, habitat suitability, resource IDs and real-time regeneration intervals. Five profiles control tree colour, density and scale, ground cover, mineral colour and habitat. Each herb type uses a distinct instanced model. Deposits share low-poly geometry. Natural distribution varies with elevation and local noise. Walking on flowering plants flattens them for five minutes. Tree and mineral timers are available for future interactions. There is no harvesting, crafting, construction, character progression or combat.
+- rivers.ts generates meandering stepped channels from the seed. The map, riverbed, surface, vegetation and footsteps sample the same terrain. banks.ts batches driftwood and stone shelves and manages nearby falls. landmarks.ts shares the geometry for a family of flowering trees.
+- ambience.ts builds the soundscape with Web Audio. sounds.mjs renders automated stereo samples in Chromium. There are no external audio downloads.
 - ground.mjs generates the packed terrain texture. flora.ts caches seeded placements in eight-metre cells and overlays trampling without rerolling IDs. cover.ts culls ground vegetation and loose stones in four-metre groups. art.ts builds five flower forms and applies wind, contact and distance falloff.
 - stream.ts keeps a seven-by-seven window of 48 m tiles. Each has 24 × 24 cells. Heights, surface colours and normals sample global coordinates including adjacent terrain. Leaving tiles dispose of geometry. Returning tiles regenerate from the seed. horizon.ts joins the playable window to a coarser world-aligned surface. Extra distant peaks serve as scenery. The playable surface has no artificial edge. Very large coordinates remain subject to WebGL precision limits.
 - meter.ts calculates the frame rate readings, provides measurements for adaptive graphics and prepares a capped local report.
@@ -41,7 +62,7 @@ The default world uses seed 732. Append ?seed=812 to the preview to start or res
 
 ## Cloud build
 
-Use Node 24, npm ci and npm run build. Vite emits dist for Vercel. Serve dist at port 3000 and run npm test with Chromium installed. CHROME overrides the Chromium binary path. The included GitHub Actions workflow runs the same tests and uploads review screenshots. Import the directory as the repository root. No art editor or external asset downloads are required. The repository includes two generated textures. Run `npm run ground` and `npm run ripples` in Cloud to rebuild them. Tests compare both PNGs against the generators. The remaining textures and models are generated at runtime. Three.js uses the MIT licence.
+Use Node 24, npm ci and npm run build. Vite emits dist for Vercel. Serve dist at port 3000 and run npm test with Chromium installed. CHROME overrides the Chromium binary path. The included GitHub Actions workflow runs the same tests, renders the graphics suite and uploads review screenshots. Import the directory as the repository root. No art editor or external asset downloads are required. The repository includes two generated textures. Run `npm run ground` and `npm run ripples` in Cloud to rebuild them. Tests compare both PNGs against the generators. The remaining textures and models are generated at runtime. Three.js uses the MIT licence.
 
 For an additional Linux WebKit check in Cloud, install the Python Playwright package and its WebKit browser with system dependencies, then run `python webkit_smoke.py` against the same production server. The script tests diving and orientation changes and saves three review captures. The recorded WebKit run used Playwright 1.62.0. GitHub Actions runs the Node and Chromium checks separately.
 
@@ -51,7 +72,7 @@ See VERIFICATION.md for results and open device checks.
 
 [Art sources, licences and limitations](ART.md) · [Verification](VERIFICATION.md) · [Render samples](review/results.json)
 
-Run npm run visuals against the local production server to capture seventeen real WebGL views. The harness selects known coordinates using local saves in isolated browser contexts. These are rendered gameplay images with no post-processing.
+Run npm run visuals against the local production server to capture twenty-two real WebGL views. The harness selects known coordinates using local saves in isolated browser contexts. These are rendered gameplay images with no post-processing.
 
 | Full vegetation range | Compact vegetation range |
 | --- | --- |

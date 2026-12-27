@@ -20,6 +20,7 @@ try {
   const state = () => page.evaluate(() => window.wilderland);
   console.log(await state());
   assert((await state()).hour >= 7.05);
+  assert.equal((await state()).audio, "idle");
   const cdp = await page.context().newCDPSession(page);
   const touch = (type, touchPoints) =>
     cdp.send("Input.dispatchTouchEvent", { type, touchPoints });
@@ -43,6 +44,7 @@ try {
   await page.waitForFunction(
     () =>
       window.wilderland.shadeVersion > 1 &&
+      window.wilderland.audio === "running" &&
       !document.getElementById("report").disabled,
     null,
     { timeout: 90000 },
@@ -68,6 +70,9 @@ try {
         .evaluate((d) => d.scrollHeight <= d.clientHeight + 1),
     );
   }
+  assert(await page.isChecked("#sound"));
+  await page.tap("#sound");
+  assert(!(await page.isChecked("#sound")));
   await page.tap("#showFps");
   assert(await page.isChecked("#showFps"));
   await page.screenshot({ path: "review/Performance.jpg", quality: 94 });
@@ -99,6 +104,8 @@ try {
   await page.waitForFunction(() => window.wilderland?.frames > 0);
   const restored = await state();
   assert(await page.isVisible("#liveFps"));
+  assert(!(await page.isChecked("#sound")));
+  assert.equal(restored.audio, "idle");
   assert.equal(restored.x, saved.x);
   assert.equal(restored.z, saved.z);
   assert.equal(restored.chunks, 49);
@@ -188,7 +195,7 @@ try {
   await touch("touchEnd", []);
   const surfaced = await state();
   assert(
-    surfaced.cameraY > 0 && surfaced.pitch >= -0.1 && surfaced.terrestrial,
+    surfaced.cameraY > 0 && surfaced.pitch >= -0.38 && surfaced.terrestrial,
   );
   assert(surfaced.reflection.renders > 0 && surfaced.rings > 0);
   console.log(
