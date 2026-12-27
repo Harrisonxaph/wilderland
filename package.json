@@ -6,10 +6,10 @@
     "test": "node catalogue.mjs --check && node professions.mjs && node local-expedition.mjs && node living-test.mjs && node settlement-test.mjs && node phase2.mjs && node environment-audit.mjs && node depth-test.mjs && node verify.mjs && node sounds.mjs && node test.mjs",
     "build": "tsc --noEmit && vite build",
     "dev": "vite",
-    "visuals": "node visuals.mjs --diversity",
+    "visuals": "node visuals.mjs --traces",
     "ground": "node ground.mjs",
     "ripples": "node ripples.mjs",
-    "pretest": "node combat-views.mjs"
+    "pretest": "node review-export.mjs && node phase5.mjs"
   },
   "keywords": [],
   "author": "",

@@ -8,7 +8,6 @@ import { restore, give, use } from "./provisions.ts";
 import { creature } from "./encounters.ts";
 import { obstacles } from "./obstacles.ts";
 
-const echo=(name,b)=>{for(const line of b.toString('base64').match(/.{1,4000}/g))console.log("WILD_FILE_"+name+" "+line);console.log("WILD_END_"+name)};
 const w=generate(732);
 function find(id,weapon,d,hour,elite=false){
   const life=restore();
@@ -83,7 +82,6 @@ try{
     const bytes=await page.screenshot({type:"jpeg",quality:91});
     assert(bytes.length>20000);
     writeFileSync("review/"+name+".jpg",bytes);
-    echo(name,bytes);
     if(name==="Briar"){
       await release();
       await page.waitForFunction(()=>!wilderland.guard);
