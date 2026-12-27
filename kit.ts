@@ -62,7 +62,8 @@ export function interfaceKit(
     land: () => boolean;
     pause: () => void;
     save: () => void;
-    station: (kind: Station, packed: boolean) => boolean;
+    station: (kind: Station, packed: boolean, index?: number) => boolean;
+    preview: (kind?: Station, index?: number) => number;
     respawn: () => void;
   },
 ) {
@@ -85,6 +86,8 @@ export function interfaceKit(
  <dialog id="kit" aria-labelledby="kitTitle">
  <div class="topline"><h2 id="kitTitle">Traveller’s pack</h2><button aria-label="Close pack" id="shut">${icon("close")}</button></div>
  <nav id="tabs"><button>Inventory</button><button>Craft</button><button>Guide</button></nav>
+ <div id="siting" hidden><div id="siteTitle"></div>
+ <div id="siteControls"><button id="cancelSite">Cancel</button><button id="prevSite" aria-label="Previous spot">‹</button><button id="nextSite" aria-label="Next spot">›</button><button id="confirmSite">Place here</button></div></div>
  <div id="kitBody"></div><div id="kitNote" role="status"></div></dialog>
  <dialog id="fallen"><h2>The wilds claimed you</h2><p>Return to the meadows with your pack and equipment intact.</p><button id="return">Wake at the trailhead</button></dialog>`,
   );
@@ -93,7 +96,8 @@ export function interfaceKit(
     pane = get("kitBody"),
     note = get("kitNote"),
     tabs = Array.from(get("tabs").querySelectorAll("button"));
-  let tab = 0,
+  let filter = "All",
+    tab = 0,
     discipline: Craft = "Fieldcraft",
     lastHand = "",
     lastTarget = "",
@@ -132,10 +136,19 @@ export function interfaceKit(
           info(id).use ? 0 : info(id).station ? 1 : info(id).slot ? 2 : 3;
         return order(a) - order(b);
       });
-      html = `<div class="kitBar">Health ${Math.ceil(l.hp)} · Food ${Math.ceil(l.food)} · Stamina ${Math.ceil(l.energy)}</div>`;
+      html = `<div class="kitBar"><select aria-label="Filter inventory" id="category">${["All", "Gear", "Provisions", "Materials", "Stations"].map((f) => `<option ${f === filter ? "selected" : ""}>${f}</option>`).join("")}</select><span class="packVitals" aria-label="Health ${Math.ceil(l.hp)}, stamina ${Math.ceil(l.energy)}, food ${Math.ceil(l.food)}">${icon("heart")}${Math.ceil(l.hp)}${icon("bolt")}${Math.ceil(l.energy)}${icon("bread")}${Math.ceil(l.food)}</span></div>`;
+      const bar = html;
       for (const id of inventory) {
         const def = info(id),
           equipped = def.slot && l.gear[def.slot] === id;
+        const category = def.station
+          ? "Stations"
+          : def.use
+            ? "Provisions"
+            : def.slot
+              ? "Gear"
+              : "Materials";
+        if (filter !== "All" && category !== filter) continue;
         html += row(
           id,
           l.bag[id]!,
@@ -155,17 +168,19 @@ export function interfaceKit(
           !!equipped || (!!def.station && !land),
         );
       }
-      for (const id of stations) {
-        const pos = l.stations[id]!;
-        html += row(
-          id,
-          1,
-          "Placed · " + Math.round(distance(p, pos)) + " m away · See map",
-          "Pack up",
-          "pack-" + id,
-          !land || !near(l, p, id),
-        );
-      }
+      if (filter === "All" || filter === "Stations")
+        for (const id of stations) {
+          const pos = l.stations[id]!;
+          html += row(
+            id,
+            1,
+            "Placed · " + Math.round(distance(p, pos)) + " m away · See map",
+            "Pack up",
+            "pack-" + id,
+            !land || !near(l, p, id),
+          );
+        }
+      if (html === bar) html += "<p>No items in this category yet.</p>";
     } else if (tab === 1) {
       const work = stations
         .filter((k) => land && near(l, p, k))
@@ -193,9 +208,16 @@ export function interfaceKit(
         );
       });
     } else
-      html = `<article><h3>First camp</h3>Walk up to a tree or a deposit. Tap the named action or press F and stay close. Use the chevrons or Tab to change targets. Tools switch automatically. One tree and one deposit give enough for a campfire.<h3>Work with your hands</h3>Choose Craft, then Fieldcraft. Place a finished station from Inventory on level ground. Work within 4 m. Pack it up nearby. Placed stations appear on the map. A bench opens up the forge and herbal still.<h3>Find materials</h3>Meadow rocks hold quartz. Find copper in woodland, iron in mountains and bogs, and salt on the coast. Trees and cattails yield fibre. Pick berries for food and flowers for remedies.<h3>Fish from shore</h3>Face deep water. Choose Cast and wait for the float to dip. Tap Reel when a fish bites. Give a depleted spot time to recover.<h3>Hunt and defend</h3>Tap or hold the weapon, or press R. Face the target with your bow. Arrows fly toward the highlighted animal. Approach for a knife strike. Back away at the dodge warning. A campfire repels wolves. Animals yield meat and hides.<h3>Stay warm</h3>Cold builds on peaks and in bad weather. A coat or nearby campfire helps. Eat to recover and keep your stamina up. If you fall, you keep your gear. Open your pack with B or the bag icon.</article>`;
+      html = `<article><h3>First camp</h3>Walk up to a tree or a deposit. Tap the named action or press F and stay close. Use the chevrons or Tab to change targets. Tools switch automatically. One tree and one deposit give enough for a campfire.<h3>Work with your hands</h3>Choose Craft, then Fieldcraft. Choose Place in Inventory. Use the arrows to preview clear spots and confirm with Place here. Work within 4 m. Pack it up nearby. Placed stations appear on the map. A bench opens up the forge and herbal still.<h3>Find materials</h3>Meadow rocks hold quartz. Find copper in woodland, iron in mountains and bogs, and salt on the coast. Trees and cattails yield fibre. Pick berries for food and flowers for remedies.<h3>Fish from shore</h3>Face deep water. Choose Cast and wait for the float to dip. Tap Reel when a fish bites. Give a depleted spot time to recover.<h3>Hunt and defend</h3>Tap or hold the weapon, or press R. Face the target with your bow. Arrows fly toward the highlighted animal. Approach for a knife strike. Back away at the dodge warning. A campfire repels wolves. Animals yield meat and hides.<h3>Stay warm</h3>Cold builds on peaks and in bad weather. A coat or nearby campfire helps. Eat to recover and keep your stamina up. If you fall, you keep your gear. Open your pack with B or the bag icon.</article>`;
     pane.innerHTML = html;
     pane.scrollTop = scroll;
+    const category = get("category") as HTMLSelectElement | null;
+    if (category)
+      category.onchange = () => {
+        filter = category.value;
+        note.textContent = "";
+        paint();
+      };
     const select = get("discipline") as HTMLSelectElement | null;
     if (select)
       select.onchange = () => {
@@ -207,6 +229,7 @@ export function interfaceKit(
   function show(t = 0, d?: Craft) {
     if (fallen.open) return;
     actions.pause();
+    filter = "All";
     tab = t;
     if (d) discipline = d;
     note.textContent = "";
@@ -216,6 +239,7 @@ export function interfaceKit(
   tabs.forEach(
     (b, i) =>
       (b.onclick = () => {
+        filter = "All";
         tab = i;
         note.textContent = "";
         paint();
@@ -223,7 +247,58 @@ export function interfaceKit(
   );
   get("bag").onclick = () => show();
   get("shut").onclick = () => kit.close();
-  kit.onclose = actions.pause;
+  let selected: Station | undefined,
+    spot = 0,
+    count = 0;
+  const site = get("siting");
+  function choose(id: Station, index: number) {
+    count = actions.preview(id, index);
+    if (!count) {
+      text(note, "Find open, flatter ground");
+      return;
+    }
+    selected = id;
+    spot = index;
+    text(
+      get("siteTitle"),
+      items[id].name + " · Spot " + (spot + 1) + " of " + count,
+    );
+    get("prevSite").hidden = get("nextSite").hidden = count === 1;
+    site.hidden = false;
+    kit.classList.add("placing");
+    document.body.classList.add("siting");
+  }
+  function finish() {
+    if (!selected) return;
+    actions.preview();
+    selected = undefined;
+    site.hidden = true;
+    kit.classList.remove("placing");
+    document.body.classList.remove("siting");
+  }
+  get("prevSite").onclick = () => choose(selected!, (spot + count - 1) % count);
+  get("nextSite").onclick = () => choose(selected!, (spot + 1) % count);
+  get("cancelSite").onclick = finish;
+  get("confirmSite").onclick = () => {
+    if (!selected) return;
+    const id = selected;
+    const ok = actions.station(id, false, spot);
+    finish();
+    if (ok) actions.save();
+    text(note, ok ? items[id].name + " placed" : "No longer clear");
+    paint(true);
+  };
+  kit.oncancel = (e) => {
+    if (selected) {
+      e.preventDefault();
+      finish();
+    }
+  };
+  kit.onclose = () => {
+    finish();
+    actions.pause();
+  };
+
   kit.onkeydown = (e) => {
     if (e.code === "KeyB") {
       e.stopPropagation();
@@ -250,6 +325,10 @@ export function interfaceKit(
         id = key.replace("pack-", "") as Item,
         def = info(id);
       if (def.station) {
+        if (!pack) {
+          choose(def.station, 0);
+          return;
+        }
         msg = actions.station(def.station, pack)
           ? def.name + (pack ? " packed" : " placed")
           : "Find open, flatter ground";
@@ -280,6 +359,7 @@ export function interfaceKit(
     count: number,
     job: Work | undefined,
     victim: Beast | undefined,
+    blocked: boolean,
     hurt: number,
     warm: boolean,
     safe: boolean,
@@ -324,7 +404,13 @@ export function interfaceKit(
     if (victim)
       text(
         prey,
-        (victim.wolf ? (victim.windup ? "Dodge!" : "Wolf") : "Stag") +
+        (blocked
+          ? "Blocked"
+          : victim.wolf
+            ? victim.windup
+              ? "Dodge!"
+              : "Wolf"
+            : "Stag") +
           " · " +
           Math.ceil(victim.hp) +
           " / " +

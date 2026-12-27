@@ -44,6 +44,20 @@ export function mixFor(
 
 // Original non-musical environmental effects. A short noise buffer feeds
 // independent, slowly modulated filters rather than streamed recordings.
+export const cues = [
+  "chop",
+  "mine",
+  "cast",
+  "nibble",
+  "reel",
+  "swipe",
+  "hit",
+  "bow",
+  "bite",
+  "thud",
+  "pluck",
+] as const;
+export type Cue = (typeof cues)[number];
 export function soundField(ctx: BaseAudioContext) {
   const buffer = ctx.createBuffer(1, ctx.sampleRate * 5, ctx.sampleRate);
   const data = buffer.getChannelData(0);
@@ -143,6 +157,79 @@ export function soundField(ctx: BaseAudioContext) {
     burst.start(at, rand() * 3, 0.37);
     if (wet) pulse(at + 0.036, 270 + rand() * 200, 820, 0.014, 0.078, 0.13);
   }
+  // Short, non-musical transients share the procedural noise buffer,
+  // listener filter and mute controls with footsteps and weather.
+  function cue(id: Cue) {
+    const t = ctx.currentTime,
+      vary = 0.96 + rand() * 0.08;
+    function noise(hz: number, duration: number, level: number, delay = 0) {
+      const at = t + delay,
+        source = ctx.createBufferSource(),
+        bp = ctx.createBiquadFilter(),
+        amp = ctx.createGain();
+      source.buffer = buffer;
+      bp.type = "bandpass";
+      bp.frequency.value = hz * vary;
+      bp.Q.value = 0.85;
+      amp.gain.setValueAtTime(0, at);
+      amp.gain.linearRampToValueAtTime(level, at + 0.005);
+      amp.gain.exponentialRampToValueAtTime(0.0001, at + duration);
+      source.connect(bp);
+      bp.connect(amp);
+      amp.connect(low);
+      source.start(at, rand() * 3, duration + 0.01);
+    }
+    switch (id) {
+      case "chop":
+        noise(1100, 0.14, 0.56);
+        pulse(t, 226 * vary, 89, 0.25, 0.19, 0.15);
+        noise(3600, 0.11, 0.21, 0.03);
+        break;
+      case "mine":
+        noise(2900, 0.12, 0.43);
+        pulse(t, 2034 * vary, 1850, 0.12, 0.36, 0.19);
+        pulse(t, 3411 * vary, 3259, 0.041, 0.19, -0.2);
+        break;
+      case "cast":
+        noise(2500, 0.27, 0.15);
+        step(true, false, t + 0.19);
+        break;
+      case "nibble":
+        pulse(t, 390, 1160, 0.11, 0.13, 0.06);
+        step(true, false, t + 0.065);
+        break;
+      case "reel":
+        for (let i = 0; i < 5; i++)
+          noise(4100 - i * 300, 0.036, 0.24, 0.046 * i);
+        step(true, false, t + 0.21);
+        break;
+      case "swipe":
+        noise(860, 0.225, 0.32);
+        noise(2060, 0.15, 0.12, 0.04);
+        break;
+      case "bow":
+        pulse(t, 420 * vary, 92, 0.14, 0.18, 0.16);
+        noise(2100, 0.18, 0.21);
+        break;
+      case "hit":
+        noise(1060, 0.17, 0.46);
+        pulse(t, 159 * vary, 51, 0.23, 0.19, 0);
+        break;
+      case "bite":
+        noise(490, 0.26, 0.7);
+        noise(1950, 0.08, 0.28, 0.05);
+        pulse(t, 90, 48, 0.24, 0.2, -0.18);
+        break;
+      case "thud":
+        noise(380, 0.24, 0.36);
+        pulse(t, 147, 84, 0.13, 0.15, -0.15);
+        break;
+      case "pluck":
+        noise(3400, 0.14, 0.14);
+        noise(2300, 0.19, 0.15, 0.03);
+        break;
+    }
+  }
   let next = 0,
     call = 1,
     foot = -1;
@@ -187,7 +274,7 @@ export function soundField(ctx: BaseAudioContext) {
       call = now + 2.8 + rand() * 5.4;
     }
   }
-  return { update, master };
+  return { update, master, cue };
 }
 
 export function ambience(world: World) {
@@ -234,7 +321,7 @@ export function ambience(world: World) {
       () => {
         if (!paused && (!ctx || ctx.state !== "running")) sync(true);
       },
-      { passive: true },
+      { passive: true, capture: true },
     );
   document.addEventListener("visibilitychange", () => sync());
   function pause(value: boolean) {
@@ -296,5 +383,8 @@ export function ambience(world: World) {
       !!cave || region === "Mountains",
     );
   }
-  return { pause, update, state: () => ctx?.state ?? "idle" };
+  function play(id: Cue) {
+    if (toggle.checked && !paused && !document.hidden) field?.cue(id);
+  }
+  return { pause, update, play, state: () => ctx?.state ?? "idle" };
 }

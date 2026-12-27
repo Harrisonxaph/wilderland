@@ -4,17 +4,25 @@ Open [the production game](https://wilderland-three.vercel.app/) in a WebGL 2 br
 
 ## The first expedition
 
-The pack opens from the bag button or **B**. It pauses the world. Start with a flint knife, hatchet, pick, fishing rod and two loaves. On the default seed, the meadow west of the trailhead holds quartz. Walk south to find field oaks. All five biomes and all recipes are available immediately.
+The pack opens from the bag button or **B**. It pauses the world. Filter the inventory by Gear, Provisions, Materials or Stations. Start with a flint knife, hatchet, pick, fishing rod and two loaves. On the default seed, the meadow west of the trailhead holds quartz. Walk south to find field oaks. All five biomes and all recipes are available immediately.
 
 1. Stand close to a tree, deposit or plant. Tap the named action (**F**) and stay nearby until the bar fills. Tap the chevron (**Tab**) to cycle when several kinds of resource are close. Tools switch automatically. A tree yields four timber and two fibre. A deposit gives stone as well as a local mineral.
-2. Open **Craft** and choose **Fieldcraft**. Spend two timber and two stone on a campfire. In **Inventory**, choose **Place** on open, fairly level ground. The working radius is four metres. Each station can be packed up again nearby and appears on the map while placed.
+2. Open **Craft** and choose **Fieldcraft**. Spend two timber and two stone on a campfire. In **Inventory**, choose **Place** on open, fairly level ground. Cycle through the full-size previews with the arrows and choose **Place here**. Cancel keeps the station in the pack. The working radius is four metres. Each station can be packed up again nearby and appears on the map while placed. Nearby stations share a camp marker. Tap the symbol for the names.
 3. Face deep water from the bank, choose **Cast** and wait for **Reel now!** Tap once during the bite. Open **Craft → Cooking** by your fire. Cook the catch, then eat it from Inventory.
 4. Save four timber and two fibre for a workbench. Use it for the herbal still, stone forge, bows, hide mantle and better tackle. **Fletching** lets you make eight arrows with stone or twelve with shells and one timber. Iron tools work faster and bring back more material.
-5. Tap or hold the weapon to attack (**R** for one attack). The knife and sword turn toward a nearby animal. For a bow, turn the camera to bring a target into view. A diamond marks the target. An arrow takes time to arrive and can hit terrain or a tree. Equip the knife again if you run out of arrows. Watch for the wolf's warning and move out of reach. Meat and hides go straight into the pack.
+5. Tap or hold the weapon to attack (**R** for one attack). The knife and sword turn toward a nearby animal. For a bow, turn the camera to bring a target into view. A diamond marks the target. A grey marker and **Blocked** warn when the path is obstructed. Move sideways for a clear attack. A blocked targeted attack costs no arrows or stamina. An arrow takes time to arrive and can hit terrain or a tree. Equip the knife again if you run out of arrows. Watch for the wolf's warning and move out of reach. Meat and hides go straight into the pack.
 
 The heart, lightning bolt and loaf show health, stamina and food. Rest between attacks and tool swings. Eat regularly to keep healing. Rain, cold nights, swimming and high mountains can combine to cause exposure. Find shelter, put on a mantle or warm up near a campfire. Fire also wards off wolves. A fallen traveller can wake back at the trailhead with their belongings, placed stations, world changes and discoveries intact.
 
 [Phase 2 audit and testing](PHASE2.md) · [Woodcutting](review/Harvest.jpg) · [Fishing](review/Fishing.jpg) · [Smithing](review/Smithing.jpg) · [Pack](review/Satchel.jpg) · [Camp](review/Fireside.jpg) · [Wolf encounter](review/Wolf.jpg)
+
+## Keep a copy of your world
+
+Use **Pause → World saves → Export current world**. Save the JSON file in Files. It includes the seed, position, clock, explored map, waypoints, resource changes, survival state, pack, equipment and placed stations. Export one file per world. Your browser keeps saving automatically as before.
+
+Use **Import from file** on the destination device. Check the displayed seed, waypoints, explored cells and pack summary. You can cancel before replacement. Confirming loads that seed. Other seeds are untouched. **Review last recovery copy** lets you recover the previous save for the most recently replaced seed. This one local copy shares the browser’s storage limits and can be lost when site data is cleared. Keep your separate file.
+
+[Station preview](review/Placement.jpg) · [World save controls](review/WorldSaves.jpg)
 
 ## Five landscapes
 
@@ -80,7 +88,7 @@ More views include [the sinkhole](review/Sinkhole.jpg), [the coast](review/Gulls
 
 ## Following the water
 
-The first tap or keypress enables environmental audio. Switch **Nature sounds** off or on under **Pause**. The browser remembers the setting. The mix changes with the landscape and time of day. Listen for falling water, follow the current upstream and drag upwards to look higher. Two special places are deliberately unmarked. Revisit at different hours to see how they change.
+The first tap or keypress enables environmental audio. Switch **Game sounds** off or on under **Pause**. The setting covers both nature and the new action sounds. Listen for hatchet blows, the ring of a pick, a bite on the line and weapon impacts. The browser remembers the setting. The mix changes with the landscape and time of day. Listen for falling water, follow the current upstream and drag upwards to look higher. Two special places are deliberately unmarked. Revisit at different hours to see how they change.
 
 The rivers are shallow enough to wade. The deeper sea-level water still supports diving. Existing saves keep their seed, position, exploration history and waypoints. The new landmarks, river beds and woodland clearing reshape local terrain and can move a bank, replace a patch of plants or leave a former land position in water.
 
@@ -130,11 +138,11 @@ Swim out into deeper water, then hold **Dive** (Q) or **Rise** (E or Space). Rel
 
 ## Frame rate on iPhone and iPad
 
-After two seconds of play, tap **Pause**. The frame rate panel shows the most recent completed interval, the average since page load and the lowest interval average. Intervals last roughly two seconds of active play. A single slow frame may be hidden in that average. Enable **Show FPS while playing** to put the last reading below the pause button. The switch is off by default and its setting is stored locally across worlds.
+After two seconds of play, tap **Pause**. The frame rate panel shows the most recent completed interval, the average since page load and the lowest interval average. Intervals last roughly two seconds of active play. The P95 figure in milliseconds is the frame interval at the 95th percentile of the last window. Large values flag uneven pacing even if the average looks good. Enable **Show FPS while playing** to put the last reading below the pause button. The switch is off by default and its setting is stored locally across worlds.
 
-**Save performance report** downloads a JSON file in the regular game. No special URL is required. It contains browser and screen details, frames and elapsed seconds per interval, 95th-percentile frame interval, the biome at the end of each interval, resolution scale and detail distance. No data uploads automatically. The file keeps the latest 900 completed intervals (about half an hour). The summary on screen includes every completed interval. Reloading starts a fresh measurement.
+**Save performance report** downloads a JSON file in the regular game. No special URL is required. It contains browser and screen details, frames and elapsed seconds per interval, 95th-percentile frame interval, the biome and orientation at the end of each interval, the activity that occupied most of the window, resolution scale and detail distance. No data uploads automatically. The file keeps the latest 900 completed intervals (about half an hour). The summary on screen includes every completed interval. Reloading starts a fresh measurement.
 
-For a longer check, play through two day cycles in the foreground. Include all five biomes, surface swimming, diving and camera turns. Record device model and thermal conditions separately. Run `node performance.mjs report.json` in Cloud with the exported file to calculate duration-weighted FPS, worst window, time below 30 FPS and biome breakdown.
+For a longer check, play through two day cycles in the foreground. Include all five biomes, surface swimming, diving and camera turns. Record device model and thermal conditions separately. Run `node performance.mjs report.json` in Cloud with the exported file to calculate duration-weighted FPS, worst window, time below 30 FPS and breakdowns by biome, activity and orientation.
 
 ## Exploration
 
@@ -162,13 +170,13 @@ The default world uses seed 732. Append ?seed=812 to the preview to start or res
 - traveller.ts builds the weighted skeleton and costume.ts generates the outfit and animated cloak. gait.ts computes cadence, ground contacts and two-link leg poses.
 - diving.ts bounds the swimmer and underwater camera against terrain and animates the surface underside and drifting particles. seabed.ts places and shades the same stones and plants on both sides of the waterline. shore.ts renders the transparent shallows and expanding wake. ripples.mjs bakes the slope and light patterns used above and below water.
 - viewport.ts keeps the long side of the WebGL buffer horizontal. In portrait, opposite rotations of the camera projection and canvas keep the image upright without clearing the buffer. Adaptive resolution uses a smaller viewport and scissor inside the same allocation.
-- main.ts coordinates movement and rendering. Grounding follows the rendered triangle diagonal. Uphill movement slows and deep water changes speed and animation. Nearby trees and rocks deflect movement. The main view softens obstructions between the camera and the player. The lighting cycle, animated water and traveller respond to the environment. Near objects cast shadows, distant geometry is simplified and resolution scales down when sampled FPS drops. Vegetation uses instanced buffers. Chunk creation and local save writes are synchronous and may cause frame spikes.
+- main.ts coordinates movement and rendering. Grounding follows the rendered triangle diagonal. Uphill movement slows and deep water changes speed and animation. Nearby trees and rocks deflect movement. The main view softens obstructions between the camera and the player. The lighting cycle, animated water and traveller respond to the environment. Near objects cast shadows, distant geometry is simplified and resolution and detail decrease when FPS drops or P95 rises. Sustained headroom restores them gradually. Vegetation uses instanced buffers. Chunk creation and local save writes are synchronous and may cause frame spikes.
 
 ## Cloud build
 
 Use Node 24, npm ci and npm run build. Vite emits dist for Vercel. Serve dist at port 3000 and run npm test with Chromium installed. CHROME overrides the Chromium binary path. The included GitHub Actions workflow runs the same tests, renders the graphics suite and uploads review screenshots. Import the directory as the repository root. No art editor or external asset downloads are required. The repository includes two generated textures. Run `npm run ground` and `npm run ripples` in Cloud to rebuild them. Tests compare both PNGs against the generators. The remaining textures and models are generated at runtime. Three.js uses the MIT licence.
 
-Run `python phase2_smoke.py` for the touch journey, gathering, crafting, fighting and recovery checks. For an additional Linux WebKit check in Cloud, install the Python Playwright package and its WebKit browser with system dependencies, then run `python webkit_smoke.py` against the same production server. The script tests diving and orientation changes and saves three review captures. Run `python cave_smoke.py` against the same server to test entering, reloading and exiting each cave type. Run `python biome_smoke.py` to travel from spawn through all five biomes in one session and `python drowned_smoke.py` to cross the gateway, reload and surface. Run `python steps_smoke.py` to climb the stairs, reload partway up and descend. The recorded WebKit run used Playwright 1.62.0. GitHub Actions runs the Node and Chromium checks separately.
+Run `python backups_smoke.py` to check the save download, rejected files, confirmation, recovery copy and switching seeds. Run `python phase2_smoke.py` for the touch journey, gathering, crafting, fighting and recovery checks. For an additional Linux WebKit check in Cloud, install the Python Playwright package and its WebKit browser with system dependencies, then run `python webkit_smoke.py` against the same production server. The script tests diving and orientation changes and saves three review captures. Run `python cave_smoke.py` against the same server to test entering, reloading and exiting each cave type. Run `python biome_smoke.py` to travel from spawn through all five biomes in one session and `python drowned_smoke.py` to cross the gateway, reload and surface. Run `python steps_smoke.py` to climb the stairs, reload partway up and descend. The recorded WebKit run used Playwright 1.62.0. GitHub Actions runs the Node and Chromium checks separately.
 
 See [Phase 2 results](PHASE2.md) and the [Phase 1 baseline](VERIFICATION.md).
 

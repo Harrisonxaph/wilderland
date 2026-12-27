@@ -56,16 +56,33 @@
   </div>
   <div id="preferences">
     <label>Show FPS while playing<input type="checkbox" id="showFps" /></label>
-    <label>Nature sounds<input type="checkbox" checked id="sound" /></label>
+    <label>Game sounds<input type="checkbox" checked id="sound" /></label>
   </div>
   <div id="actions">
     <button id="resume" autofocus>Resume</button>
+    <button id="manage">World saves</button>
     <button id="report" disabled>Save performance report</button>
   </div>
   <p>
     Move with the stick or WASD. Drag to look. Jump with ↑ or Space.<br />
     Hold Dive (Q) or Rise (E) to swim. Release to hold depth.
   </p>
+</dialog>
+<dialog id="backups" aria-labelledby="fileTitle">
+ <h2 id="fileTitle">World saves</h2>
+ <p>Seed <span id="seedNumber"></span> · Save a copy of this world, pack and character to Files. Keep the file outside the browser for safekeeping.</p>
+ <button id="exportWorld">Export current world</button>
+ <button id="importWorld">Import from file</button>
+ <input id="readFile" type="file" accept=".json,application/json" hidden />
+ <button id="previous" hidden>Review last recovery copy</button>
+ <div id="fileStatus" role="status"></div>
+ <div id="restorePrompt" hidden>
+  <strong id="restoreInfo"></strong>
+  <p id="restoreWarning"></p>
+  <button id="restoreWorld">Restore</button>
+  <button id="abortRestore">Cancel import</button>
+ </div>
+ <button id="leaveFiles">Back to pause</button>
 </dialog>
 <script type="module" src="/main.ts"></script>
 

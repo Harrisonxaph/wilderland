@@ -369,6 +369,123 @@ export function workstation(id: Station) {
   }
   return finish();
 }
+// Mantle, layered pauldrons and quiver use spine-local coordinates.
+export function protection(mail: boolean) {
+  const { shape, rod, block, finish } = model();
+  for (const side of [-1, 1]) {
+    const x = side * 0.37;
+    if (mail) {
+      for (let i = 0; i < 3; i++) {
+        const y = 0.12 + i * 0.092,
+          rx = 0.19 - i * 0.017;
+        shape(
+          [
+            [x, y, 0, rx, 0.213],
+            [x, y + 0.033, 0, rx + 0.005, 0.218],
+            [x, y + 0.11, 0, rx - 0.01, 0.198],
+          ],
+          i === 1 ? 0x43576d : 0x627893,
+          10,
+        );
+        shape(
+          [
+            [x, y, 0, rx + 0.003, 0.219],
+            [x, y + 0.019, 0, rx + 0.007, 0.221],
+          ],
+          brass,
+          10,
+        );
+        for (const z of [-0.21, 0.21])
+          rod([x, y + 0.067, z], [x, y + 0.067, z * 1.1], 0.023, brass);
+      }
+      shape(
+        [
+          [x, 0.396, 0, 0.165, 0.199],
+          [x, 0.454, 0, 0.09, 0.13],
+          [x, 0.468, 0, 0.037, 0.052],
+        ],
+        0x93afba,
+        9,
+      );
+      for (let i = 0; i < 4; i++)
+        block(
+          side * 0.157,
+          0.2 - 0.084 * i,
+          -0.192,
+          0.293,
+          0.077,
+          0.061,
+          i % 2 ? 0x49616d : iron,
+        );
+    } else {
+      shape(
+        [
+          [x, 0.141, 0, 0.184, 0.198],
+          [x, 0.28, 0, 0.195, 0.226],
+          [x, 0.406, 0, 0.115, 0.141],
+        ],
+        band,
+        9,
+      );
+      for (let i = 0; i < 12; i++) {
+        const a = (i * PI) / 6;
+        rod(
+          [x + 0.11 * sin(a), 0.34, 0.138 * cos(a)],
+          [x + 0.204 * sin(a), 0.11 + 0.056 * cos(a * 3), 0.246 * cos(a)],
+          0.074,
+          i % 2 ? 0xd7b47a : 0xaa7646,
+          0.007,
+        );
+      }
+      shape(
+        [
+          [x, 0.343, 0, 0.18, 0.194],
+          [x, 0.417, 0, 0.122, 0.132],
+        ],
+        0xc29a61,
+        9,
+      );
+      rod(
+        [side * 0.307, 0.322, -0.157],
+        [side * 0.12, -0.12, -0.226],
+        0.044,
+        wood,
+      );
+    }
+    rod(
+      [side * 0.245, 0.273, -0.175],
+      [side * 0.245, 0.273, -0.242],
+      0.047,
+      brass,
+    );
+  }
+  return finish();
+}
+export function backQuiver() {
+  const { rod, block, finish } = model();
+  const point = (t: number): P => [
+    -0.265 - 0.171 * t,
+    -0.244 + 0.63 * t,
+    0.308,
+  ];
+  rod(point(0), point(1), 0.072, wood, 0.107, 9);
+  for (const t of [0.06, 0.78, 0.96])
+    rod(point(t), point(t + 0.044), 0.08 + t * 0.035, brass);
+  for (let i = -1; i <= 1; i++) {
+    const [x, y, z] = point(1.35 + 0.1 * cos(i * 2));
+    rod(point(0.98), [x + i * 0.081, y, z + i * 0.042], 0.012, oak);
+    block(
+      x + i * 0.078,
+      y - 0.034,
+      z + i * 0.042,
+      0.038,
+      0.102,
+      0.018,
+      i ? 0xf9cb79 : 0xe76746,
+    );
+  }
+  return finish();
+}
 export function implement(id: Item) {
   const { rod, block, shape, finish } = model();
   const metal = id.startsWith("steel") ? iron : 0x736962;
@@ -416,6 +533,32 @@ export function implement(id: Item) {
     else
       for (const s of [-1, 1])
         rod([0, 0.698, 0], [0, 0.55, s * 0.42], 0.084, metal, 0.012);
+  }
+  if (id === "sword" || id === "knife") {
+    rod([0, -0.235, 0], [0, -0.174, 0], 0.065, brass, 0.05);
+    for (let i = 0; i < 4; i++)
+      rod([0, -0.155 + i * 0.067, 0], [0, -0.143 + i * 0.067, 0], 0.048, oak);
+    if (id === "sword") {
+      for (const s of [-1, 1]) {
+        rod([0, 0.1, 0.132 * s], [0, 0.18, 0.26 * s], 0.044, brass, 0.017);
+        rod([0.032 * s, 0.17, 0], [0.025 * s, 0.79, 0], 0.011, iron, 0.006);
+      }
+      rod([-0.063, 0.119, 0], [0.063, 0.119, 0], 0.049, 0x33b6a1);
+    }
+  }
+  if (id === "longbow" || id === "bow") {
+    for (const side of [-1, 1])
+      for (let i = 0; i < 3; i++)
+        rod(
+          [0, side * (0.06 + i * 0.05), 0.012],
+          [0, side * (0.083 + i * 0.05), 0.016],
+          0.053,
+          id === "longbow" ? brass : band,
+        );
+  }
+  if (id.startsWith("steel")) {
+    for (let i = 0; i < 3; i++)
+      rod([0, 0.33 + 0.072 * i, 0], [0, 0.363 + 0.072 * i, 0], 0.052, brass);
   }
   return finish();
 }
@@ -520,50 +663,11 @@ export function fieldArt(
   );
   line.frustumCulled = false;
   group.add(bob, line);
-  const seams = model();
-  for (const k of [-1, 1])
-    seams.shape(
-      [
-        [k * 0.335, 0.22, 0, 0.159, 0.176],
-        [k * 0.323, 0.32, 0, 0.163, 0.185],
-        [k * 0.31, 0.388, 0, 0.091, 0.11],
-      ],
-      0xffffff,
-    );
-  const pads = new T.Mesh(
-    seams.finish(),
-    new T.MeshLambertMaterial({ side: T.DoubleSide }),
-  );
-  spine.add(pads);
+  const armour = new Map<Item, T.Mesh>();
+  const quiver = new T.Mesh(backQuiver(), ground);
+  spine.add(quiver);
   const tip = new T.Vector3();
-  function update(
-    p: Position,
-    foes: Encounters,
-    held: Item | undefined,
-    job: Work | undefined,
-    time: number,
-    hidden: boolean,
-    yaw: number,
-    victim?: Beast,
-  ) {
-    group.visible = !hidden;
-    pads.visible = !!l.gear.coat;
-    pads.material.color.setHex(l.gear.coat === "mail" ? iron : wood);
-    for (const [id, m] of gear) m.visible = id === held;
-    if (held && !gear.has(held)) {
-      const m = new T.Mesh(implement(held), ground);
-      gear.set(held, m);
-      hand.add(m);
-      m.position.set(0, -0.294, 0);
-      m.rotation.x =
-        held === "bow" || held === "longbow"
-          ? -1.42
-          : held === "rod" || held === "reel"
-            ? -1.57
-            : -2.02;
-      m.rotation.z = -0.22;
-    }
-    heat.value = time;
+  function syncCamp(p: Position, yaw: number, placing = false) {
     for (const [id, entry] of camp)
       if (!l.stations[id]) entry.m.visible = false;
     for (const [key, q] of Object.entries(l.stations)) {
@@ -585,9 +689,98 @@ export function fieldArt(
         along = dx * sin(yaw) + dz * cos(yaw);
       const side = Math.abs(dx * cos(yaw) - dz * sin(yaw));
       coverage.value =
-        along > 0 && along < 5.4 ? T.MathUtils.smoothstep(side, 0.68, 1.26) : 1;
+        !placing && along > 0 && along < 5.4
+          ? T.MathUtils.smoothstep(side, 0.68, 1.26)
+          : 1;
       if (coverage.value === 0) m.visible = false;
     }
+  }
+  // The full-size hologram is rendered only when the chosen spot changes.
+  const ghost = new T.Group();
+  scene.add(ghost);
+  const ring = new T.Mesh(
+    new T.RingGeometry(0.95, 1, 48),
+    new T.MeshBasicMaterial({
+      color: 0xbaffd0,
+      side: T.DoubleSide,
+      depthTest: false,
+      transparent: true,
+      opacity: 0.8,
+    }),
+  );
+  ring.rotation.x = -Math.PI * 0.5;
+  ring.position.y = 0.12;
+  ghost.add(ring);
+  ghost.visible = false;
+  const sample = new T.Mesh(
+    new T.BufferGeometry(),
+    new T.MeshLambertMaterial({
+      vertexColors: true,
+      emissive: 0x155345,
+      color: 0xd5ffeb,
+      transparent: true,
+      opacity: 0.88,
+      side: T.DoubleSide,
+    }),
+  );
+  ghost.add(sample);
+  let sampleId: Station | undefined,
+    dirty = 0;
+  function preview(id?: Station, q?: Position) {
+    ghost.visible = !!(id && q);
+    dirty = 2;
+    if (!id || !q) return;
+    if (sampleId !== id) {
+      sample.geometry.dispose();
+      sample.geometry = workstation(id);
+      sampleId = id;
+    }
+    ghost.position.copy(q);
+    syncCamp(q, 0, true);
+  }
+  function placement() {
+    if (!ghost.visible) return;
+    const changed = dirty > 0;
+    if (changed) dirty--;
+    return { point: ghost.position, changed };
+  }
+  function update(
+    p: Position,
+    foes: Encounters,
+    held: Item | undefined,
+    job: Work | undefined,
+    time: number,
+    hidden: boolean,
+    yaw: number,
+    victim?: Beast,
+    blocked = false,
+  ) {
+    group.visible = !hidden;
+    const coat = l.gear.coat;
+    if (coat && !armour.has(coat)) {
+      const mesh = new T.Mesh(protection(coat === "mail"), ground);
+      armour.set(coat, mesh);
+      spine.add(mesh);
+    }
+    for (const [id, m] of armour) m.visible = id === coat;
+    quiver.visible =
+      (l.gear.weapon === "bow" || l.gear.weapon === "longbow") && !!l.bag.arrow;
+    for (const [id, m] of gear) m.visible = id === held;
+    if (held && !gear.has(held)) {
+      const m = new T.Mesh(implement(held), ground);
+      gear.set(held, m);
+      hand.add(m);
+      m.position.set(0, -0.294, 0);
+      m.rotation.x =
+        held === "bow" || held === "longbow"
+          ? -1.42
+          : held === "rod" || held === "reel"
+            ? -1.57
+            : -2.02;
+      m.rotation.z = -0.22;
+    }
+    heat.value = time;
+    syncCamp(p, yaw);
     if (hidden) return;
     marker.visible = !!victim;
     if (victim) {
@@ -597,17 +790,32 @@ export function fieldArt(
         victim.z,
       );
       marker.rotation.y = time * 2;
-      marker.material.color.setHex(victim.windup ? 0xff6548 : 0xffe6a8);
+      marker.material.color.setHex(
+        blocked ? 0x8795a3 : victim.windup ? 0xff6548 : 0xffe6a8,
+      );
     }
     for (const { wolf, mesh, step } of animals) {
       mesh.count = 0;
       for (const c of foes.herd.values()) {
         if (c.wolf !== wolf || distance(p, c) > 33) continue;
-        dot.rotation.set(c.windup ? 0.16 : 0, c.angle, 0, "YXZ");
+        const snap = sin((Math.PI * c.lunge) / 0.27),
+          crouch = sin((Math.PI * c.windup) / 0.52);
+        const recoil = Math.max(0, c.flash) * 0.56;
+        const forward = 0.32 * snap - 0.13 * crouch - recoil;
+        dot.rotation.set(
+          0.16 * crouch - 0.14 * snap - recoil,
+          c.angle,
+          0,
+          "YXZ",
+        );
         dot.position.set(
-          c.x,
-          c.y + 0.04 + (c.moving ? 0.03 * Math.cos(c.stride * 2) : 0),
-          c.z,
+          c.x + sin(c.angle) * forward,
+          c.y +
+            0.04 +
+            (c.moving ? 0.03 * Math.cos(c.stride * 2) : 0) +
+            snap * 0.08 -
+            crouch * 0.045,
+          c.z + cos(c.angle) * forward,
         );
         dot.updateMatrix();
         const i = mesh.count++;
@@ -647,5 +855,5 @@ export function fieldArt(
       pos.needsUpdate = true;
     }
   }
-  return { group, update };
+  return { group, update, preview, placement, syncCamp };
 }

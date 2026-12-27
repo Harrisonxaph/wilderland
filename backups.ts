@@ -1,0 +1,257 @@
+import { info, items, restore, type Item } from "./provisions.ts";
+import type { Save } from "./journal.ts";
+
+const format = "wilderland.world";
+const maxSize = 8 * 1024 * 1024;
+const undoKey = "wild.restore.previous";
+const plain = (v: unknown): v is Record<string, unknown> =>
+  !!v && typeof v === "object" && !Array.isArray(v);
+const coordinate = (x: unknown) =>
+  typeof x === "number" && Number.isFinite(x) && Math.abs(x) <= 10000000;
+function check(condition: unknown): asserts condition {
+  if (!condition) throw Error("Invalid world file. Your save is unchanged.");
+}
+
+export function exportWorld(world: Save) {
+  return JSON.stringify({ format, version: 1, world });
+}
+
+// Validate the complete file before offering to overwrite a world. Restrict
+// dictionary keys to data the game knows, including in older journal entries.
+export function readWorld(source: string): Save {
+  check(source.length <= maxSize);
+  const input = JSON.parse(source);
+  check(plain(input));
+  if ("format" in input) check(input.format === format && input.version === 1);
+  const s = ("format" in input ? input.world : input) as Save;
+  check(
+    plain(s) &&
+      s.seed === (s.seed | 0) &&
+      coordinate(s.x) &&
+      coordinate(s.z) &&
+      Number.isFinite(s.yaw) &&
+      Number.isFinite(s.hour) &&
+      s.hour >= 0 &&
+      s.hour < 24,
+  );
+  check(
+    s.dayIndex === undefined ||
+      (Number.isSafeInteger(s.dayIndex) && s.dayIndex >= 0),
+  );
+  check(
+    s.depth === undefined ||
+      (Number.isFinite(s.depth) && s.depth >= 0 && s.depth <= 1000),
+  );
+  check(
+    s.cave === undefined ||
+      (typeof s.cave === "string" && /^-?\d+,-?\d+\/\d+$/.test(s.cave)),
+  );
+  check(
+    Array.isArray(s.seen) &&
+      s.seen.every(
+        (id) => typeof id === "string" && /^-?\d{1,8},-?\d{1,8}$/.test(id),
+      ),
+  );
+  check(
+    Array.isArray(s.pins) &&
+      s.pins.every(
+        (p) =>
+          plain(p) &&
+          coordinate(p.x) &&
+          coordinate(p.z) &&
+          typeof p.name === "string" &&
+          p.name.length <= 100,
+      ),
+  );
+  check(
+    plain(s.changes) &&
+      Object.entries(s.changes).every(
+        ([k, n]) =>
+          /^[\w,:/-]{1,100}$/.test(k) &&
+          !(k in Object.prototype) &&
+          Number.isFinite(n) &&
+          n >= 0,
+      ),
+  );
+  if (s.life !== undefined) {
+    const l = s.life;
+    check(plain(l) && plain(l.bag) && plain(l.gear) && plain(l.stations));
+    check(
+      [l.hp, l.food, l.energy, l.chill].every(
+        (v) => Number.isFinite(v) && v >= 0 && v <= 100,
+      ),
+    );
+    check(Number.isSafeInteger(l.harvests) && l.harvests >= 0);
+    for (const [id, n] of Object.entries(l.bag)) {
+      check(Object.hasOwn(items, id) && Number.isSafeInteger(n) && n > 0);
+      const def = info(id as Item);
+      if (def.slot || def.station) check(n === 1);
+    }
+    for (const [slot, id] of Object.entries(l.gear))
+      check(
+        typeof id === "string" &&
+          Object.hasOwn(items, id) &&
+          info(id).slot === slot &&
+          l.bag[id] === 1,
+      );
+    for (const [key, p] of Object.entries(l.stations)) {
+      check(
+        Object.hasOwn(items, key) &&
+          info(key as Item).station === key &&
+          !l.bag[key as Item],
+      );
+      check(plain(p) && coordinate(p.x) && coordinate(p.z) && coordinate(p.y));
+    }
+    s.life = restore(l);
+  }
+  return {
+    seed: s.seed,
+    x: s.x,
+    z: s.z,
+    hour: s.hour,
+    yaw: s.yaw,
+    dayIndex: s.dayIndex,
+    depth: s.depth,
+    cave: s.cave,
+    seen: s.seen,
+    pins: s.pins,
+    changes: s.changes,
+    life: s.life,
+  };
+}
+
+export function replaceWorld(storage: Storage, world: Save) {
+  const key = "wild.1." + world.seed;
+  const previous = storage.getItem(key);
+  // A quota error here or on the atomic save write leaves the destination intact.
+  if (previous === null) {
+    storage.setItem(key, JSON.stringify(world));
+    return;
+  }
+  const oldRecovery = storage.getItem(undoKey);
+  storage.setItem(undoKey, previous);
+  try {
+    storage.setItem(key, JSON.stringify(world));
+  } catch (error) {
+    if (oldRecovery === null) storage.removeItem(undoKey);
+    else storage.setItem(undoKey, oldRecovery);
+    throw error;
+  }
+}
+
+export function backupPanel(
+  data: Save,
+  save: () => void,
+  stopSaving: () => void,
+) {
+  const get = (id: string) => document.getElementById(id)!;
+  const panel = get("backups") as HTMLDialogElement;
+  const file = get("readFile") as HTMLInputElement;
+  const undo = get("previous");
+  const prompt = get("restorePrompt");
+  const commit = get("restoreWorld") as HTMLButtonElement;
+  const status = get("fileStatus");
+  let pending: Save | undefined,
+    request = 0;
+  function reset() {
+    request++;
+    pending = undefined;
+    prompt.hidden = true;
+    file.value = "";
+    status.textContent = "";
+  }
+  get("manage").onclick = () => {
+    save();
+    reset();
+    get("seedNumber").textContent = String(data.seed);
+    try {
+      undo.hidden = !localStorage.getItem(undoKey);
+    } catch {
+      undo.hidden = true;
+    }
+    panel.showModal();
+  };
+  get("leaveFiles").onclick = () => panel.close();
+  panel.onclose = reset;
+  get("exportWorld").onclick = () => {
+    save();
+    const a = document.createElement("a");
+    a.download =
+      "wilderland-" +
+      data.seed +
+      "-" +
+      new Date().toISOString().slice(0, 10) +
+      ".json";
+    a.href = URL.createObjectURL(
+      new Blob([exportWorld(data)], { type: "application/json" }),
+    );
+    a.click();
+    setTimeout(() => URL.revokeObjectURL(a.href), 30000);
+  };
+  function offer(source: string) {
+    const w = readWorld(source);
+    const exists = localStorage.getItem("wild.1." + w.seed) !== null;
+    const count = (n: number, name: string) =>
+      n + " " + name + (n === 1 ? "" : "s");
+    get("restoreInfo").textContent = [
+      "Seed " + w.seed,
+      count(w.pins.length, "waypoint"),
+      count(w.seen.length, "explored cell"),
+      w.life
+        ? count(Object.keys(w.life.bag).length, "item type")
+        : "Legacy save",
+    ].join(" · ");
+    get("restoreWarning").textContent = exists
+      ? "This replaces the local save for seed " +
+        w.seed +
+        ". Its current save will become your latest recovery copy."
+      : "This opens a new local world. Your other worlds stay saved.";
+    commit.textContent = exists ? "Replace and load" : "Import and load";
+    pending = w;
+    prompt.hidden = false;
+  }
+  function failed() {
+    reset();
+    status.textContent =
+      "Could not read this world. Choose a valid Wilderland save. Nothing was imported.";
+  }
+  get("importWorld").onclick = () => {
+    reset();
+    file.click();
+  };
+  file.onchange = async () => {
+    const f = file.files?.[0],
+      ticket = ++request;
+    if (!f) return;
+    try {
+      check(f.size <= maxSize);
+      const source = await f.text();
+      if (ticket === request) offer(source);
+    } catch {
+      if (ticket === request) failed();
+    }
+  };
+  undo.onclick = () => {
+    reset();
+    try {
+      offer(localStorage.getItem(undoKey) ?? "");
+    } catch {
+      failed();
+    }
+  };
+  get("abortRestore").onclick = reset;
+  commit.onclick = () => {
+    if (!pending) return;
+    try {
+      replaceWorld(localStorage, pending);
+    } catch {
+      status.textContent =
+        "Restore failed. Check free browser storage and try again. The destination save is unchanged.";
+      return;
+    }
+    stopSaving();
+    const url = new URL(location.href);
+    url.searchParams.set("seed", String(pending.seed));
+    location.replace(url.href);
+  };
+}

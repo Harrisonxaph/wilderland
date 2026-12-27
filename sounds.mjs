@@ -62,11 +62,31 @@ try {
         stereo,
       });
     }
+    for (const id of mod.cues) {
+      const ctx = new OfflineAudioContext(2, 44100, 44100);
+      mod.soundField(ctx).cue(id);
+      const data = await ctx.startRendering(),
+        channel = data.getChannelData(0);
+      let peak = 0,
+        sum = 0;
+      for (const value of channel) {
+        peak = Math.max(peak, Math.abs(value));
+        sum += value * value;
+      }
+      samples.push({
+        place: id,
+        peak,
+        rms: Math.sqrt(sum / channel.length),
+        effect: true,
+      });
+    }
     return samples;
   }, source);
   for (const sample of results) {
     assert(
-      sample.rms > 0.0001 && sample.peak < 0.95 && sample.stereo > 0,
+      sample.rms > 0.0001 &&
+        sample.peak < 0.95 &&
+        (sample.effect || sample.stereo > 0),
       JSON.stringify(sample),
     );
   }

@@ -15,7 +15,7 @@ import { grottoes } from "./grottoes.ts";
 import { ambience } from "./ambience.ts";
 import { glade } from "./landmarks.ts";
 import { banks } from "./banks.ts";
-import { performancePanel } from "./meter.ts";
+import { governor, performancePanel } from "./meter.ts";
 import { sightLine } from "./sight.ts";
 import {
   bloomLimit,
@@ -653,7 +653,8 @@ onresize = () => {
 };
 resize();
 
-const measure = performancePanel();
+const measure = performancePanel(),
+  adapt = governor();
 const sound = ambience(world);
 const probe = params.has("inspect") ? {} : null;
 if (probe) {
@@ -687,6 +688,7 @@ const game = campaign(
     log.save();
     location.reload();
   },
+  sound.play,
 );
 log.data.life = game.life;
 let saved = 0,
@@ -703,14 +705,43 @@ const twilight = new T.Color(0xffd5a5),
   bounce = new T.Color(0xb6947b),
   noon = new T.Color(0xfff6df),
   blue = new T.Color(0x357eb1);
+const siteCamera = camera.clone();
+let viewingSite = false;
 renderer.setAnimationLoop((t) => {
   clock.update();
   sound.pause(game.paused || menu.open || book.open);
-  if (game.paused || menu.open || book.open || document.hidden) return;
+  if (document.hidden) return;
+  if (game.paused || menu.open || book.open) {
+    const site = game.placement();
+    if (site && (site.changed || pendingResize)) {
+      if (pendingResize) {
+        resize();
+        pendingResize = false;
+      }
+      viewingSite = true;
+      siteCamera.copy(camera);
+      const q = site.point;
+      const angle = Math.atan2(p.x - q.x, p.z - q.z);
+      const d = camera.aspect < 1 ? 5.9 : 3.85;
+      siteCamera.position.set(
+        q.x + sin(angle) * d,
+        q.y + d * 1.35,
+        q.z + cos(angle) * d,
+      );
+      siteCamera.lookAt(q.x, q.y + 0.24, q.z);
+      renderer.render(scene, siteCamera);
+    }
+    if (!site && viewingSite) {
+      viewingSite = false;
+      renderer.render(scene, camera);
+    }
+    return;
+  }
   if (pendingResize) {
     resize();
     pendingResize = false;
   }
+  viewingSite = false;
   const dt = min(0.065, clock.getDelta()),
     key = (k: string) => Number(keys.has("Key" + k)),
     x = u + key("D") - key("A"),
@@ -738,10 +769,7 @@ renderer.setAnimationLoop((t) => {
     cell = id;
     regroup();
     fieldNodes = obstacles.filter(
-      (o) =>
-        !log.data.changes[o.id] &&
-        Math.abs(o.x - p.x) < 35 &&
-        Math.abs(o.z - p.z) < 35,
+      (o) => Math.abs(o.x - p.x) < 35 && Math.abs(o.z - p.z) < 35,
     );
     nearby = fieldNodes.filter(
       (o) =>
@@ -1331,18 +1359,25 @@ renderer.setAnimationLoop((t) => {
       frames: frameNo,
     });
 
-  const fps = measure(clock.getDelta(), region, drawScale, detailRange);
-  if (fps !== undefined) {
-    if (fps < 29 && detailRange > 24) {
-      detailRange -= 7;
+  const sample = measure(
+    clock.getDelta(),
+    region,
+    drawScale,
+    detailRange,
+    game.activity,
+  );
+  if (sample) {
+    const limit = min(
+      devicePixelRatio,
+      Math.sqrt(1500000 / (innerWidth * innerHeight)),
+    );
+    const next = adapt(sample.fps, sample.p95ms, detailRange, ratio, limit);
+    if (next.detail !== detailRange) {
+      detailRange = next.detail;
       cell = "";
     }
-    if (fps > 48 && detailRange < 38) {
-      detailRange += 7;
-      cell = "";
-    }
-    if (fps < 29 && ratio > 0.7) {
-      ratio = max(0.7, ratio - 0.2);
+    if (Math.abs(next.ratio - ratio) > 0.0001) {
+      ratio = next.ratio;
       pendingResize = true;
     }
   }

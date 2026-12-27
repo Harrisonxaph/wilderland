@@ -1,7 +1,8 @@
-import type { Survival } from "./provisions.ts";
+import { backupPanel } from "./backups.ts";
+import { items, type Station, type Survival } from "./provisions.ts";
 import { biomes, type Changes, type World } from "./world.ts";
 type Point = { x: number; z: number };
-type Save = Point & {
+export type Save = Point & {
   life?: Survival;
   seed: number;
   yaw: number;
@@ -55,7 +56,9 @@ export function journal(params: URLSearchParams) {
     warn();
   }
   const seen = new Set(data.seen);
+  let restoring = false;
   function save() {
+    if (restoring) return;
     try {
       data.seen = Array.from(seen);
       localStorage.setItem(key, JSON.stringify(data));
@@ -64,6 +67,9 @@ export function journal(params: URLSearchParams) {
       warn();
     }
   }
+  backupPanel(data, save, () => {
+    restoring = true;
+  });
   let last = "";
   function discover(x: number, z: number) {
     const a = Math.floor(x / 4),
@@ -76,6 +82,27 @@ export function journal(params: URLSearchParams) {
         if (i * i + j * j <= 36) seen.add(a + i + "," + (b + j));
   }
   return { save, discover, data, seen };
+}
+// Cluster in screen space so nearby stations share a single readable label.
+export function camps(
+  stations: NonNullable<Save["life"]>["stations"],
+  zoom: number,
+) {
+  const groups: { x: number; z: number; names: string[] }[] = [];
+  for (const [id, q] of Object.entries(stations)) {
+    const name = items[id as Station].name;
+    const group = groups.find(
+      (g) =>
+        Math.abs(g.x - q.x) * zoom < 108 && Math.abs(g.z - q.z) * zoom < 22,
+    );
+    if (!group) groups.push({ x: q.x, z: q.z, names: [name] });
+    else {
+      group.names.push(name);
+      group.x += (q.x - group.x) / group.names.length;
+      group.z += (q.z - group.z) / group.names.length;
+    }
+  }
+  return groups;
 }
 export function atlas(
   log: ReturnType<typeof journal>,
@@ -130,8 +157,12 @@ export function atlas(
     for (const p of data.pins)
       ctx.fillText("◆ " + p.name, u(p.x) - 6, v(p.z) + 4);
     ctx.fillStyle = "#ffe19f";
-    for (const [name, q] of Object.entries(data.life?.stations ?? {}))
-      ctx.fillText("◇ " + name, u(q.x) - 6, v(q.z) - 5);
+    const groups = camps(data.life?.stations ?? {}, zoom);
+    for (const q of groups) {
+      const label =
+        q.names.length === 1 ? q.names[0] : "Camp · " + q.names.length;
+      ctx.fillText("◇ " + label, u(q.x) - 6, v(q.z) - 10);
+    }
     ctx.strokeStyle = "white";
     ctx.lineWidth = 2;
     ctx.strokeRect(u(spot.x) - 9, v(spot.z) - 9, 18, 18);
@@ -154,11 +185,16 @@ export function atlas(
       " N · " +
       Math.round(canvas.clientWidth / zoom) +
       " m across";
-    get("info").textContent = known
-      ? [zone, b.tree, b.plant, b.mineral, world.habitat(spot.x, spot.z)]
-          .filter(Boolean)
-          .join(" · ")
-      : "Unexplored";
+    const camp = groups.find(
+      (g) => Math.hypot(spot.x - g.x, spot.z - g.z) * zoom < 23,
+    );
+    get("info").textContent = camp
+      ? camp.names.join(" · ")
+      : known
+        ? [zone, b.tree, b.plant, b.mineral, world.habitat(spot.x, spot.z)]
+            .filter(Boolean)
+            .join(" · ")
+        : "Unexplored";
   }
   function center() {
     x = data.x;

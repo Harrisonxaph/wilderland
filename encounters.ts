@@ -1,3 +1,5 @@
+import { obstacles } from "./obstacles.ts";
+import type { Cue } from "./ambience.ts";
 import {
   distance,
   give,
@@ -6,6 +8,18 @@ import {
   type Item,
 } from "./provisions.ts";
 import type { World, Changes, NodeData } from "./world.ts";
+const bearings = [
+  0,
+  0.58,
+  1.08,
+  1.56,
+  1.97,
+  -0.58,
+  -1.08,
+  -1.56,
+  -1.97,
+  Math.PI,
+];
 export type Beast = Position & {
   id: string;
   wolf: boolean;
@@ -19,6 +33,9 @@ export type Beast = Position & {
   windup: number;
   moving: boolean;
   angry: boolean;
+  sidestep: number;
+  drift: number;
+  lunge: number;
 };
 export const maximum = (wolf: boolean) => (wolf ? 52 : 24);
 export type Arrow = Position & {
@@ -63,6 +80,9 @@ export function creature(w: World, i: number, j: number): Beast | undefined {
       windup: 0,
       moving: false,
       angry: false,
+      sidestep: 1,
+      drift: 0,
+      lunge: 0,
     };
   }
 }
@@ -72,7 +92,9 @@ export function encounters(
   changes: Changes,
   notice: (msg: string) => void,
   save: () => void,
+  play: (cue: Cue) => void = () => {},
 ) {
+  const geometry = obstacles(w, l, changes);
   const herd = new Map<string, Beast>(),
     arrows: Arrow[] = [];
   let tick = 0,
@@ -96,6 +118,7 @@ export function encounters(
       herd.set(c.id, c);
   }
   function hit(c: Beast, damage: number) {
+    play("hit");
     c.hp -= damage;
     c.flash = 0.21;
     c.flee = 5;
@@ -142,9 +165,16 @@ export function encounters(
       notice("Catch your breath");
       return;
     }
+    const c = target(p, yaw, bow);
+    if (c && geometry.obscured(p, c, bow)) {
+      notice(
+        bow ? "Shot blocked · Move sideways" : "Out of reach · Clear the path",
+      );
+      return;
+    }
+    play(bow ? "bow" : "swipe");
     l.energy -= cost;
     cooldown = bow ? 0.76 : weapon === "sword" ? 0.59 : 0.39;
-    const c = target(p, yaw, bow);
     const angle = c ? Math.atan2(p.x - c.x, p.z - c.z) : yaw;
     if (bow) {
       give(l, { arrow: -1 });
@@ -171,6 +201,7 @@ export function encounters(
     safe: boolean,
     nearby: NodeData[],
   ) {
+    geometry.index(nearby);
     tick -= dt;
     cooldown = Math.max(0, cooldown - dt);
     hurt = Math.max(0, hurt - dt);
@@ -181,8 +212,14 @@ export function encounters(
     for (const c of herd.values()) {
       const d = distance(c, p);
       c.flash = Math.max(0, c.flash - dt);
-      c.bite -= dt;
-      c.flee -= dt;
+      c.lunge = Math.max(0, c.lunge - dt);
+      // Passive distant animals do not need a path update every frame.
+      c.drift += dt;
+      if (d > 25 && !c.angry && c.drift < 0.1) continue;
+      const delta = Math.min(0.14, c.drift);
+      c.drift = 0;
+      c.bite -= delta;
+      c.flee -= delta;
       const fire = l.stations.fire;
       const repel = !!fire && distance(c, fire) < 5.4;
       c.angry =
@@ -194,7 +231,15 @@ export function encounters(
       c.moving = false;
       if (c.windup > 0) {
         c.windup = Math.max(0, c.windup - dt);
-        if (!c.windup && c.angry && d < 2.1 && hurt === 0) {
+        if (!c.windup && c.angry) c.lunge = 0.27;
+        if (
+          !c.windup &&
+          c.angry &&
+          d < 2.1 &&
+          hurt === 0 &&
+          !geometry.obscured(p, c)
+        ) {
+          play("bite");
           const damage =
             l.gear.coat === "mail" ? 7 : l.gear.coat === "coat" ? 10 : 14;
           l.hp = Math.max(0, l.hp - damage);
@@ -203,7 +248,8 @@ export function encounters(
         }
         continue;
       }
-      if (c.angry && d < 1.6) {
+      if (c.angry && d < 1.6 && !geometry.obscured(p, c)) {
+        c.angle = Math.atan2(p.x - c.x, p.z - c.z);
         if (c.bite <= 0) {
           c.windup = 0.52;
           c.bite = 2.2;
@@ -218,49 +264,53 @@ export function encounters(
           ? Math.sin(c.home.x + c.stride * 0.19) * 3
           : Math.atan2(goal.x - c.x, goal.z - c.z) +
             (panicked || repel ? Math.PI : 0);
-      const turn = yaw - c.angle;
-      c.angle +=
-        Math.atan2(Math.sin(turn), Math.cos(turn)) * Math.min(1, dt * 10);
       const pace = panicked ? 4.8 : c.angry ? 3.5 : repel ? 2 : 0.64;
-      const x = c.x + Math.sin(c.angle) * dt * pace,
-        z = c.z + Math.cos(c.angle) * dt * pace;
-      const y = w.floorAt(x, z);
-      if (
-        Math.abs(y - c.y) > 0.38 ||
-        y < w.surfaceAt(x, z) + 0.05 ||
-        w.history.clear(x, z) ||
-        w.formations.opening(x, z) ||
-        nearby.some(
-          (n) =>
-            !changes[n.id] &&
-            (x - n.x) ** 2 + (z - n.z) ** 2 <
-              (0.34 + n.s * (n.tree ? 0.18 : 0.7)) ** 2,
+      // Try the preferred tangent first when following a rock or trunk.
+      // Keep that handedness until another obstacle forces a change.
+      const stride = pace * delta;
+      for (const offset of bearings) {
+        const heading = yaw + offset * c.sidestep;
+        const vx = Math.sin(heading),
+          vz = Math.cos(heading);
+        const x = c.x + vx * stride,
+          z = c.z + vz * stride;
+        if (
+          geometry.blocked(x, 0, z, true) ||
+          geometry.blocked(x + vx * 0.29, 0, z + vz * 0.29, true)
         )
-      ) {
-        c.angle += 1.2;
-        continue;
+          continue;
+        const y = w.floorAt(x, z);
+        if (
+          Math.abs(y - c.y) > 0.035 + stride * 0.94 ||
+          y < w.surfaceAt(x, z) + 0.05 ||
+          w.history.clear(x, z) ||
+          w.formations.opening(x, z)
+        )
+          continue;
+        if (offset < 0) c.sidestep *= -1;
+        const turn = heading - c.angle;
+        c.angle +=
+          Math.atan2(Math.sin(turn), Math.cos(turn)) * Math.min(1, delta * 12);
+        c.x = x;
+        c.z = z;
+        c.y = y;
+        c.moving = true;
+        c.stride += delta * (4 + pace * 2);
+        break;
       }
-      Object.assign(c, { x, y, z, moving: true });
-      c.stride += dt * (4 + pace * 2);
     }
     for (let k = arrows.length - 1; k >= 0; k--) {
       const a = arrows[k];
       a.life -= dt;
-      for (let i = 0; i < 4; i++) {
-        a.x += (a.vx * dt) / 4;
-        a.z += (a.vz * dt) / 4;
-        a.y += (a.vy * dt) / 4;
-        a.vy -= (5.2 * dt) / 4;
-        if (
-          a.y < w.floorAt(a.x, a.z) ||
-          nearby.some(
-            (n) =>
-              !changes[n.id] &&
-              a.y < n.y + (n.tree ? 3.8 : n.s * 0.82) &&
-              (a.x - n.x) ** 2 + (a.z - n.z) ** 2 <
-                (n.s * (n.tree ? 0.15 : 0.59)) ** 2,
-          )
-        ) {
+      const steps = Math.max(1, Math.ceil((dt * 28) / 0.16));
+      const slice = dt / steps;
+      for (let i = 0; i < steps; i++) {
+        a.x += a.vx * slice;
+        a.z += a.vz * slice;
+        a.y += a.vy * slice - 2.6 * slice * slice;
+        a.vy -= 5.2 * slice;
+        if (geometry.impact(a.x, a.y, a.z)) {
+          play("thud");
           a.life = 0;
           break;
         }
@@ -284,6 +334,7 @@ export function encounters(
   }
   return {
     step,
+    obscured: geometry.obscured,
     strike,
     herd,
     arrows,

@@ -151,17 +151,20 @@ export function advance(
   l.harvests++;
   return describe(loot);
 }
-export function deploy(
+// Check underlying nodes even during their cooldown. The station must
+// remain usable when the tree or mineral grows back.
+export function sites(
   l: Survival,
   id: Station,
   w: World,
   p: Position,
   yaw: number,
   nodes: NodeData[],
-  changes: Changes,
 ) {
-  if (!l.bag[id] || l.stations[id]) return false;
-  for (const turn of [0, 0.6, -0.6, 1.2, -1.2, 1.85, -1.85, Math.PI]) {
+  const choices: Position[] = [];
+  if (!l.bag[id] || l.stations[id]) return choices;
+  for (let i = 0; i < 16; i++) {
+    const turn = (i * Math.PI) / 8;
     const x = p.x - 2.15 * Math.sin(yaw + turn),
       z = p.z - 2.15 * Math.cos(yaw + turn),
       y = w.floorAt(x, z);
@@ -176,9 +179,7 @@ export function deploy(
     if (
       Object.values(l.stations).some((q) => distance(spot, q) < 1.9) ||
       nodes.some(
-        (n) =>
-          !changes[n.id] &&
-          Math.hypot(n.x - x, n.z - z) < 1 + n.s * (n.tree ? 0.25 : 0.76),
+        (n) => Math.hypot(n.x - x, n.z - z) < 1 + n.s * (n.tree ? 0.25 : 0.76),
       )
     )
       continue;
@@ -195,11 +196,24 @@ export function deploy(
       })
     )
       continue;
-    give(l, { [id]: -1 });
-    l.stations[id] = spot;
-    return true;
+    choices.push(spot);
   }
-  return false;
+  return choices;
+}
+export function deploy(
+  l: Survival,
+  id: Station,
+  w: World,
+  p: Position,
+  yaw: number,
+  nodes: NodeData[],
+  index = 0,
+) {
+  const spot = sites(l, id, w, p, yaw, nodes)[index];
+  if (!spot) return false;
+  give(l, { [id]: -1 });
+  l.stations[id] = spot;
+  return true;
 }
 export function pack(l: Survival, id: Station, p: Position) {
   const q = l.stations[id];

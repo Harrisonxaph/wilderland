@@ -9,7 +9,9 @@ export function summarize(report) {
     slow = 0,
     worst = Infinity,
     maxP95 = 0;
-  const zones = new Map();
+  const zones = new Map(),
+    activities = new Map(),
+    orientations = new Map();
   for (const w of report.windows) {
     if (
       ![w.seconds, w.frames, w.fps, w.p95ms, w.ratio, w.detailRange].every(
@@ -32,6 +34,22 @@ export function summarize(report) {
     z.seconds += w.seconds;
     z.frames += w.frames;
     zones.set(w.biome, z);
+    for (const [list, key] of [
+      [activities, w.activity ?? "unknown"],
+      [orientations, w.orientation ?? "unknown"],
+    ]) {
+      const group = list.get(key) ?? {
+        seconds: 0,
+        frames: 0,
+        slowSeconds: 0,
+        worstP95ms: 0,
+      };
+      group.seconds += w.seconds;
+      group.frames += w.frames;
+      if (w.fps < 30) group.slowSeconds += w.seconds;
+      group.worstP95ms = Math.max(group.worstP95ms, w.p95ms);
+      list.set(key, group);
+    }
   }
   return {
     seconds,
@@ -39,6 +57,16 @@ export function summarize(report) {
     worstWindowFPS: worst,
     secondsInWindowsBelow30: slow,
     worstWindowP95ms: maxP95,
+    byActivity: Array.from(activities, ([activity, z]) => ({
+      activity,
+      ...z,
+      fps: z.frames / z.seconds,
+    })),
+    byOrientation: Array.from(orientations, ([orientation, z]) => ({
+      orientation,
+      ...z,
+      fps: z.frames / z.seconds,
+    })),
     byBiome: Array.from(zones, ([biome, z]) => ({
       biome,
       ...z,

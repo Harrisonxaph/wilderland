@@ -1,9 +1,11 @@
+import type { Cue } from "./ambience.ts";
 import type * as T from "three";
 import {
   advance,
   begin,
   catchSpot,
   deploy,
+  sites,
   fishing,
   pack,
   tool,
@@ -48,6 +50,7 @@ export function campaign(
   refresh: () => void,
   reset: () => void,
   returnHome: () => void,
+  play: (cue: Cue) => void,
 ) {
   const life = restore(saved);
   const p = hero.position;
@@ -57,7 +60,10 @@ export function campaign(
     index = 0,
     nextScan = 0,
     held = false,
-    attackAngle = 0;
+    attackAngle = 0,
+    sightTime = 0,
+    blocked = false;
+  let sightId = "";
   const ui = interfaceKit(life, p, {
     land: () => !!env?.land,
     pause: () => {
@@ -66,11 +72,21 @@ export function campaign(
       job = undefined;
     },
     save,
-    station: (id, packed) => {
+    preview: (id, index = 0) => {
+      if (!id || !env?.land) {
+        art.preview();
+        if (env) art.syncCamp(p, env.yaw);
+        return 0;
+      }
+      const candidates = sites(life, id, world, p, env.yaw, env.nodes);
+      if (candidates[index]) art.preview(id, candidates[index]);
+      return candidates.length;
+    },
+    station: (id, packed, index) => {
       if (!env?.land) return false;
       const ok = packed
         ? pack(life, id, p)
-        : deploy(life, id, world, p, env.yaw, env.nodes, changes);
+        : deploy(life, id, world, p, env.yaw, env.nodes, index);
       if (ok) refresh();
       return ok;
     },
@@ -79,7 +95,7 @@ export function campaign(
       returnHome();
     },
   });
-  const foes = encounters(world, life, changes, ui.notice, save);
+  const foes = encounters(world, life, changes, ui.notice, save, play);
   const art = fieldArt(scene, rig.limbs[1].elbow, rig.spine, life);
   function scan() {
     nextScan = 0.2;
@@ -110,7 +126,22 @@ export function campaign(
   }
   function resolve(reel: boolean, dt: number) {
     if (!job) return;
+    const before = job.elapsed;
     const result = advance(job, dt, life, p, changes, !!env?.land, reel);
+    const t = job.target;
+    if (!result || changes[t.id]) {
+      if (fishing(t)) {
+        if (result) play("reel");
+        else if (before < job.duration && job.elapsed >= job.duration)
+          play("nibble");
+      } else if (tool(life, t)) {
+        for (const beat of [0.28, 0.88]) {
+          const at = beat * job.duration;
+          if (before < at && job.elapsed >= at)
+            play(t.tag === "wood" ? "chop" : "mine");
+        }
+      } else if (result) play("pluck");
+    }
     if (result) {
       if (changes[job.target.id]) {
         refresh();
@@ -131,7 +162,12 @@ export function campaign(
     if (foes.cooldown > 0) return;
     const t = targets[index];
     if (!t || changes[t.id]) return;
+    if (!fishing(t) && foes.obscured(p, t, false, t.id)) {
+      ui.notice("Path blocked · Move closer");
+      return;
+    }
     job = begin(t, life, p, Math.random());
+    if (job && fishing(t)) play("cast");
     if (!job) ui.notice("Catch your breath");
   }
   function cycle() {
@@ -191,15 +227,21 @@ export function campaign(
     let hand: Item | undefined = e.swimming ? undefined : weapon;
     const arm = rig.limbs[1],
       other = rig.limbs[0];
+    arm.arm.rotation.y = 0;
+    if (foes.hurt > 0.5) rig.spine.rotation.x += (foes.hurt - 0.5) * 0.81;
     if (job) {
       const t = job.target;
       hand = tool(life, t);
       hero.rotation.y = Math.atan2(p.x - t.x, p.z - t.z);
-      const beat = Math.sin(job.elapsed * 10);
+      const beat = Math.cos(
+        ((job.elapsed / job.duration - 0.28) * Math.PI * 2) / 0.6,
+      );
       arm.arm.rotation.z = 0.36;
-      arm.arm.rotation.x = fishing(t) ? 0.38 : hand ? 0.82 + 0.81 * beat : 0.66;
+      arm.arm.rotation.x = fishing(t) ? 0.38 : hand ? 1.02 - 0.78 * beat : 0.66;
       arm.elbow.rotation.x = fishing(t) ? 0.38 : 0.87;
-      rig.spine.rotation.x = hand ? -0.18 : -0.78;
+      rig.spine.rotation.x = hand
+        ? -0.18 - (fishing(t) ? 0 : 0.17 * beat)
+        : -0.78;
       rig.spine.rotation.y = hand ? 0.19 * beat : 0;
     } else if (!e.swimming) {
       if (swing) hero.rotation.y = attackAngle;
@@ -215,7 +257,13 @@ export function campaign(
         : 0.12 + 1.36 * Math.sin(phase * Math.PI);
       arm.elbow.rotation.x = bow ? 0.21 : 0.27 + 0.65 * phase;
       if (swing) {
-        rig.spine.rotation.y = bow ? 0.36 : 1.55 * (phase - 0.5);
+        const drive = Math.sin(Math.PI * phase);
+        rig.spine.rotation.x -= drive * (bow ? 0.06 : 0.22);
+        rig.spine.rotation.y = bow
+          ? 0.36 * drive
+          : 0.86 * Math.sin(2 * Math.PI * phase);
+        arm.arm.rotation.y = bow ? -0.22 * drive : -0.82 * drive;
+        arm.arm.rotation.z += bow ? 0 : 0.34 * drive;
         if (bow) {
           other.arm.rotation.x = 0.92;
           other.elbow.rotation.x = 1.6;
@@ -225,13 +273,33 @@ export function campaign(
 
     const victim =
       e.swimming || e.cave ? undefined : foes.target(p, e.yaw, bow);
-    art.update(p, foes, hand, job, time, e.submerged || e.cave, e.yaw, victim);
+    sightTime -= dt;
+    if (!victim) {
+      blocked = false;
+      sightId = "";
+    } else if (sightId !== victim.id || sightTime <= 0) {
+      sightId = victim.id;
+      sightTime = 0.12;
+      blocked = foes.obscured(p, victim, bow);
+    }
+    art.update(
+      p,
+      foes,
+      hand,
+      job,
+      time,
+      e.submerged || e.cave,
+      e.yaw,
+      victim,
+      blocked,
+    );
     ui.update(
       dt,
       e.land ? targets[index] : undefined,
       targets.length,
       job,
       victim,
+      blocked,
       foes.hurt,
       fire,
       e.swimming || e.cave,
@@ -244,6 +312,15 @@ export function campaign(
     group: art.group,
     release() {
       held = false;
+    },
+    placement: () => art.placement(),
+    get activity() {
+      if (foes.cooldown > 0 || foes.hurt > 0 || foes.arrows.length)
+        return "Combat";
+      if (job) return fishing(job.target) ? "Fishing" : "Gathering";
+      for (const id of ["fire", "bench", "still", "forge"] as const)
+        if (near(life, p, id)) return "Camp";
+      return env?.swimming ? "Swimming" : env?.cave ? "Caves" : "Travel";
     },
     get aiming() {
       return job ? fishing(job.target) : ranged(life.gear.weapon);

@@ -1,4 +1,6 @@
 type Sample = {
+  activity: string;
+  orientation: string;
   seconds: number;
   frames: number;
   fps: number;
@@ -13,6 +15,7 @@ type Sample = {
 export function frameMeter() {
   const windows: Sample[] = [];
   const timings: number[] = [];
+  const activities = new Map<string, number>();
   let total = 0,
     measured = 0,
     frames = 0,
@@ -23,14 +26,21 @@ export function frameMeter() {
     biome: string,
     ratio: number,
     detailRange: number,
+    activity = "Travel",
+    orientation = "unknown",
   ) {
     if (!(dt > 0 && Number.isFinite(dt))) return;
+    activities.set(activity, (activities.get(activity) ?? 0) + dt);
     timings.push(dt * 1000);
     total += dt;
     if (total < 2) return;
     timings.sort((a, b) => a - b);
     const count = timings.length;
+    const dominant = [...activities].sort((a, b) => b[1] - a[1])[0][0];
+    activities.clear();
     const sample = {
+      activity: dominant,
+      orientation,
       seconds: total,
       frames: count,
       fps: count / total,
@@ -49,7 +59,13 @@ export function frameMeter() {
     windows.push(sample);
     timings.length = 0;
     total = 0;
-    return { fps: sample.fps, average: frames / measured, worst, measured };
+    return {
+      p95ms: sample.p95ms,
+      fps: sample.fps,
+      average: frames / measured,
+      worst,
+      measured,
+    };
   }
   return {
     record,
@@ -101,8 +117,21 @@ export function performancePanel() {
     setTimeout(() => URL.revokeObjectURL(link.href), 10000);
   };
   const format = (fps: number) => (fps < 1 ? "<1" : fps.toFixed(1));
-  return (dt: number, region: string, scale: number, detail: number) => {
-    const data = meter.record(dt, region, scale, detail);
+  return (
+    dt: number,
+    region: string,
+    scale: number,
+    detail: number,
+    activity: string,
+  ) => {
+    const data = meter.record(
+      dt,
+      region,
+      scale,
+      detail,
+      activity,
+      innerWidth < innerHeight ? "portrait" : "landscape",
+    );
     if (!data) return;
     const { fps, average, worst, measured } = data;
     document.getElementById("latest")!.textContent = format(fps);
@@ -111,7 +140,38 @@ export function performancePanel() {
     document.getElementById("duration")!.textContent =
       Math.floor(measured / 60) + "m " + Math.floor(measured % 60) + "s played";
     hud.textContent = format(fps) + " FPS";
+    document
+      .getElementById("frameTitle")!
+      .querySelector("strong")!.textContent =
+      "FPS · P95 " + Math.round(data.p95ms) + " ms";
     download.disabled = false;
-    return fps;
+    return data;
+  };
+}
+
+// Reduce load on a slow window. Require four consecutive smooth windows
+// before restoring a single step so the game won't oscillate at 30 Hz.
+export function governor() {
+  let headroom = 0;
+  return function adapt(
+    fps: number,
+    p95ms: number,
+    detail: number,
+    ratio: number,
+    limit: number,
+  ) {
+    const cap = Math.min(limit, 1.5);
+    ratio = Math.min(ratio, cap);
+    const heavy = fps < 29.5 || p95ms > 55;
+    headroom = !heavy && fps > 46 && p95ms < 29 ? headroom + 1 : 0;
+    if (heavy) {
+      detail = Math.max(24, detail - 7);
+      ratio = Math.max(Math.min(0.7, cap), ratio - (fps < 23 ? 0.2 : 0.1));
+    } else if (headroom >= 4) {
+      headroom = 0;
+      if (detail < 38) detail = Math.min(38, detail + 7);
+      else ratio = Math.min(cap, ratio + 0.1);
+    }
+    return { detail, ratio };
   };
 }

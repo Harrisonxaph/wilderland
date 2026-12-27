@@ -33,21 +33,34 @@ A fresh character or an existing Phase 1 traveller receives a flint knife, hatch
 
 [Inventory](review/Satchel.jpg) · [Smithing at the forge](review/Smithing.jpg) · [Portrait view](review/Trail.jpg)
 
-At 932 × 430 in the Cloud WebKit run, the fishing capture reported 72 draw calls and 129,746 triangles, the camp 72 and 134,799, and the wolf encounter 77 and 155,507. At 390 × 844 the portrait view reported 45 and 72,180. These are individual renderer samples from adaptive settings. They do not measure total GPU work, frame pacing or thermal stability.
+At 932 × 430 in the Cloud WebKit run, the fishing capture reported 61 draw calls and 114,778 triangles, the camp 75 draw calls and 136,175 triangles and the wolf encounter 78 draw calls and 155,855 triangles. At 390 × 844 the portrait view reported 46 draw calls and 71,564 triangles. These individual samples reflect adaptive settings. They do not measure total GPU work, frame pacing or thermal stability.
+
+## Collision benchmark
+
+`node obstacle-profile.mjs` compared 20,000 deterministic woodland probes against 88 local nodes. The indexed routine matched the linear check on every probe, including all 489 hits. In a Cloud Node 24 run, median total time over seven warmed trials was 3.19 ms indexed and 5.87 ms linear. This isolates queries on an already built index. Index construction, path planning, animation and rendering are excluded.
 
 ## Engineering review
 
 - The existing per-seed local storage key `wild.1.<seed>` and the terrain, landmark and resource ID generators are unchanged. The optional `life` record contains the inventory, equipped slots, station positions and survival state. Old plant changes still expire. Walking across flowers now leaves them available to pick. Harvested plants, trees and minerals recover after 5 minutes, 2 hours and 4 hours. Shoals take 45 seconds and downed animals take 4 minutes. These expiries use wall time. Hunger and cold accrue only while playing.
 - The review found and corrected a reload that could replenish the last loaf, passive recovery at zero health, a race between returning home and saving the previous position, and attacks from inside caves. The death dialog now keeps play paused through the reload. Recovery retains inventory, equipment, stations and exploration.
 - The pack and map pause simulation. A work action can be interrupted by movement or injury. Selection uses the existing local resource window, sampled at 5 Hz. The camera moves over the shoulder to clear the view while fishing or using a bow. Nearby work surfaces fade across the camera ray.
-- Two instanced batches draw up to nine local animals in total. The game reuses equipment geometry and bounds loaded actors and arrows. The original adaptive resolution, detail ranges and reflection budget remain active. Mesh tests check 17 models for finite vertices, normals and colours. The build emits a Vite size warning for the single JavaScript bundle at about 779 kB minified, 225 kB gzip.
+- Two instanced batches draw up to nine local animals in total. The game reuses equipment geometry and bounds loaded actors and arrows. The adaptive resolution, detail ranges and reflection budget remain active. Mesh tests check 17 models for finite vertices, normals and colours. The build emits a Vite size warning for the single JavaScript bundle at about 794 kB minified, 231 kB gzip.
 - The activity, item, combat, rendering and interface modules have separate responsibilities. Recipes and slots are data. A future change to progression can consume activity outcomes without changing the map or assigning unlocks to biomes.
 
-## Limits and suggested improvements
+## Follow-up audit
 
-1. **Verify sustained performance and balance on devices.** Record two day cycles in Safari on iPhone and iPad using Pause → Save performance report. Include forest fights, all four stations, storms, portrait rotation and swimming. Compare the worst intervals and 95th-percentile frame times with the earlier build. Measure time to first cooked meal and first iron tool before tuning costs.
-2. **Improve combat clarity.** Local steering can snag on trees or steep banks. Target selection uses distance and angle. Arrows test terrain, trunks and deposits, with simplified bounds. Melee and gathering do not raycast every obstruction. Better obstacle avoidance and a clearer blocked-shot indication would help. Current interactive creatures are stags and wolves. Birds, insects and fish schools remain ambient. Shore fishing uses local shoals.
-3. **Improve camp handling.** There is one portable station of each kind per world and no freeform building. Placement searches nearby open ground automatically. Closely spaced stations can overlap labels on the map. A placement preview, grouped camp markers and material filters would make larger inventories and camp moves easier.
-4. **Protect saves and refine feedback.** Saves are local to the same browser and origin. Eviction or clearing site data can remove them. In-flight arrows, unfinished jobs and individual living animal poses and wounds are transient. A validated export and import option would protect long sessions. More precise hand contacts, animal foot placement, distinct tool sounds and impact cues would improve readability.
+| Area | Changes and tests |
+| --- | --- |
+| Combat | A grid of 4 m cells indexes trunks and mineral bounds. Animals try alternate bearings around obstacles. The attack checks the target line or ballistic arc on release. The blocked indication updates independently. Tests cover a wolf rounding a trunk, a ridge, harvesting a blocking tree, melee and ranged resource costs and arrows intercepted in flight. |
+| Sound | The Chromium offline audio test renders the existing eight ambience scenarios and each of 11 new action effects. It checks non-silent output, distinct RMS values and headroom. It cannot assess how a phone speaker sounds. |
+| Equipment | A tufted mantle, layered brigandine, ammunition-sensitive quiver and weapon detailing use original procedural meshes. Tests check finite geometry. WebKit captures show a [quiver](review/Trail.jpg) and [armoured traveller](review/Wolf.jpg). |
+| Camp | The player chooses among up to sixteen validated spots. Preview and commit use the same candidate function. The site check reserves regrowing trees and ore. Unit tests cover selection and marker grouping. The touch test cycles, cancels and confirms a [station preview](review/Placement.jpg), filters inventory and reloads a placed fire. |
+| Backups | A versioned JSON envelope wraps the original save. Import also accepts a raw compatible journal. The 8 MiB limit, schema, coordinates, item IDs, equipment slots and station checks run before confirmation. Tests cover malformed input, quota errors and recovery. The [restore controls](review/WorldSaves.jpg) show the target seed. The old page stops writing saves before switching worlds. |
+| Mobile rendering | A slow two-second window below 29.5 FPS or above 55 ms P95 lowers detail and scale. Four consecutive windows above 46 FPS and below 29 ms P95 restore one step at a time. Tests simulate drops and recovery and check the pixel cap. Distant passive animals update less frequently. The report groups windows by dominant activity and device orientation. |
 
-These are follow-up suggestions only. No Phase 3 work is included.
+## Remaining limits
+
+- Physical Safari performance and thermal behaviour are unverified. Use **Pause → Save performance report** after two day cycles. Include combat, camps, rain, a forest, portrait rotation and swimming. Record the device model and heat conditions separately. Software-rendered Cloud timings do not predict iPhone or iPad FPS.
+- Obstacle avoidance steers locally. Complex concave obstacles and steep banks can still trap animals. Collision uses simplified terrain, stonework, trunk, station and mineral bounds. It cannot represent every branch or prop. A moving animal can evade an arrow after release. Models may intersect during animation.
+- Each world supports one portable station of each type. Placement uses nearby spots. A camp icon can overlap a user waypoint. Files contain one world at a time. Recovery is limited to one local copy across seeds and requires available browser storage. Active jobs, arrows and temporary animal poses are transient.
+- There is no XP, levelling, unlock tree or Phase 3 system.

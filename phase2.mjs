@@ -134,7 +134,7 @@ const make = (id) =>
   );
 assert(make("fire"));
 assert(!make("grilled"));
-assert(deploy(l, "fire", world, origin, 0, nodes, changes));
+assert(deploy(l, "fire", world, origin, 0, nodes));
 assert(!make("fire") && !near(l, bank, "fire"));
 assert(make("grilled") && !l.bag.fish);
 assert.deepEqual(reload(l), l);
@@ -142,7 +142,7 @@ assert(
   !pack(l, "fire", bank) && pack(l, "fire", origin) && !pack(l, "fire", origin),
 );
 assert.equal(l.bag.fire, 1);
-assert(!deploy(l, "fire", world, ground(21, -11), 0, nodes, changes));
+assert(!deploy(l, "fire", world, ground(21, -11), 0, nodes));
 console.log(
   "Save repair, real seed harvests, interrupted work, fishing, cooking, station packing and regeneration passed",
 );
@@ -216,7 +216,7 @@ const flat = {
   ...world,
   floorAt: () => 1,
   surfaceAt: () => 0,
-  history: { clear: () => false },
+  history: { clear: () => false, avoid: () => {} },
   formations: { clear: () => false, opening: () => false },
 };
 const p = { x: 40, y: 1, z: 0 };
@@ -410,12 +410,172 @@ console.log(
   for (const r of order) {
     assert(craft(fresh, r, origin, true), r.out);
     if (info(r.out).station)
-      assert(deploy(fresh, r.out, world, origin, 0, tiles, {}));
+      assert(deploy(fresh, r.out, world, origin, 0, tiles));
   }
   assert.deepEqual(reload(fresh), fresh);
   console.log(
     "Seed 732 supports every recipe, starting tools through forged gear across",
     region.size,
     "biomes",
+  );
+}
+
+import { protection, backQuiver } from "./fieldArt.ts";
+import { governor, frameMeter } from "./meter.ts";
+import { summarize } from "./performance.mjs";
+import { readWorld, exportWorld, replaceWorld } from "./backups.ts";
+import { camps } from "./journal.ts";
+import { sites } from "./activities.ts";
+import { obstacles } from "./obstacles.ts";
+
+{
+  const fresh = restore();
+  give(fresh, { bench: 1, fire: 1 });
+  const preview = sites(fresh, "bench", world, origin, 0, nodes);
+  assert(preview.length > 2 && fresh.bag.bench && !fresh.stations.bench);
+  assert(!deploy(fresh, "bench", world, origin, 0, nodes, preview.length));
+  assert(deploy(fresh, "bench", world, origin, 0, nodes, 1));
+  assert.deepEqual(fresh.stations.bench, preview[1]);
+  assert(deploy(fresh, "fire", world, origin, 0, nodes));
+  assert.equal(camps(fresh.stations, 4).length, 1);
+  assert.equal(
+    camps({ ...fresh.stations, still: { x: 120, z: 40, y: 8 } }, 4).length,
+    2,
+  );
+  const legacy = {
+    seed: 732,
+    x: 1,
+    z: 2,
+    yaw: -2,
+    hour: 15,
+    seen: ["1,2", "-75,0"],
+    changes: { "game:-4,1": Date.now() + 5000, "patch:2,2/2": 100 },
+    pins: [{ name: "Ford", x: 1, z: 2 }],
+  };
+  const current = { ...legacy, life: fresh, cave: "-1,4/0", depth: 1.04 };
+  const roundtrip = JSON.parse(JSON.stringify(readWorld(exportWorld(current))));
+  assert.deepEqual(roundtrip, current);
+  assert.deepEqual(
+    JSON.parse(JSON.stringify(readWorld(JSON.stringify(legacy)))),
+    legacy,
+  );
+  for (const bad of [
+    { seed: 1.1 },
+    { seen: [{}] },
+    { depth: -1 },
+    { pins: [{ name: "x", x: "7" }] },
+    { cave: "bad" },
+    { life: { ...fresh, bag: { bad: 1 } } },
+    { life: { ...fresh, gear: { weapon: "bow" } } },
+    { life: { ...fresh, stations: { bag: 1 } } },
+    { changes: { constructor: 1 } },
+  ]) {
+    assert.throws(() => readWorld(JSON.stringify({ ...current, ...bad })));
+  }
+  assert.throws(() => readWorld('{"format":"wilderland.world","version":2}'));
+  assert.throws(() => readWorld('{"bad":'));
+  const key = "wild.1.732",
+    db = new Map([[key, JSON.stringify(legacy)]]);
+  const storage = {
+    getItem: (k) => db.get(k) ?? null,
+    setItem: (k, v) => db.set(k, v),
+  };
+  assert.throws(() =>
+    replaceWorld(
+      {
+        ...storage,
+        setItem: () => {
+          throw Error("quota");
+        },
+      },
+      current,
+    ),
+  );
+  assert.equal(db.get(key), JSON.stringify(legacy));
+  replaceWorld(storage, current);
+  assert.deepEqual(JSON.parse(db.get("wild.restore.previous")), legacy);
+  const full = {
+    ...storage,
+    setItem(k, v) {
+      if (k === key) throw Error("quota");
+      storage.setItem(k, v);
+    },
+  };
+  assert.throws(() => replaceWorld(full, legacy));
+  assert.deepEqual(JSON.parse(db.get("wild.restore.previous")), legacy);
+  assert.deepEqual(JSON.parse(db.get(key)), current);
+  assert.deepEqual(JSON.parse(db.get(key)), current);
+  console.log(
+    "Site selection, grouping, old and new world transfers, invalid data, quota and recovery passed",
+  );
+}
+{
+  const trunk = { id: "tree", tree: true, x: p.x, z: -1.16, y: 1, s: 2 };
+  for (const bow of [true, false]) {
+    const { e, life, step, beast, alerts } = encounter(false, bow ? 9 : 2.4);
+    if (bow) {
+      give(life, { bow: 1, arrow: 1 });
+      use(life, "bow");
+    }
+    step(0.025, false, [trunk]);
+    assert(e.obscured(p, beast, bow));
+    assert.equal(e.strike(p, 0), undefined);
+    assert.equal(beast.hp, 24);
+    assert.equal(life.energy, 100);
+    if (bow) assert.equal(life.bag.arrow, 1);
+    assert(alerts.length);
+  }
+  const { beast, step } = encounter(true, 5);
+  const blocker = { ...trunk, z: -3 };
+  let sidestep = false;
+  for (let i = 0; i < 62; i++) {
+    step(0.025, false, [blocker]);
+    if (Math.abs(beast.x - p.x) > 0.6) sidestep = true;
+    assert(Math.hypot(beast.x - blocker.x, beast.z - blocker.z) > 0.69);
+  }
+  assert(sidestep && beast.z > -2.2);
+  const obs = obstacles(
+    { ...flat, floorAt: (x, z) => (z < -1.5 && z > -2 ? 6 : 1) },
+    restore(),
+    {},
+  );
+  assert(obs.obscured(p, { ...p, z: -4 }, true));
+  const clear = obstacles(flat, restore(), { [trunk.id]: 123 });
+  clear.index([trunk]);
+  assert(!clear.obscured(p, { ...p, z: -4 }, true));
+  for (const geo of [protection(true), protection(false), backQuiver()]) {
+    assert(geo.getAttribute("position").array.every(Number.isFinite));
+    assert(geo.getAttribute("normal").array.every(Number.isFinite));
+  }
+  console.log(
+    "Blocked shots, melee, ridge and harvested trunk checks, wolf detour, armour and quiver passed",
+  );
+}
+{
+  const adapt = governor();
+  const low = adapt(33, 65, 38, 1.5, 1.5);
+  assert.equal(low.detail, 31);
+  assert(low.ratio < 1.5);
+  for (let i = 0; i < 3; i++)
+    assert.deepEqual(adapt(60, 18, 31, low.ratio, 1.5), low);
+  assert.equal(adapt(60, 18, 31, low.ratio, 1.5).detail, 38);
+  for (let i = 0; i < 3; i++) adapt(60, 18, 38, low.ratio, 1.5);
+  assert.equal(adapt(60, 18, 38, low.ratio, 1.5).ratio, 1.5);
+  assert.equal(adapt(23, 40, 24, 0.7, 0.62).ratio, 0.62);
+  const meter = frameMeter();
+  for (let i = 0; i < 64; i++)
+    meter.record(
+      1 / 32,
+      "Meadows",
+      1,
+      38,
+      i < 10 ? "Combat" : "Camp",
+      "portrait",
+    );
+  const report = summarize(meter);
+  assert.equal(report.byActivity[0].activity, "Camp");
+  assert.equal(report.byOrientation[0].orientation, "portrait");
+  console.log(
+    "P95-driven reduction, stable recovery, pixel cap and report grouping passed",
   );
 }

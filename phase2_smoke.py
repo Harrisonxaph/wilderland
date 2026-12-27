@@ -67,6 +67,20 @@ def exercise(browser):
         button = page.locator('#kitBody button[data-id="'+str(key)+'"]')
         assert button.is_enabled(), page.inner_text("#kitBody")
         button.tap()
+        if key in ['fire','bench','forge','still']:
+            page.wait_for_selector('#confirmSite')
+            if key=='fire' and 'bench' not in saved['life']['stations']:
+                page.tap('#nextSite')
+                page.tap('#prevSite')
+                page.tap('#cancelSite')
+                assert read()['bag']['fire']==1 and 'fire' not in saved['life']['stations']
+                button.tap()
+            if key=='forge':
+                page.evaluate("""async () => {
+                  for(let i=0;i<5;i++)await new Promise(r=>requestAnimationFrame(r))
+                }""")
+                shot("Placement")
+            page.tap('#confirmSite')
 
     visit(0, 0)
     perform("Gather", "leaf")
@@ -104,6 +118,8 @@ def exercise(browser):
     saved['life']['bag'].update(log=30, stone=20, fiber=20, iron=6, leaf=5, berry=1)
     visit(0, 0, -0.46)
     page.tap('#bag')
+    page.select_option("#category",label="Stations")
+    assert not page.locator('#kitBody [data-id="bread"]').count()
     action('fire')
     tab('Craft')
     action(1)
@@ -146,6 +162,8 @@ def exercise(browser):
     print("All stations, crafts, equipment, arrow flight passed", flush=True)
 
     saved["life"]["gear"]["weapon"] = "sword"
+    saved["life"]["gear"]["coat"] = "mail"
+    saved["life"]["bag"]["mail"] = 1
     visit(39.14, -10.37, 1.21)
     page.wait_for_function('wilderland.creatures.some(c=>c.windup>0)')
     shot("Wolf")
