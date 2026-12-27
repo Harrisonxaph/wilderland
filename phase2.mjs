@@ -255,6 +255,7 @@ function encounter(hostile, range) {
     ...home,
     home,
     wolf: hostile,
+    species:hostile?"wolf":"stag", elite:false,
     hp: hostile ? 52 : 24,
   };
   e.herd.set(beast.id, beast);

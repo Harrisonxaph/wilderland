@@ -488,7 +488,7 @@ for (const [coat, guard, damage] of [
     ...creature(flat, 1, -1),
     ...pos,
     z: -1,
-    wolf: true,
+    wolf: true, species:"wolf", elite:false, home:pos,
     windup: 0.01,
   };
   battle.herd.set("wolf", wolf);

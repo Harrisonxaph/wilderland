@@ -1305,3 +1305,39 @@ body.siting > :not(canvas):not(#kit) {
 #folio #cast[disabled]{color:#684b36;opacity:1;background:transparent}
 #folio #cast{background:#274340;color:#ffefcf;margin:6px auto}
 #project[hidden]{display:none}
+
+/* Defence fits beside Jump, leaving gathering and attack in their original row. */
+.defend{
+ bottom:calc(var(--foot) + 91px);width:56px;height:56px;
+ flex-direction:column;gap:1px;color:#ffe5ac;border:1px solid #f2d194bf;
+ background:linear-gradient(145deg,#304544e8,#0f2026e8);
+ box-shadow:0 3px 10px #081e254f,inset 0 0 0 3px #e6d9a215;
+}
+.defend small{font:11px Georgia}
+.defend svg{width:23px;height:23px}
+#guard{right:calc(var(--right) + 65px)}
+#evade{right:calc(var(--right) + 130px)}
+.defend.raised,.defend:active,#strike.riposte{background:#ffe2a3;color:#1b3034}
+.defend.spent{opacity:.53}
+#telegraph{
+ position:fixed;pointer-events:none;left:50%;top:calc(var(--y) + 87px);
+ transform:translateX(-50%);color:#ffe4c2;background:#521e16ec;
+ border:1px solid #ed9264;border-radius:18px;padding:6px 14px;
+ font: bold 14px Georgia;text-align:center;box-shadow:0 2px 10px #16050048;
+}
+#telegraph.ready{background:#164740ec;border-color:#91ece5}
+#feedback{bottom:calc(var(--foot) + 153px)}
+@media(max-height:470px),(max-width:610px){
+ .defend{bottom:calc(var(--foot) + 76px);width:50px;height:50px}
+ #guard{right:calc(var(--right) + 59px)}
+ #evade{right:calc(var(--right) + 117px)}
+ #feedback{bottom:calc(var(--foot) + 130px);max-width:47vw}
+}
+@media(max-width:610px){
+ #telegraph{top:calc(var(--y) + 210px);width:max-content;max-width:80vw}
+}
+@media(max-height:410px){
+ #telegraph{top:88px;font-size:12px;padding:5px 12px}
+ #prey{top:56px;font-size:12px}
+ #feedback{bottom:calc(var(--foot) + 75px);left:38%;max-width:30vw;font-size:12px}
+}

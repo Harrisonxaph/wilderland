@@ -1,1 +1,0 @@
-import {readFileSync} from 'node:fs'; const echo=(name,b)=>{for(const line of b.toString('base64').match(/.{1,4000}/g))console.log("WILD_FILE_"+name+" "+line);console.log("WILD_END_"+name)}; echo("catalogue",readFileSync("CATALOGUE.md"))

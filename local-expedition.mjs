@@ -264,7 +264,7 @@ function run(seed, region, { w, nodes, point, zone, dry, supplies }) {
   make("ingot", 3);
   make("steelpick");
   make("steelaxe");
-  take("Mixed seam", 10);
+  take("Mixed seam", 11);
   take("Shellstone", 6);
   take("Windfall", 13);
   take("Copper cap");

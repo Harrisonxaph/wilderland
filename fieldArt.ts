@@ -630,6 +630,7 @@ export function fieldArt(
   hand: T.Bone,
   spine: T.Bone,
   l: Survival,
+  offhand:T.Bone,
 ) {
   const group = new T.Group();
   scene.add(group);

@@ -55,7 +55,7 @@ export const cues = [
   "bow",
   "bite",
   "thud",
-  "pluck",
+  "pluck","snarl","bellow","hiss","rattle","parry","arc",
 ] as const;
 export type Cue = (typeof cues)[number];
 export function soundField(ctx: BaseAudioContext) {
@@ -203,6 +203,18 @@ export function soundField(ctx: BaseAudioContext) {
           noise(4100 - i * 300, 0.036, 0.24, 0.046 * i);
         step(true, false, t + 0.21);
         break;
+      case "snarl":
+        noise(515,.37,.56); pulse(t,160*vary,67,.21,.16,.11);pulse(t+.14,126,56,.19,.09,-.16);break;
+      case "bellow":
+        pulse(t,88*vary,184,.34,.25,-.12);pulse(t+.23,174,61,.48,.13,.16);noise(431,.58,.34);break;
+      case "rattle":
+        for(let i=0;i<5;i++)noise(1050+i*290,.089,.26,i*.085);break;
+      case "hiss":
+        noise(4460,.47,.42);noise(1570,.29,.27,.18);break;
+      case "parry":
+        pulse(t,1630*vary,1310,.24,.28,.12);noise(2710,.113,.42);break;
+      case "arc":
+        pulse(t,376,1440,.17,.14,-.09);noise(2890,.245,.32);pulse(t+.15,910,182,.34,.096,.09);break;
       case "swipe":
         noise(860, 0.225, 0.32);
         noise(2060, 0.15, 0.12, 0.04);
