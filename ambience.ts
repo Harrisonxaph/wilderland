@@ -168,7 +168,10 @@ export function soundField(ctx: BaseAudioContext) {
   }
   // Short, non-musical transients share the procedural noise buffer,
   // listener filter and mute controls with footsteps and weather.
-  function cue(id: Cue) {
+  let duck = 0,
+    drip = 0,
+    canopy = 0;
+  function cue(id: Cue, pan = 0) {
     const t = ctx.currentTime,
       vary = 0.96 + rand() * 0.08;
     function noise(hz: number, duration: number, level: number, delay = 0) {
@@ -185,9 +188,20 @@ export function soundField(ctx: BaseAudioContext) {
       amp.gain.exponentialRampToValueAtTime(0.0001, at + duration);
       source.connect(bp);
       bp.connect(amp);
-      amp.connect(low);
+      if (pan) {
+        const spatial = ctx.createStereoPanner();
+        spatial.pan.value = Math.max(-1, Math.min(1, pan));
+        amp.connect(spatial);
+        spatial.connect(low);
+      } else amp.connect(low);
       source.start(at, rand() * 3, duration + 0.01);
     }
+    if (
+      ["snarl", "bellow", "hiss", "rattle", "bite", "parry", "bell"].includes(
+        id,
+      )
+    )
+      duck = t + 1.2;
     switch (id) {
       case "chop":
         noise(1100, 0.14, 0.56);
@@ -292,24 +306,46 @@ export function soundField(ctx: BaseAudioContext) {
     wet: boolean,
     stone: boolean,
     cavern = false,
+    roof = false,
+    geared = false,
+    combat = false,
   ) {
     indoor = cavern;
     const now = ctx.currentTime;
     const phase = Math.floor(stride / Math.PI);
     if (phase !== foot && moving && foot >= 0) {
       step(wet, stone, now);
+      if (geared && phase % 3 === 0)
+        pulse(now + 0.058, 1570, 994, 0.013, 0.091, 0.19);
+      if (roof) pulse(now + 0.052, 229, 132, 0.032, 0.09, -0.12);
       if (indoor) pulse(now + 0.11, 191, 91, 0.024, 0.31, -0.27);
     }
     foot = phase;
     if (now < next) return;
     next = now + 0.16;
+    if (mix.rain > 0.035) canopy = now + 12;
+    if (!mix.deep && !indoor && now < canopy && now > drip) {
+      drip = now + (roof ? 0.34 : 1.25) + rand() * 0.57;
+      pulse(
+        now,
+        roof ? 470 : 1210,
+        roof ? 198 : 720,
+        roof ? 0.032 : 0.013,
+        0.054,
+        rand() * 1.8 - 0.9,
+      );
+    }
     for (const name of Object.keys(channels) as (keyof typeof channels)[])
       channels[name].setTargetAtTime(
-        mix[name],
+        mix[name] * (now < duck ? 0.45 : combat ? 0.74 : 1) * (roof ? 0.51 : 1),
         now,
         name === "wind" || name === "leaves" ? 0.87 : 0.42,
       );
-    low.frequency.setTargetAtTime(mix.deep ? 360 : 13500, now, 0.095);
+    low.frequency.setTargetAtTime(
+      mix.deep ? 360 : roof ? 5900 : 13500,
+      now,
+      0.095,
+    );
     if (now < call) return;
     const pan = rand() * 1.7 - 0.85;
     if (indoor && !mix.deep) {
@@ -407,6 +443,9 @@ export function ambience(world: World) {
     cave?: Formation,
     rain = 0,
     thunder = 0,
+    roof = false,
+    geared = false,
+    combat = false,
   ) {
     if (!field || ctx?.state !== "running") return;
     if ((x - prevX) ** 2 + (z - prevZ) ** 2 > 1) {
@@ -447,10 +486,13 @@ export function ambience(world: World) {
       wet || submerged,
       !!cave || region === "Mountains",
       !!cave,
+      roof,
+      geared,
+      combat,
     );
   }
-  function play(id: Cue) {
-    if (toggle.checked && !paused && !document.hidden) field?.cue(id);
+  function play(id: Cue, pan = 0) {
+    if (toggle.checked && !paused && !document.hidden) field?.cue(id, pan);
   }
   return { pause, update, play, state: () => ctx?.state ?? "idle" };
 }

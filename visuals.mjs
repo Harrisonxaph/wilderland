@@ -50,13 +50,15 @@ const expected = {
   Sedge: { iris: "Water iris", cotton: "Cotton sedge" },
   Dune: { shell: "Scallop shell", holly: "Sea holly" },
 };
-const focused = process.argv.includes("--diversity")
-  ? diversity
-  : process.argv.includes("--drowned")
-    ? drowned
-    : process.argv.includes("--traces")
-      ? traces
-      : null;
+const focused = process.argv.includes("--passages")
+  ? passages
+  : process.argv.includes("--diversity")
+    ? diversity
+    : process.argv.includes("--drowned")
+      ? drowned
+      : process.argv.includes("--traces")
+        ? traces
+        : null;
 const shots = focused
   ? focused
   : [
@@ -405,15 +407,33 @@ try {
       const c = document.createElement("canvas").getContext("2d");
       c.drawImage(img, 0, 0, 300, 150);
       const rgb = c.getImageData(15, 35, 270, 90).data;
-      let sum = 0,
+      let bright = 0,
+        hood = 0,
+        sum = 0,
         sq = 0;
       for (let i = 0; i < rgb.length; i += 4) {
         const l = 0.2126 * rgb[i] + 0.7152 * rgb[i + 1] + 0.0722 * rgb[i + 2];
+        // Only check the centre, away from buttons and the health meter.
+        // Inside a cave the red hood is shaded against the bright water.
+        const x = (i / 4) % 270,
+          y = Math.floor(i / (4 * 270));
+        if (l > 160 && Math.abs(x - 135) < 50) bright++;
+        if (
+          Math.abs(x - 135) < 10 &&
+          y > 26 &&
+          y < 53 &&
+          rgb[i] > 42 &&
+          rgb[i] > 1.7 * rgb[i + 1] &&
+          rgb[i] > 1.7 * rgb[i + 2]
+        )
+          hood++;
         sum += l;
         sq += l * l;
       }
       const avg = sum / (rgb.length / 4);
       return {
+        bright,
+        hood,
         luminance: Math.round(avg),
         contrast: Math.round(Math.sqrt(sq / (rgb.length / 4) - avg ** 2)),
       };
@@ -422,6 +442,11 @@ try {
       stats.contrast > 8 && stats.luminance > 12 && stats.luminance < 245,
       JSON.stringify({ region, ...stats }),
     );
+    if (name === "BehindSunbow")
+      assert(
+        stats.bright > 650 && stats.hood > 60,
+        "Waterfall or traveller hidden " + JSON.stringify(stats),
+      );
     assert.deepEqual(errors, []);
     results.push({
       name,

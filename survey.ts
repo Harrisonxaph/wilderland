@@ -115,26 +115,47 @@ export function archive(seed: number, map: ReturnType<typeof survey>) {
   }
   async function read() {
     if (!db) throw Error("Unavailable");
-    const fetch = (id: string) =>
-      new Promise<any>((resolve, reject) => {
-        const request = db!.transaction("worlds").objectStore("worlds").get(id);
-        request.onsuccess = () => resolve(request.result);
-        request.onerror = () => reject(request.error);
-      });
-    const meta = await fetch(key);
-    if (!meta) throw Error("Unavailable");
-    const pages = await new Promise<string[]>((resolve, reject) => {
+    // Queue all reads in the metadata callback. Otherwise a writer in
+    // another tab could replace individual pages between two transactions.
+    return new Promise<string>((resolve, reject) => {
       const tx = db!.transaction("worlds"),
         store = tx.objectStore("worlds"),
-        result: string[] = [];
-      for (const id of meta.ids) {
-        const r = store.get(key + "/" + id);
-        r.onsuccess = () => result.push(r.result);
-      }
-      tx.oncomplete = () => resolve(result);
-      tx.onabort = () => reject(tx.error);
+        fetch = store.get(key),
+        pages: string[] = [];
+      fetch.onsuccess = () => {
+        const meta = fetch.result;
+        if (
+          typeof meta?.state !== "string" ||
+          !Array.isArray(meta.ids) ||
+          meta.ids.length > 60000
+        ) {
+          tx.abort();
+          return;
+        }
+        for (const id of meta.ids) {
+          const r = store.get(key + "/" + id);
+          r.onsuccess = () => {
+            if (typeof r.result !== "string" || !r.result.startsWith(id + ":"))
+              tx.abort();
+            else pages.push(r.result);
+          };
+        }
+      };
+      tx.oncomplete = () => {
+        try {
+          resolve(
+            JSON.stringify({
+              ...JSON.parse(fetch.result.state),
+              seen: [],
+              pages,
+            }),
+          );
+        } catch (error) {
+          reject(error);
+        }
+      };
+      tx.onabort = () => reject(tx.error ?? Error("Checkpoint incomplete"));
     });
-    return JSON.stringify({ ...JSON.parse(meta.state), seen: [], pages });
   }
   return { write, read };
 }

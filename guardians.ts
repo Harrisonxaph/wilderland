@@ -16,9 +16,10 @@ export function guardians(
   changes: Changes,
   blocked: (a: Position, b: Position) => boolean,
 ) {
-  const sites = new Map<string, Position>();
+  const sites = new Map<string, Position & { species: Beast["species"] }>();
   function register(c: Beast) {
-    if (c.elite && !changes["pack:" + c.id]) sites.set(c.id, c.home);
+    if (c.elite && !changes["pack:" + c.id])
+      sites.set(c.id, { ...c.home, species: c.species });
   }
   function trim(p: Position) {
     for (const [id, v] of sites)
@@ -41,7 +42,7 @@ export function guardians(
     const c = herd.get(id);
     if (c && distance(c, p) < 2.6 && !c.stagger)
       return "Guard too close · Lure it away";
-    const material = c ? beasts[c.species].material : "quartz";
+    const material = beasts[sites.get(id)!.species].material;
     changes["pack:" + id] = Date.now() + 900000;
     sites.delete(id);
     give(l, { [material]: 2, bandage: 2, arrow: 6 });

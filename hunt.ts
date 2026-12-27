@@ -65,7 +65,10 @@ export function hunt(
     cover: false,
     rustle: 0,
   };
-  let timer = 0;
+  // Advance the sentry route on simulation time. Leaving Safari or
+  // pausing the game must not rotate its patrol behind the player.
+  let timer = 0,
+    patrolTime = 0;
   function add(p: Position, type: Sign["type"], ttl: number, c?: Beast) {
     if (signs.length >= 60) {
       const at = signs.findIndex(
@@ -166,6 +169,7 @@ export function hunt(
     cover: boolean,
     stance: number,
   ) {
+    patrolTime += dt;
     state.wind = Math.sin(clock * 0.019) * 3 + Math.PI / 2;
     state.cover = cover;
     state.noise =
@@ -258,7 +262,7 @@ export function hunt(
         continue;
       }
       if (c.elite) {
-        const angle = clock * 0.24 + c.home.x;
+        const angle = patrolTime * 0.24 + c.home.x;
         c.goal = {
           x: c.home.x + 6 * Math.sin(angle),
           z: c.home.z + 6 * Math.cos(angle),

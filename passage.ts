@@ -1,4 +1,12 @@
-import { along, span, bend, vault, caveBed, type Site } from "./geology.ts";
+import {
+  along,
+  muralInset,
+  span,
+  bend,
+  vault,
+  caveBed,
+  type Site,
+} from "./geology.ts";
 import type { World } from "./world.ts";
 import type { Vector3, PerspectiveCamera } from "three";
 
@@ -125,7 +133,7 @@ export function passages(world: World, x: number, z: number, saved?: string) {
         const blocked = s.length
           ? t >= 0 &&
             (u > span(s, t) - 0.61 ||
-              t > s.length - 1 ||
+              t > s.length - muralInset - 0.25 ||
               y > s.base + vault(s, t) + (s.kind === "Sea cave" ? 3 : 0) - 1.12)
           : Math.hypot(Math.abs(x - s.x) - 8.15, v - s.z) < 2.86;
         if (blocked) {

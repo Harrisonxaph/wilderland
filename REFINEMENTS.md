@@ -25,3 +25,35 @@ Map layers only show recorded sightings. Journal links appear after two related 
 Quick gear → Arrange saves three named sets per world with ammunition and staff element. Missing or broken items prevent a partial change. The old device sets remain available for migration. Inventory has Recent and trade filters. Craft → All recipes searches both lists, with a craft-only toggle and batch quantities up to ten. Storage is used only when explicitly selected. Rich veins reward a metal pick. Meals show group benefits and can be eaten for a missing benefit at full health and food. Sprint uses distinct drain and recovery windows. Bedroll rests take three quiet seconds.
 
 Open a furnishing to move it. The private preview goes through normal placement validation, preserving identity, inventory and production times on commit. Check a chart, bed or board for nearby production and bed counts. Water and roof proximity improve pen yields. Name animals in their pen, mulch soil with fibre and a herb, and replant from the harvest. Plants follow real elapsed time. The full npm test plus 28 Chromium touch layouts, naming, recipe search and crafting passed.
+
+## 5.10 • Sight, sound and touch
+
+Pause → Touch & visibility lets you adjust look and aim independently, dim the controls, increase warning contrast and drag visible movement, combat and dive buttons. Move controls → Reset restores the defaults for the active screen size and control preset. Portrait, landscape and different handedness keep separate layouts on that device. Rotation cancels a drag. If Safari changes the viewport size, the default layout stays usable until the previous size returns.
+
+The camera pulls in when a trunk crosses the view. Rain darkens the ground. Sparks, drifting smoke, drips below thatch and dusk garden lights share one draw call within 16 m, capped at 48 or 96 points. Attack calls follow the enemy direction in stereo. Other sounds soften under cover and during warnings. Footsteps carry gear sounds and canopy drips linger after rain. Direct weather damage stays off.
+
+A sentry follows simulation time through pauses. Sneak displays the distance to its pack and drawing its attention away gives a distraction cue. Ordinary supplies replenish after 15 minutes of real time. No boss, legendary reward, level requirement or new magic element is involved.
+
+### Verification guide
+
+Serve the production build using Node 24, `npm ci`, `npm run build` and `python3 -m http.server 3000 --bind 127.0.0.1 --directory dist`. The tests use isolated browser profiles. Set `CHROME` to the Chromium executable and `WILDERLAND_URL` to override the server URL with a trailing slash.
+
+| Command | Coverage |
+| --- | --- |
+| `npm test` | World transfer, map compaction, economy, construction, survival, combat, creature limits, environment, traversal, audio, rendering and multi-touch |
+| `npm run test:touch` | Chromium layouts, camp, equipment, crafting, save recovery, control editor, underground travel and Gilded sentry |
+| `npm run test:webkit` | WebKit layouts, camp, equipment, crafting, recovery and control editor with the matching Playwright WebKit installation |
+| `npm run visuals` | Chromium combat views, terrain, weather, underwater, vegetation, ruins, caves, character motion and reflections |
+
+The player profile used for the woodland sentry test only supplies a starting location on seed 732. The separate bait simulation runs a 14.4 second route on flat ground at 2.25 m/s. It checks that the animal investigates and feeds, never becomes aggressive and gives up its supplies without a hit. The population survey found 52 Gilded animals among 919 non-passive creatures. The streaming test peaked at nine resident animals.
+
+### Release checks and practical limits
+
+- TypeScript, Vite and the full local regression suite passed during 5.10. The production bundle is about 351 kB gzipped. Vite still warns about the single large JavaScript chunk.
+- Chromium 156 and Linux WebKit 27.2 both passed the 28-layout matrix, changing equipment, crafting a snare, preserving a damaged world for recovery, opening the secondary checkpoint and moving, reloading, rotating and resetting controls. Chromium also tested multi-touch, water and entering, reloading and leaving a gallery.
+- The 55-view Chromium sweep covered all five biomes. Median draws were 62, with a high of 74. Submitted triangles peaked at 161,631 in the sweep. These are individual render samples. A visual review caught a blocked waterfall view despite the old brightness check passing. Camera clipping now reserves space for the carved tablet. The route tests cover 134 passages and the new image check looks for both the shaded red hood and bright water. All eight cave and arch views passed the rerun. The four separate combat captures passed the guard, dodge, attack and portrait-control checks. Rerun the cave group with `node visuals.mjs --passages`.
+- On seed 732, a touch-controlled traveller crossed the last few metres to a woodland pack while the guard patrolled. Health remained at 100 and the guard kept all 95 HP. Two oak heartwood, two bandages and six arrows transferred once. The cooldown and inventory survived reload. The route uses a prepared starting position. Other seeds can require a different approach around rocks, water and trees. Patrols use local steering, so a guard may detour or stall in crowded terrain.
+- The 100 km survey now round-trips through a compact file as well as autosave. Files with over 1,024 explored cells need a reader that understands survey pages to recover all map detail. Keep older backups. A secondary checkpoint shares the same device and browser storage as the main save. Export a separate copy before clearing Safari data.
+- No physical iPhone or iPad benchmark was run for this release. The [performance panel capture](review/Performance.jpg) recorded 1.1 average FPS in a shared Linux software renderer during concurrent tests. It verifies the report UI. For the 30 FPS target, record ten minutes on each device across dense woods, a wet settlement and a night encounter. Rotate, background Safari and resume. Compare p95 frame time with the 33.3 ms frame budget, and inspect the lowest two-second window.
+
+[Gilded Reefwarden](review/Gilded.jpg) · [Approach](review/Sentry.jpg) · [Unseen reward](review/Unseen.jpg) · [Waterfall chamber](review/BehindSunbow.jpg) · [Coastal rain](review/Rain.jpg) · [Marsh falls](review/NorthFalls.jpg)

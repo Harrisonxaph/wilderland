@@ -5,7 +5,10 @@ import { build, cost } from "./settlement.ts";
 import { restore, give, use } from "./provisions.ts";
 const browser =
   process.env.WILDERLAND_WEBKIT === "1"
-    ? await webkit.launch({ headless: true })
+    ? await webkit.launch({
+        headless: true,
+        executablePath: webkit.executablePath(),
+      })
     : await chromium.launch({
         executablePath: process.env.CHROME || "/usr/bin/chromium",
         args: ["--enable-unsafe-swiftshader"],

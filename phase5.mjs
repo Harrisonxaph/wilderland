@@ -404,3 +404,44 @@ console.log("Seeded biome survey and streaming limits passed", {
     "PASS 5.7 elite sight, stealth loot, cooldown, distance, snare streaming and restore",
   );
 }
+// Follow a continuous walking route at the live sneak speed. No guard
+// status effects, teleporting to the cache, invisibility or combat.
+{
+  const { l, c, e } = setup("wolf", 0, true);
+  e.controls.stance = 2;
+  c.angle = -Math.PI / 2;
+  e.watch.register(c);
+  assert.match(e.watch.claim(p, e.herd), /Guard too close/);
+  const actor = { ...p, x: p.x + 14 };
+  give(l, { bait: 1 });
+  assert.match(e.trail.action(actor, "bait"), /active/);
+  let time = 0,
+    feeding = false;
+  const dt = 1 / 30;
+  for (const [x, z] of [
+    [14, 10],
+    [0, 10],
+    [0, 1.8],
+  ]) {
+    const dx = p.x + x - actor.x,
+      dz = p.z + z - actor.z;
+    const count = Math.ceil(Math.hypot(dx, dz) / (2.25 * dt));
+    for (let i = 0; i < count; i++) {
+      actor.x += dx / count;
+      actor.z += dz / count;
+      time += dt;
+      e.step(actor, dt, false, false, [], 6, false, time);
+      feeding ||= c.idle === "feeding";
+      assert(!c.angry && l.hp === 100);
+    }
+  }
+  assert(feeding && e.herd.get(c.id) === c);
+  assert.match(e.watch.claim(actor, e.herd), /Unseen/);
+  assert.equal(l.bag.arrow, 6);
+  assert(!l.bag.bait);
+  console.log(
+    "PASS bait, sneak around moving guard, open pack with no damage",
+    time.toFixed(1),
+    "s",
+  );
+}

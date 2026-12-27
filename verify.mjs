@@ -1406,6 +1406,13 @@ import { grottoes } from "./grottoes.ts";
         assert.equal(layer.current?.id, id);
         assert.equal(p.z, z + dir * t);
         assert(site.base + vault(site, t) - p.y > 4.1);
+        // When the player looks out, the eye must not pass through the
+        // carved stone tablet (1.72 m forward of the back of the gallery).
+        if (t >= length - 7 && Number.isInteger(t)) {
+          const eye = p.clone().add(new T.Vector3(0, 1.98, dir * 5.3));
+          layer.clip({ position: eye }, p, p.y + 1.6);
+          assert((eye.z - z) * dir <= length - 1.9, "Camera behind cave mural");
+        }
         if (kind === "Sea cave") assert(p.y < -2.5);
         if (t >= 3) assert(world.floorAt(p.x, p.z) > p.y + 5);
         if (t === 6) {

@@ -17,6 +17,8 @@ export type Site = {
   id: string;
 };
 type Field = (x: number, z: number) => number;
+// Distance reserved for the stone tablet at the end of a carved gallery.
+export const muralInset = 1.72;
 export const along = (s: Site, z: number) => (z - s.z) * s.dir;
 const smooth = (t: number) => {
   t = Math.min(1, Math.max(0, t));

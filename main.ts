@@ -1,3 +1,5 @@
+import { touchPreferences } from "./controls.ts";
+import { settlementWeather } from "./settlementWeather.ts";
 import { hoofprints } from "./art.ts";
 import { moveFactor } from "./outfit.ts";
 import { specimens } from "./observations.ts";
@@ -148,6 +150,7 @@ const vents = springs(world, groundMap);
 const remnants = relics(world, groundMap, ripples);
 scene.add(vents.group, remnants.group);
 const depths = lagoon(scene, world, ripples, sky.material.uniforms.dir);
+const campWeather = settlementWeather(scene);
 const wake = wakeTrail();
 const bank = banks(world, grain, ripples, fog.color);
 const sanctuary = glade(world);
@@ -659,9 +662,10 @@ function move(e: PointerEvent) {
     v = y / k;
     el("i").style.transform = "translate(" + u * 27 + "px," + v * 27 + "px)";
   } else if (e.pointerId === look) {
-    yaw += (e.clientX - lx) * 0.006;
+    const factor = sensitivity(game.aiming || game.glass || !!game.focus);
+    yaw += (e.clientX - lx) * 0.006 * factor;
     pitch = clamp(
-      pitch + (e.clientY - ly) * 0.005,
+      pitch + (e.clientY - ly) * 0.005 * factor,
       depth >= 0.56 ? -1.05 : -0.38,
       1,
     );
@@ -705,6 +709,14 @@ function clearInput() {
 onblur = clearInput;
 menu.addEventListener("close", clearInput);
 document.addEventListener("visibilitychange", clearInput);
+window.addEventListener("pageshow", (e) => {
+  if (e.persisted) {
+    clearInput();
+    clock.update();
+    renderer.shadowMap.needsUpdate = true;
+  }
+});
+window.addEventListener("orientationchange", clearInput);
 const marks = Array.from({ length: 48 }, (_, i) => {
   const m = document.createElement("span");
   el("#dial").append(m);
@@ -771,6 +783,7 @@ const floorAt = (x: number, z: number): number =>
             bank.crossing(x, z, travel.floorAt(x, z)),
           ),
         );
+let shoulderLimit = 1;
 let resourcesDirty = false,
   shoulder = 0;
 const game = campaign(
@@ -824,6 +837,7 @@ const game = campaign(
     return false;
   },
 );
+const sensitivity = touchPreferences();
 log.data.life = game.life;
 const landscape = living(scene, world, game.life, log.data.changes, hero);
 let growthTime = 0;
@@ -1223,11 +1237,10 @@ renderer.setAnimationLoop((t) => {
     body.position.y -= 0.17;
     spine.rotation.x -= 0.23;
   }
-  // Shift over the right shoulder to see the bite indicator or bow target
-  // past the hood. Preserve the existing camera ray for ordinary travel.
-  shoulder +=
-    ((game.aiming && !swimming && !cave && !vault ? 1 : 0) - shoulder) *
-    (1 - Math.exp(-10 * dt));
+  // Keep the hood clear of bites, bow targets and guarded packs.
+  const overShoulder =
+    (game.aiming || game.stance === 2) && !swimming && !cave && !vault;
+  shoulder += ((overShoulder ? 1 : 0) - shoulder) * (1 - Math.exp(-10 * dt));
   const desiredFov = game.glass && !swimming && !cave ? 27 : 58;
   if (Math.abs(camera.fov - desiredFov) > 0.01) {
     camera.fov += (desiredFov - camera.fov) * (1 - Math.exp(-10 * dt));
@@ -1281,6 +1294,29 @@ renderer.setAnimationLoop((t) => {
   }
   if (!vault) travel.clip(camera, p, submerged ? -depth + 0.31 : p.y + 1.6);
   if (!cave && !submerged) under.clip(camera, p);
+  if (!cave && !vault && !submerged && !game.building) {
+    // Pull in gently at a trunk between the shoulder and the eye.
+    const vx = camera.position.x - p.x,
+      vz = camera.position.z - p.z,
+      length2 = vx * vx + vz * vz;
+    let limit = 1;
+    for (const node of nearby) {
+      if (!node.tree || log.data.changes[node.id]) continue;
+      const dx = node.x - p.x,
+        dz = node.z - p.z;
+      const u = (dx * vx + dz * vz) / Math.max(0.01, length2);
+      if (u <= 0.16 || u >= 1.06) continue;
+      if ((dx - u * vx) ** 2 + (dz - u * vz) ** 2 < (0.23 * node.s + 0.21) ** 2)
+        limit = Math.min(limit, Math.max(0.31, u - 0.14));
+    }
+    shoulderLimit = Math.min(limit, shoulderLimit + dt * 2.4);
+    if (shoulderLimit < 1) {
+      camera.position.x = p.x + vx * shoulderLimit;
+      camera.position.z = p.z + vz * shoulderLimit;
+      camera.position.y =
+        p.y + 1.6 + (camera.position.y - p.y - 1.6) * shoulderLimit;
+    }
+  }
   if (t > growthTime) {
     growthTime = t + 20000;
     meadowX = Infinity;
@@ -1479,6 +1515,20 @@ renderer.setAnimationLoop((t) => {
     return;
   }
   const compact = detailRange < 32;
+  terrain.wetness.value = Math.max(
+    front.rain,
+    terrain.wetness.value - dt * 0.032,
+  );
+  campWeather(
+    game.life.home,
+    p,
+    day,
+    front.rain,
+    seconds,
+    dt,
+    compact,
+    !!cave || submerged,
+  );
   const drops = weather.update(
     front,
     camera.position,
@@ -1571,6 +1621,9 @@ renderer.setAnimationLoop((t) => {
     cave?.kind,
     front.rain,
     front.thunder,
+    game.sheltered,
+    !!game.life.gear.coat,
+    game.activity === "Combat",
   );
   depths.update(p, submerged, seconds, day);
   terrain.submerged.value = submerged ? 1 : 0;

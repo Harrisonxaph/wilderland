@@ -17,8 +17,13 @@ function check(condition: unknown): asserts condition {
   if (!condition) throw Error("Invalid world file. Your save is unchanged.");
 }
 
+function portable(world: Save) {
+  return world.seen.length > 1024
+    ? { ...world, seen: [], pages: survey(world.seen).packed() }
+    : world;
+}
 export function exportWorld(world: Save) {
-  return JSON.stringify({ format, version: 1, world });
+  return JSON.stringify({ format, version: 1, world: portable(world) });
 }
 
 // Validate the complete file before offering to overwrite a world. Restrict
@@ -162,14 +167,7 @@ export function readWorld(source: string): Save {
 export function replaceWorld(storage: Storage, world: Save) {
   const key = "wild.1." + world.seed;
   const previous = storage.getItem(key);
-  const source =
-    world.seen.length > 1024
-      ? JSON.stringify({
-          ...world,
-          seen: [],
-          pages: survey(world.seen).packed(),
-        })
-      : JSON.stringify(world);
+  const source = JSON.stringify(portable(world));
   // A quota error here or on the atomic save write leaves the destination intact.
   if (previous === null) {
     storage.setItem(key, source);

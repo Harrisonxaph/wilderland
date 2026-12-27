@@ -66,7 +66,7 @@ export function campaign(
   refresh: () => void,
   reset: () => void,
   returnHome: () => void,
-  play: (cue: Cue) => void,
+  play: (cue: Cue, pan?: number) => void,
   ground: T.Texture,
   record: (loot: import("./provisions.ts").Stacks, zone: Zone) => void,
   dawn: () => boolean,

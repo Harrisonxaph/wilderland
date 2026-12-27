@@ -1,6 +1,14 @@
-# Wilderland · Phase 5.5
+# Wilderland · Phase 5.10
 
 Open [the production game](https://wilderland-three.vercel.app/) in a WebGL 2 browser. Move with the left stick or WASD, drag the view to orbit and press ↑ or Space to jump. Enter deep water to swim automatically and walk ashore to leave it. Tap **Pause** to see frame rates or switch on **Show FPS while playing**. Landscape gives the widest view.
+
+## Gilded sentries and field improvements
+
+Look for a gold-bound pack near a Gilded animal. Tap **Walk** twice to Sneak. Stay out of sight or draw the guard away with **✥ → Field → Bait**. Take the supplies while it is distracted. No kill or special equipment is required.
+
+Use **Pause → Touch & visibility** to adjust aim and camera speeds, move controls or increase warning contrast. **World saves** offers local recovery. Check the map journal for links between finds and open **✥ → Arrange** to name equipment sets.
+
+[5.6–5.10 changes, test results and limits](REFINEMENTS.md) · [Gilded Reefwarden](review/Gilded.jpg) · [Camp](review/Camp.jpg)
 
 ## Expeditions and combat
 

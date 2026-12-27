@@ -159,7 +159,7 @@ export function encounters(
   changes: Changes,
   notice: (msg: string) => void,
   save: () => void,
-  play: (cue: Cue) => void = () => {},
+  play: (cue: Cue, pan?: number) => void = () => {},
 ) {
   const sentry = defences(l, () => play("bell"));
   const trail = hunt(w, l, changes);
@@ -924,9 +924,16 @@ export function encounters(
         watch.sites.has(c.id)
       ) {
         const amount = Math.floor((c.suspicion ?? 0) * 10) * 10;
+        const range = Math.ceil(distance(p, c.home)) + " m";
         alert = amount
-          ? "Watching · " + amount + "% · Break sight"
-          : "Guarded pack · Sneak behind or bait";
+          ? amount >= 100
+            ? "Spotted · Break sight"
+            : "Watching · " + amount + "% · Break sight"
+          : c.idle === "feeding" || c.idle === "tracking"
+            ? "Distracted · Pack " + range
+            : controls.stance === 2
+              ? "Unseen · Pack " + range
+              : "Guarded pack · Sneak behind or bait";
       }
       const prior = c.angry;
       c.angry =
@@ -942,6 +949,11 @@ export function encounters(
         (hunting || distance(c, c.home) < (territory ? 12 : 23));
       if (c.angry) {
         pursuing++;
+        if (!prior && d > move.reach)
+          play(
+            territory ? "rattle" : "snarl",
+            Math.sin(facing - Math.atan2(p.x - c.x, p.z - c.z)),
+          );
         if (!prior && !territory)
           for (const ally of herd.values()) {
             if (
@@ -976,7 +988,7 @@ export function encounters(
           c.windup = move.tell;
           c.bite = move.tell + move.rest;
           nextTell = move.tell + 1.05;
-          play(move.cue);
+          play(move.cue, Math.sin(facing - c.angle));
         }
         continue;
       }

@@ -1,5 +1,5 @@
 import { Color, Vector3 as V } from "three";
-import { bend, type Site } from "./geology.ts";
+import { bend, muralInset, type Site } from "./geology.ts";
 
 // The final 2.45 metres of the chamber are beyond the walkable floor.
 // Paint a split slab here, leaving the passage and camera corridor open.
@@ -15,7 +15,7 @@ type Quad = (
 type Point = [number, number];
 export function mural(s: Site, bed: number, quad: Quad) {
   const sea = s.kind === "Sea cave";
-  const z = s.length - 1.72,
+  const z = s.length - muralInset,
     cx = bend(s, z),
     cy = sea ? -2 - s.base : bed + 1.79;
   const pos = (x: number, y: number, d = 0) =>

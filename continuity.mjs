@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { survey, unpack } from "./survey.ts";
 import { journal } from "./journal.ts";
-import { readWorld } from "./backups.ts";
+import { readWorld, exportWorld } from "./backups.ts";
 import { restore } from "./provisions.ts";
 const map = survey([]);
 for (let x = -12500; x <= 12500; x++)
@@ -52,6 +52,13 @@ const state = {
   changes: {},
   life: restore(),
 };
+const transfer = exportWorld({ ...state, seen: [...map.cells] });
+assert(transfer.length < 180000);
+assert.deepEqual(new Set(readWorld(transfer).seen), map.cells);
+assert.deepEqual(
+  JSON.parse(exportWorld(state)).world,
+  JSON.parse(JSON.stringify(state)),
+);
 for (const raw of [
   "{",
   JSON.stringify({ ...state, life: { ...state.life, home: { pieces: null } } }),

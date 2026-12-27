@@ -423,10 +423,12 @@ export function settlementView(
 ) {
   const group = new T.Group();
   scene.add(group);
+  const ember = new T.Vector4();
   const cutaway = { value: 0 },
     focus = new T.Vector3(),
     mat = new T.MeshLambertMaterial({ vertexColors: true, side: T.DoubleSide });
   mat.onBeforeCompile = (shader) => {
+    shader.uniforms.ember = { value: ember };
     shader.uniforms.cutaway = cutaway;
     shader.uniforms.grain = { value: ground };
     shader.uniforms.focus = { value: focus };
@@ -437,7 +439,7 @@ export function settlementView(
         "#include <begin_vertex>\nsurfacePoint=position;",
       );
     shader.fragmentShader =
-      "varying vec3 surfacePoint; uniform sampler2D grain; uniform float cutaway; uniform vec3 focus;\n" +
+      "varying vec3 surfacePoint; uniform sampler2D grain;uniform vec4 ember; uniform float cutaway; uniform vec3 focus;\n" +
       shader.fragmentShader.replace(
         "#include <color_fragment>",
         `#include <color_fragment>
@@ -454,6 +456,8 @@ export function settlementView(
     float grainValue=texture2D(grain,uv*.56).g;
     float fine=texture2D(grain,uv*2.6).r;
     diffuseColor.rgb*=clamp(.53+.7*grainValue+.36*fine,.58,1.38);
+    vec3 glow=surfacePoint-ember.xyz;
+    totalEmissiveRadiance+=vec3(.52,.18,.039)*ember.w/(1.+dot(glow,glow)*1.5);
    `,
       );
   };
@@ -476,6 +480,22 @@ export function settlementView(
     group.visible = !hidden;
     focus.set(p.x, p.y + (design ? -3 : 1.04), p.z);
     if (hidden) return;
+    let dist = 256;
+    ember.w = 0;
+    for (const q of local(life.home, p.x, p.z)) {
+      if (
+        q.kind !== "fire" &&
+        q.kind !== "lamp" &&
+        q.kind !== "hearth" &&
+        q.kind !== "forge"
+      )
+        continue;
+      const d = (q.x - p.x) ** 2 + (q.z - p.z) ** 2;
+      if (d < dist) {
+        dist = d;
+        ember.set(q.x, q.y + 1, q.z, 1.1 + 0.11 * Math.sin(now * 0.007));
+      }
+    }
     cutaway.value =
       !design &&
       local(life.home, p.x, p.z).some(

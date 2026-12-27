@@ -786,7 +786,13 @@ export function interfaceKit(
           : f.alert;
     telegraph.hidden = hide || !prompt;
     if (prompt) text(telegraph, prompt);
-    telegraph.classList.toggle("ready", f.opening > 0 && !w);
+    telegraph.classList.toggle(
+      "ready",
+      !w &&
+        (f.opening > 0 ||
+          prompt.startsWith("Unseen ·") ||
+          prompt.startsWith("Distracted ·")),
+    );
   }
   function update(
     dt: number,
