@@ -134,7 +134,279 @@ export function relicGeometry(site: Trace) {
       rand() < 0.52 ? lichen : ash,
     );
   }
-  if (site.kind === "steps") {
+  if (site.kind === "quern") {
+    // The broken boundary follows the contour, with each surviving course
+    // narrower than the one underneath. A few tiles have slipped downhill.
+    for (let i = 0; i < 7; i++) {
+      const x = (i - 3) * 0.78,
+        z = -0.91 + rand() * 0.1,
+        h = site.levels[i];
+      const courses = [1, 2, 3, 2, 1, 1, 2][i];
+      for (let j = 0; j < courses; j++) {
+        const stagger = j === 1 ? -0.14 : 0;
+        slab(
+          x - 0.402 + stagger,
+          x + 0.38 + stagger,
+          z - 0.05 * j,
+          0.53 - 0.03 * j,
+          h + 0.26 + j * 0.256,
+          j ? 0.27 : 0.81,
+          rand() > 0.72 ? lichen : ash,
+        );
+      }
+      if (i !== 3) fragment(x, h + 0.03, z + 0.36, 0.18 + 0.12 * rand());
+    }
+    // A hollow feed eye, a cut-away rim and radial dressing grooves.
+    form(
+      [
+        [-0.48, 0.61, 0.6],
+        [0.179, 0.63, 0.604],
+        [0.23, 0.592, 0.584],
+      ],
+      shale,
+      19,
+    );
+    const broken = site.wear * 1.35 + 0.76;
+    const disk = (r: number, h: number, a: number): P => [
+      r * sin(a) + 0.045,
+      h + 0.036 * cos(a),
+      r * cos(a) + 0.051,
+    ];
+    for (let i = 0; i < 30; i++) {
+      const a = (i * PI) / 15,
+        b = ((i + 1) * PI) / 15;
+      const radius = (t: number) =>
+        0.569 - 0.184 * Math.max(0, 1 - 4 * Math.abs(t - broken));
+      const outer = (t: number, h: number) => disk(radius(t), h, t);
+      const ring = (r: number, h: number) => [disk(r, h, a), disk(r, h, b)];
+      const profile = [
+        ring(0.112, 0.238),
+        ring(0.112, 0.46),
+        ring(0.145, 0.492),
+        [outer(a, 0.476), outer(b, 0.476)],
+        [outer(a, 0.242), outer(b, 0.242)],
+      ];
+      for (let j = 1; j < profile.length; j++) {
+        const [p, q] = profile[j - 1],
+          [r, s] = profile[j];
+        const shade = j === 1 ? dark : j === 4 ? shale : light;
+        face(p, r, q, shade);
+        face(r, s, q, shade);
+      }
+      if (i % 2 === 0 && Math.abs(a - broken) > 0.41) {
+        const p = disk(0.188, 0.502, a),
+          q = disk(0.188, 0.502, a + 0.075),
+          r = disk(0.52, 0.492, a + 0.182),
+          s = disk(0.52, 0.492, a + 0.218);
+        face(p, q, r, shale);
+        face(q, s, r, shale);
+      }
+    }
+    // Remains of a fired storage jar. The rim is missing one side.
+    const clay = 0x9c5e3b;
+    const jar = (a: number, r: number, h: number): P => [
+      -0.93 + sin(a) * r,
+      h,
+      0.04 + cos(a) * r,
+    ];
+    for (let i = 0; i < 15; i++) {
+      const a = (2 * PI * i) / 15,
+        b = (2 * PI * (i + 1)) / 15;
+      const profile: XY[] = [
+        [0.128, -0.32],
+        [0.197, 0.05],
+        [0.314, 0.32],
+        [0.31, 0.42],
+        [0.286, 0.47],
+        [0.194, 0.56],
+        [0.19, 0.608],
+        [0.161, 0.61],
+        [0.143, 0.44],
+      ];
+      for (let j = 1; j < profile.length; j++) {
+        if (j > 3 && i >= 9 && i < 14) continue;
+        const [r, h] = profile[j - 1],
+          [u, v] = profile[j];
+        const tone = j === 4 ? 0xdbc598 : j === 8 ? dark : clay;
+        face(jar(a, r, h), jar(b, r, h), jar(a, u, v), tone);
+        face(jar(b, r, h), jar(b, u, v), jar(a, u, v), tone);
+      }
+    }
+    form(
+      [
+        [0.29, 0.21, 0.21, -0.93, 0.04],
+        [0.327, 0.271, 0.271, -0.93, 0.04],
+      ],
+      dark,
+      10,
+    );
+    for (let i = 0; i < 4; i++)
+      fragment(0.62 + 0.16 * i, 0.05, 0.22 * i, 0.18 + 0.19 * rand());
+  } else if (site.kind === "channel") {
+    // A narrow dry leat made of six socketed blocks. Fluting and pale mineral
+    // lines continue through the broken section, then stop in open ground.
+    site.levels.forEach((y, i) => {
+      const z = (i - 2.5) * 0.8;
+      const outline: XY[] = [
+        [-0.5, -0.51],
+        [0.5, -0.51],
+        [0.52, 0.118],
+        [0.46, 0.163],
+        [0.308, 0.165],
+        [0.225, 0.061],
+        [0.119, 0.012],
+        [0, 0],
+        [-0.119, 0.012],
+        [-0.225, 0.061],
+        [-0.308, 0.165],
+        [-0.46, 0.163],
+        [-0.52, 0.118],
+      ];
+      if (i === 4) {
+        outline.splice(9, 4, [-0.212, 0.022], [-0.234, -0.07]);
+        outline[0][0] = -0.24;
+      }
+      const wall = (k: number): P[] =>
+        outline.map(([x, h]) => [x, y + h + 0.035 * k, z - 0.395 * k]);
+      const a = wall(1),
+        b = wall(-1);
+      for (let j = 0; j < a.length; j++) {
+        const n = (j + 1) % a.length;
+        const c = j === 4 || j === 9 ? light : j >= 5 && j < 9 ? 0x5c7063 : ash;
+        face(a[j], a[n], b[j], c);
+        face(a[n], b[n], b[j], c);
+      }
+      // Split the end into a base and two lips to leave a real open trough.
+      for (const row of [a, b]) {
+        for (let j = 2; j < 7; j++) face(row[1], row[j + 1], row[j], shale);
+        for (let j = 7; j < row.length - 1; j++)
+          face(row[0], row[j], row[j + 1], shale);
+        face(row[0], row[1], row[7], shale);
+      }
+      if (i === 4 || i === 0 || i === 2) fragment(-0.59, y - 0.18, z, 0.28);
+      if (i === 1 || i === 3) fragment(0.58, y - 0.15, z, 0.23);
+    });
+    const h = site.levels[0];
+    slab(-0.78, 0.78, -2.61, 0.62, h + 0.89, 1.66, shale);
+    slab(-0.82, 0.82, -2.61, 0.67, h + 1.0, 0.157, lichen);
+    // The round outlet is dark and dry.
+    const ring = (r: number, d: number): P[] =>
+      Array.from({ length: 14 }, (_, i) => [
+        r * cos((i * PI) / 7),
+        h + 0.265 + r * sin((i * PI) / 7),
+        d,
+      ]);
+    const socket = ring(0.24, -2.342),
+      rim = ring(0.215, -2.176),
+      bore = ring(0.149, -2.174),
+      hole = ring(0.145, -2.27);
+    join(socket, rim, ash);
+    join(rim, bore, light);
+    join(bore, hole, shale);
+    close(hole, 0x1a211e);
+    sun(0, h + 0.668, -2.297, 0.113);
+  } else if (site.kind === "gauge") {
+    // The lower marks resemble ripples. The last line cuts through the sun.
+    const rim: XY[] = [
+      [-0.47, -0.74],
+      [0.51, -0.74],
+      [0.465, 1.24],
+      [0.213, 1.682],
+      [-0.178, 1.71],
+      [-0.424, 1.56],
+    ];
+    const a: P[] = rim.map(([x, y]) => [x, y, 0.253]);
+    const b: P[] = rim.map(([x, y]) => [x * 1.11, y + 0.064, 0.128]);
+    const c: P[] = rim.map(([x, y]) => [x + 0.042, y - 0.04, -0.296]);
+    close(a, 0x86867a);
+    join(a, b, light, 0.17);
+    join(b, c, shale, 0.28);
+    close(c, ash);
+    sun(-0.07, 1.326, 0.26, 0.187);
+    for (let i = 0; i < 5; i++) {
+      const y = 0.16 + i * 0.184;
+      groove(
+        [
+          [-0.364, y],
+          [-0.268, y + 0.024],
+          [-0.18, y - 0.016],
+          [-0.093, y + 0.021],
+          [-0.022, y],
+        ],
+        0.26,
+        0.025,
+      );
+      for (let j = 0; j <= i; j++)
+        groove(
+          [
+            [0.055 + j * 0.066, y - 0.036],
+            [0.088 + j * 0.066, y + 0.051],
+          ],
+          0.26,
+          0.017,
+        );
+    }
+    groove(
+      [
+        [-0.404, 1.19],
+        [0.385, 1.198],
+      ],
+      0.272,
+      0.03,
+      0x7d492e,
+    );
+    // A later hand has cut a procession carrying jars above the high mark.
+    for (const [x, y] of [
+      [0.128, 1.263],
+      [0.264, 1.308],
+    ]) {
+      groove(
+        [
+          [x - 0.04, y],
+          [x, y + 0.063],
+          [x + 0.038, y + 0.004],
+        ],
+        0.263,
+        0.016,
+      );
+      groove(
+        [
+          [x, y + 0.063],
+          [x, y + 0.148],
+        ],
+        0.263,
+        0.024,
+      );
+      groove(
+        [
+          [x - 0.045, y + 0.062],
+          [x - 0.025, y + 0.119],
+          [x + 0.043, y + 0.074],
+        ],
+        0.263,
+        0.014,
+      );
+      groove(
+        [
+          [x - 0.032, y + 0.159],
+          [x + 0.028, y + 0.159],
+          [x + 0.016, y + 0.19],
+          [x - 0.019, y + 0.19],
+          [x - 0.032, y + 0.159],
+        ],
+        0.264,
+        0.015,
+      );
+    }
+    for (let i = 0; i < 5; i++)
+      fragment(
+        -0.54 + 0.241 * i,
+        0.023,
+        0.255 + 0.12 * rand(),
+        0.21 + 0.18 * rand(),
+      );
+    fragment(0.47, -0.07, -0.127, 0.376);
+  } else if (site.kind === "steps") {
     site.treads.forEach(({ height, left, right }, i) => {
       const v = (4.5 - i) * stride,
         y = height - site.y;

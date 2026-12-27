@@ -1547,9 +1547,16 @@ import { grottoes } from "./grottoes.ts";
   const sites = w.history.nearby(0, 0, 180);
   assert.deepEqual(
     sites.map((s) => s.kind),
-    ["steps", "statue", "carving"],
+    ["steps", "statue", "carving", "gauge", "quern", "channel"],
   );
-  const counts = { steps: 0, carving: 0, statue: 0 };
+  const counts = {
+    steps: 0,
+    carving: 0,
+    statue: 0,
+    channel: 0,
+    gauge: 0,
+    quern: 0,
+  };
   let treads = 0,
     basins = 0;
   for (const seed of [0, 1, -505, 31, 42, 354, 732, 9031]) {
@@ -1560,7 +1567,7 @@ import { grottoes } from "./grottoes.ts";
       for (let j = -3; j <= 3; j++) {
         basins++;
         const entries = world.history.nearby(i * 320, j * 320, 180);
-        assert(entries.length <= (!i && !j ? 3 : 1));
+        assert(entries.length <= (!i && !j ? 6 : 1));
         for (const s of entries) {
           counts[s.kind]++;
           assert(!seen.has(s.id));
@@ -1592,9 +1599,48 @@ import { grottoes } from "./grottoes.ts";
                 );
               treads++;
             }
+          } else if (s.kind === "channel") {
+            assert.equal(s.levels.length, 6);
+            for (const [k, h] of s.levels.entries()) {
+              if (k) {
+                assert(h < s.levels[k - 1]);
+                const joint = place(s, 0, (k - 3) * 0.8);
+                const mid = s.y + (s.levels[k - 1] + h) * 0.5;
+                assert(Math.abs(travel.floorAt(joint.x, joint.z) - mid) < 1e-5);
+              }
+              const q = place(s, 0, (k - 2.5) * 0.8);
+              assert(Math.abs(travel.floorAt(q.x, q.z) - h - s.y) < 0.00001);
+            }
+            const head = place(s, 0, -2.61);
+            p.set(head.x, s.y, head.z);
+            travel.move(p, p.x, p.z);
+            assert(Math.hypot(p.x - head.x, p.z - head.z) > 0.57);
           } else {
             travel.move(p, s.x, s.z);
-            assert(Math.hypot(p.x - s.x, p.z - s.z) > 0.8);
+            assert(
+              Math.hypot(p.x - s.x, p.z - s.z) >
+                (s.kind === "gauge" ? 0.6 : 0.8),
+            );
+            if (s.kind === "gauge") {
+              const offshore = place(s, 0, 3.8);
+              assert(world.floorAt(offshore.x, offshore.z) < 0);
+            }
+            if (s.kind === "quern") {
+              assert.equal(s.levels.length, 7);
+              for (const side of [-1, 1]) {
+                const gap = place(s, side * 0.83, -0.32);
+                p.set(gap.x, s.y, gap.z);
+                travel.move(p, p.x, p.z);
+                assert(Math.hypot(p.x - gap.x, p.z - gap.z) < 0.05);
+                const { x, z } = p;
+                travel.move(p, x, z);
+                assert(Math.hypot(p.x - x, p.z - z) < 1e-5);
+              }
+              const wall = place(s, 2, -0.91);
+              p.set(wall.x, s.y, wall.z);
+              travel.move(p, p.x, p.z);
+              assert(Math.hypot(p.x - wall.x, p.z - wall.z) > 0.57);
+            }
           }
         }
       }

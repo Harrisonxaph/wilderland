@@ -7,11 +7,19 @@ Open [the production game](https://wilderland-three.vercel.app/) in a WebGL 2 br
 Watch for stonework where the grass meets a slope. Some steps end in bare ground. A worn mark appears in more than one place. These discoveries are unmarked and have no interaction prompt or reward. They appear in existing worlds, with a little vegetation and loose stone cleared from the approaches.
 
 <details>
-<summary>Show three discoveries in gameplay screenshots</summary>
+<summary>Reveal six discoveries and the story in their markings</summary>
 
 | Steps | Carving | Statue |
 | --- | --- | --- |
 | [![Steps disappearing into a slope](review/OldSteps.jpg)](review/OldSteps.jpg) | [![A stag cut into rock](review/Hart.jpg)](review/Hart.jpg) | [![A figure among the trees](review/Keeper.jpg)](review/Keeper.jpg) |
+
+| Field wall | High water | Dry channel |
+| --- | --- | --- |
+| [![Hand mill and broken grain jar](review/GrindingStone.jpg)](review/GrindingStone.jpg) | [![Water marks cut into a shore stone](review/HighWater.jpg)](review/HighWater.jpg) | [![Dry stone watercourse on a hillside](review/DryChannel.jpg)](review/DryChannel.jpg) |
+
+On the shore stone, someone cut five rows of ripples. Each row has one more tally than the last. The next line is straight. It cuts through the sun, and just above it two small figures carry jars uphill.
+
+The same sun sits over the mouth of a dry channel. Among the trees, a hooded figure still holds out an empty bowl.
 
 </details>
 
@@ -104,7 +112,7 @@ The default world uses seed 732. Append ?seed=812 to the preview to start or res
 
 ## Architecture
 
-- traces.ts chooses a few dry sites and supplies the same tread heights and widths to foot placement and rendering. relics.ts builds and retires the stone meshes. The map continues to show the surrounding terrain.
+- traces.ts selects slopes, field edges and shorelines. Rendering and movement share the positions of steps, channel blocks and solid stonework. relics.ts builds and retires the stone meshes. The map continues to show the surrounding terrain.
 - weather.ts derives fronts and the timing of thunder from the world seed and saved game time. atmosphere.ts renders the sky. ambience.ts handles procedural audio. wildlife.ts batches nearby flocks, insects and fish. landforms.ts shares seeded site definitions between terrain, water and decorative meshes.
 - world.ts defines biome profiles, seeded integer hashing, elevation, terrain interpolation, habitat suitability, resource IDs and real-time regeneration intervals. Five profiles control tree colour, density and scale, ground cover, mineral colour and habitat. Each herb type uses a distinct instanced model. Deposits share low-poly geometry. Natural distribution varies with elevation and local noise. Walking on flowering plants flattens them for five minutes. Tree and mineral timers are available for future interactions. There is no harvesting, crafting, construction, character progression or combat.
 - geology.ts chooses the rock formations and defines cave cross-sections. passage.ts tracks the active floor, side walls, camera and transition through a cave mouth. grottoes.ts builds and streams the rock, crystal and water meshes.
@@ -132,7 +140,7 @@ See VERIFICATION.md for results and open device checks.
 
 [Art sources, licences and limitations](ART.md) · [Verification](VERIFICATION.md) · [Render samples](review/results.json)
 
-Run `npm run visuals` against the local production server to capture 42 real WebGL views. Use `npm run visuals -- --traces` for the three stonework views and [their measurements](review/traces.json). The harness selects known coordinates using local saves in isolated browser contexts. These are rendered gameplay images with no post-processing.
+Run `npm run visuals` against the local production server to capture 45 real WebGL views. Use `npm run visuals -- --traces` for the six stonework views and [their measurements](review/traces.json). The harness selects known coordinates using local saves in isolated browser contexts. These are rendered gameplay images with no post-processing.
 
 | Full vegetation range | Compact vegetation range |
 | --- | --- |

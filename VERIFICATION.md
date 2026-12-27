@@ -9,13 +9,13 @@ The player provisionally passed an earlier iPhone build. Physical frame times fo
 | Check | Result | Evidence |
 | --- | --- | --- |
 | Phase 0 preflight | Pass | Original browser suite completed before migration. No critical regression identified in covered behaviour. |
-| TypeScript and Vite | Pass | 43 modules, 203.12 kB compressed JavaScript. Vite warns about the 729.21 kB uncompressed bundle. |
+| TypeScript and Vite | Pass | 43 modules, 205.21 kB compressed JavaScript. Vite warns about the 734.26 kB uncompressed bundle. |
 | Landforms | Pass | Eight seeds reproduced terrace locations. Checked pool depths and dry lips, a wet and dry point on the tidal shelf, the flooded floor and lower exit of the sinkhole and the depth of the ravine. Confirmed the plume cycle, distance and shelter rules. |
 | Weather | Pass | Eight seeds produced a first-day storm, a flash with delayed thunder, mist that thins at altitude and a nighttime aurora. Checked midnight continuity and suppressed rain and lightning in shelter. The standard and compact rain caps were 2,000 and 1,000 streaks. Chromium suppressed lightning with Reduce Motion enabled and restored it when disabled. Rain continued during the test. |
 | Ambient animals | Pass | Checked 1,250 combinations of position and detail level against all three animal limits and the shared geometry capacity. Fish animation changed over time and reproduced after moving away and returning. Checked wet, sheltered, underwater and daytime behaviour. |
 | Seeded watercourses | Pass | Checked 4,071 centreline samples on 103 courses in six seeds. Verified a sea-level mouth, monotone water heights, wading depths, two drops per course and repeatability after cache eviction. |
 | Hidden places | Pass | Each tested seed has a drop over 18 m high and a dry tree site beside a submerged spring bed. Seed 732 has four falls in the starting window. Moving 3 km on both axes disposed of the large fall, its mist and bow. Checked finite grove positions, distance visibility and hiding while submerged. |
-| Woodland density | Pass | In seed 732 the starting 49 chunks contain 1,084 woodland trees including 172 saplings. The previous build had 1,085 woodland trees. The new placement exclusions clear small approaches to the relics. |
+| Woodland density | Pass | In seed 732 the starting 49 chunks contain 1,083 woodland trees including 171 saplings. Before the stonework update there were 1,085 woodland trees. The new placement exclusions clear small approaches to the relics. |
 | Environmental audio | Pass | Chromium rendered eight three-second 44.1 kHz stereo mixes using OfflineAudioContext. The mixes had distinct RMS levels, nonzero channel differences and peak amplitudes from 0.0540 to 0.1412 on a unit scale. The browser test checked no audio before a gesture, a running context after input and a saved mute setting after reload. These checks do not measure perceived loudness or playback on iPhone. |
 | Underground travel | Pass | In a 1,230 m radius across six seeds, tested 134 cave routes (68 mountain, 38 sea, 22 crystal and six waterfall). Stepped into each, checked headroom along the centre, restored the underground layer and distinguished it from the roof at identical coordinates. Pushed against the far and side bounds and returned to the surface. Both diving probe directions retained 1.1 m depth approaching each sea entrance. |
 | Stone arches | Pass | Checked 91 sampled arches across six seeds. The centre route remained open and contact with a representative support moved the player outside its collision radius. |
@@ -101,12 +101,16 @@ The focused Chromium run used the production build at 960 × 540 and the regular
 | [Worn steps](review/OldSteps.jpg) | 1,382 | 195,747 | 68 |
 | [Carved stag](review/Hart.jpg) | 802 | 111,803 | 49 |
 | [Hooded figure](review/Keeper.jpg) | 1,902 | 176,400 | 56 |
+| [Field wall and hand mill](review/GrindingStone.jpg) | 1,378 | 110,397 | 47 |
+| [Shore stone](review/HighWater.jpg) | 512 | 134,955 | 60 |
+| [Dry channel](review/DryChannel.jpg) | 684 | 112,399 | 49 |
 
-The main counts include the rest of the world and any scheduled shadow work. Each site is a single mesh. These sample counts cannot establish device frame rates. Run `npm run visuals -- --traces` to refresh these views and [the focused data](review/traces.json). The full GitHub Actions run captures all 42 scenarios.
+The main counts include the rest of the world and any scheduled shadow work. Each site is a single mesh. These sample counts cannot establish device frame rates. Run `npm run visuals -- --traces` to refresh these views and [the focused data](review/traces.json). The full GitHub Actions run captures all 45 scenarios.
 
-- Node checked 392 basins across eight seeds. The sample contained 76 stairways, 78 carvings and 86 statues. Tests checked 747 tread centres, the clear walking line, blocking at stone bases, minimum site spacing from spawn, cave separation, deterministic reconstruction and mesh disposal after leaving. The post and chipped step ends share their positions with the movement code.
+- Node checked 392 basins across eight seeds. The sample contained 76 stairways, 78 carvings, 86 statues, 43 dry channels, 10 shore stones and 37 hand mills. Tests checked 747 tread centres, the clear walking line, blocking at stone bases, minimum site spacing from spawn, cave separation, deterministic reconstruction and mesh disposal after leaving. The post and chipped step ends share their positions with the movement code. Checks also cover offshore depth, both corners between the wall and mill, descending channel sections and the walking surface at each joint. A separate comparison with [the first stonework release](https://github.com/Harrisonxaph/wilderland/tree/cc016d4) matched all original site fields for 240 sites in the same eight seeds.
 - Linux WebKit entered the steps from below, climbed, reloaded mid-stair and walked back down. The sampled walking surface was 15.007 m below the flight, 16.138 m before and after reload, 17.408 m above the flight and 15.052 m on return. The test used keyboard movement in a touch-enabled context. Use `python steps_smoke.py` to reproduce it. This test begins near the first tread and does not automate discovery from spawn.
-- The previous build's compressed JavaScript was 198.81 kB. The new build adds about 4.31 kB compressed and no external art files.
+- Linux WebKit also rendered two camera angles at each of the three new sites during development. These checks used software rendering.
+- Before the stonework updates the compressed JavaScript was 198.81 kB. Together the six discoveries add about 6.40 kB compressed and no external art files.
 
 ## Previous graphics baseline
 

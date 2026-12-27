@@ -28,6 +28,9 @@ const traces = [
   ["Woodland", -33.872, -43.255, 12, "Keeper", 1.476],
   ["Mountains", 88.31, 49.941, 14, "Hart", -0.634],
   ["Woodland", -53.036, 45.417, 15, "OldSteps", 0.334],
+  ["Woodland", -53.578, 123.172, 10, "GrindingStone", -1.725, 0, null, 362],
+  ["Coastlands", 58.71, -77.483, 10, "HighWater", 3.065],
+  ["Mountains", 106.146, 111.224, 14, "DryChannel", 0.425, 0, null, 346],
 ];
 const focused = process.argv.includes("--traces");
 const shots = focused
@@ -210,6 +213,9 @@ try {
     if (name === "Keeper") assert.deepEqual(state.traces, ["statue"]);
     if (name === "Hart") assert.deepEqual(state.traces, ["carving"]);
     if (name === "OldSteps") assert.deepEqual(state.traces, ["steps"]);
+    if (name === "GrindingStone") assert.deepEqual(state.traces, ["quern"]);
+    if (name === "HighWater") assert.deepEqual(state.traces, ["gauge"]);
+    if (name === "DryChannel") assert.deepEqual(state.traces, ["channel"]);
     if (state.cave || state.submerged || name === "Traveller")
       assert.deepEqual(state.traces, []);
     const animals = state.animals;
