@@ -8,6 +8,7 @@ import {
   type Weakness,
   type Species,
 } from "./bestiary.ts";
+import { hunt } from "./hunt.ts";
 import { hazards, perimeter } from "./danger.ts";
 import { bowStats, quiver, wear } from "./equipment.ts";
 import { local as settlementPieces } from "./settlement.ts";
@@ -60,6 +61,10 @@ export type Beast = Position & {
   sidestep: number;
   drift: number;
   lunge: number;
+  goal?: Position;
+  idle?: string;
+  avoid?: boolean;
+  young?: boolean;
 };
 export const maximum = (wolf: boolean) => (wolf ? 52 : 24);
 export const fullHealth = (s: Species, elite = false) =>
@@ -143,6 +148,7 @@ export function encounters(
   save: () => void,
   play: (cue: Cue) => void = () => {},
 ) {
+  const trail = hunt(w, l);
   const geometry = obstacles(w, l, changes);
   const herd = new Map<string, Beast>(),
     arrows: Arrow[] = [];
@@ -300,6 +306,7 @@ export function encounters(
     }
     changes[c.id] = Date.now() + (c.elite ? 600000 : 240000);
     herd.delete(c.id);
+    trail.remains(c);
     if (falls.length >= 3) falls.shift();
     falls.push({ c, left: 1.6 });
     const n = c.elite ? 3 : 1;
@@ -447,6 +454,13 @@ export function encounters(
         : 0;
     comboTime = 1.04;
     power =
+      (controls.stance === 2 && c && !c.angry && c.flee <= 0
+        ? weapon === "knife"
+          ? 2.5
+          : bow
+            ? 1.34
+            : 1
+        : 1) *
       (heavy ? 1.52 : chain === 3 ? 1.32 : 1) *
       (sprint && !projectile ? 1.16 : 1) *
       (c && p.y - c.y > 0.7 ? 1.11 : 1);
@@ -635,6 +649,9 @@ export function encounters(
       alert = patrol.leaving
         ? "Prowler withdrawing"
         : "Prowler outside · Shelter or fight";
+    const wasQuiet = !trail.state.rustle;
+    trail.cycle(herd, p, clock, dt, night, noise, concealed, controls.stance);
+    if (wasQuiet && trail.state.rustle) play("pluck");
     const refuge = near(l, p, "fire");
     let pursuing = 0;
     for (const c of herd.values()) {
@@ -670,7 +687,17 @@ export function encounters(
       const territory = data.temper === "territorial";
       const fleeing = (scout && patrol.leaving) || c.retreat > 0;
       const hunting = scout && !patrol.warning && !patrol.leaving;
-      const radius = territory ? (night ? 6 : 4) : night ? 13 : 8.6;
+      const sense = trail.scent(c, p, controls.stance);
+      const defending =
+        territory &&
+        d < 7 &&
+        [...herd.values()].some((b) => b.young && distance(b, c) < 7);
+      const radius = Math.max(
+        (territory ? (night ? 6 : 4) : night ? 13 : 8.6) * sense,
+        defending ? 6 : trail.state.noise * 0.7,
+      );
+      if (!c.angry && data.form === "lynx" && l.effects?.light && d < 7)
+        c.retreat = 1.1;
       const alerted = c.provoked > 0 || c.alarm > 0;
       const detects =
         d <
@@ -740,9 +767,10 @@ export function encounters(
         }
         continue;
       }
-      const audible = noise * (concealed ? 0.77 : 1);
+      const audible = trail.state.noise;
       const visible =
-        d < (concealed ? 2.45 : night ? 3.5 : 5) && !geometry.obscured(c, p);
+        d < sense * (concealed ? 2.45 : night ? 3.5 : 5) &&
+        !geometry.obscured(c, p);
       const panicked =
         fleeing || (!c.wolf && (d < audible || visible || c.flee > 0) && !safe);
       if (!c.wolf && !safe && !panicked && noise > 0 && d < audible + 3) {
@@ -750,13 +778,20 @@ export function encounters(
         c.moving = false;
         continue;
       }
-      const goal = c.angry || panicked ? p : (repel ?? c.home);
+      if (
+        !panicked &&
+        !c.angry &&
+        !repel &&
+        ["sleep", "graze", "drink", "feeding"].includes(c.idle || "")
+      )
+        continue;
+      const goal = c.angry || panicked ? p : (repel ?? c.goal ?? c.home);
       const home = goal === c.home;
       const yaw =
         home && distance(c, c.home) < 4
           ? Math.sin(c.home.x + c.stride * 0.19 + clock * 0.065) * 3
           : Math.atan2(goal.x - c.x, goal.z - c.z) +
-            (panicked || repel ? Math.PI : 0);
+            (panicked || repel || (!c.angry && c.avoid) ? Math.PI : 0);
       const pace = panicked
         ? c.wolf
           ? 2.45
@@ -767,7 +802,13 @@ export function encounters(
             : 3.5
           : repel
             ? 2
-            : 0.64;
+            : c.idle === "flee"
+              ? 4
+              : c.idle === "stalk"
+                ? 2.35
+                : c.idle === "herd"
+                  ? 1.35
+                  : 0.64;
       const flank = c.angry && pursuing === 2 && d > 3 ? 0.52 * c.sidestep : 0;
       // Try the preferred tangent first when following a rock or trunk.
       // Keep that handedness until another obstacle forces a change.
@@ -852,6 +893,7 @@ export function encounters(
     guard,
     dodge,
     revive,
+    trail,
     falls,
     bursts,
     controls,

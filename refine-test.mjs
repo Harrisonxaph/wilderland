@@ -29,7 +29,7 @@ const transfer = (life) =>
 const quiet = () => {};
 function duel(weapon = "sword", z = -1.4) {
   const l = restore();
-  give(l, { [weapon]: 1, buckler: 1, arrow: 5 });
+  give(l, { [weapon]: weapon === "knife" ? 0 : 1, buckler: 1, arrow: 5 });
   use(l, weapon);
   use(l, "buckler");
   const e = encounters(flat, l, {}, quiet, quiet);
@@ -81,4 +81,34 @@ function duel(weapon = "sword", z = -1.4) {
   bow.step(40);
   assert(bow.c.hp < 260);
   console.log("PASS 5.1 combos, bash, throw, focus and charged hits");
+}
+
+import { designs, fabricate } from "./craftwork.ts";
+{
+  const { l, e, c } = duel("knife");
+  let hunt = e.trail;
+  give(l, { log: 1, fiber: 3 });
+  assert.match(fabricate(l, p, 0), /Made/);
+  assert.match(hunt.action(c, "snare"), /active/);
+  hunt.cycle(e.herd, p, 1, 0.6, false, 6, true, 2);
+  assert(c.stagger > 2 && hunt.state.noise < 3);
+  hunt.remains(c);
+  assert.match(hunt.action(c, "read"), /Tooth/i);
+  assert(l.bag.tooth === 1 && l.bag.bone === 1);
+  assert.equal(transfer(l).bag.tooth, 1);
+  const prey = { ...c, id: "other", species: "stag", wolf: false, x: c.x + 4 };
+  e.herd.set(prey.id, prey);
+  c.angry = false;
+  c.flee = 0;
+  hunt.cycle(e.herd, p, 1, 1, false, 0, false, 0);
+  assert.equal(prey.idle, "flee");
+  assert.equal(c.idle, "stalk");
+  console.log("PASS 5.2 stalking, flight, tracks, snare and skinning");
+}
+for (const [i, d] of designs.entries()) {
+  const l = restore();
+  give(l, d.cost);
+  if (d.at) l.stations[d.at] = p;
+  assert.match(fabricate(l, p, i), /Made/, d.out);
+  assert(transfer(l).bag[d.out]);
 }

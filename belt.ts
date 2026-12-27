@@ -1,5 +1,7 @@
 /// <reference types="vite/client" />
 import "./belt.css";
+import { designList, fabricate } from "./craftwork.ts";
+import type { Position } from "./provisions.ts";
 import { info, items, use, type Item, type Survival } from "./provisions.ts";
 import { ranged, type Encounters } from "./encounters.ts";
 import { arm } from "./bestiary.ts";
@@ -55,6 +57,9 @@ export function belt(
   pause: () => void,
   save: () => void,
   notice: (s: string) => void,
+  p: Position,
+  land: () => boolean,
+  play: (cue: "pluck") => void,
 ) {
   const config = read(),
     body = document.body;
@@ -62,7 +67,7 @@ export function belt(
     "beforeend",
     `<div id="tactics"><button aria-label="Quick gear" id="quick">✥</button><button id="focus" aria-label="Lock target">◎</button><button id="pace" aria-label="Travel stance">Run</button></div>
  <div id="foeDir" hidden>▲</div><div id="charge" hidden></div><div id="statusStrip"></div>
- <dialog id="ready"><div class="beltHead"><b>Expedition belt</b><button id="tune">Arrange</button><button id="dismiss">Done</button></div><div id="beltPanel"></div></dialog>`,
+ <dialog id="ready"><div class="beltHead"><b>Expedition belt</b><button id="field">Field</button><button id="tune">Arrange</button><button id="dismiss">Done</button></div><div id="beltPanel"></div></dialog>`,
   );
   const get = (id: string) => document.getElementById(id)!;
   const menu = get("ready") as HTMLDialogElement,
@@ -153,9 +158,39 @@ export function belt(
         }),
     );
   }
+  function field(msg = "") {
+    const s = foes.trail.state;
+    get("tune").textContent = "Arrange";
+    panel.innerHTML = `<div class="kitIndex"><div id="fieldNote" role="status">${msg || "Wind to " + ["S", "SE", "E", "NE", "N", "NW", "W", "SW"][(Math.round((s.wind * 4) / Math.PI) + 8) % 8] + " · Noise " + s.noise.toFixed(1) + " m" + (s.cover ? " · In cover" : "")}</div>
+ <div class="choices">${[
+   ["read", "Inspect / skin"],
+   ["call", "Call"],
+   ["bait", "Bait"],
+   ["snare", "Snare"],
+   ["scope", s.zoom ? "Lower glass" : "Far glass"],
+ ]
+   .map(([id, name]) => `<button data-field="${id}">${name}</button>`)
+   .join("")}</div>
+ <p>Walk into the wind in Sneak. Approach remains and tracks to inspect them. Set a lure and withdraw.</p>
+ <details open><summary>Field patterns</summary><div class="plans">${designList(l)}</div></details></div>`;
+  }
+  get("field").onclick = () => field();
   panel.onclick = (e) => {
     const b = (e.target as HTMLElement).closest("button")?.dataset;
     if (!b) return;
+    if (b.field || b.make) {
+      if (!land()) return field("Find dry ground");
+      const msg = b.field
+        ? foes.trail.action(p, b.field)
+        : fabricate(l, p, +b.make!);
+      if (b.field === "call" && msg === "call active") play("pluck");
+      save();
+      if (msg.startsWith("Glass ")) {
+        menu.close();
+        notice(msg);
+      } else field(msg);
+      return;
+    }
     if (b.pick) return choose(+b.pick);
     if (b.set) {
       let k = b.set as "auto";
@@ -229,6 +264,9 @@ export function belt(
         "⚡ " +
         c +
         "  ·  " +
+        (foes.controls.stance === 2
+          ? "Noise " + foes.trail.state.noise.toFixed(1) + " m · "
+          : "") +
         (foes.locked ? "Focus · " : "") +
         Object.entries(l.effects ?? {})
           .slice(0, 2)

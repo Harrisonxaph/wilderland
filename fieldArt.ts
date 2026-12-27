@@ -1000,6 +1000,31 @@ export function fieldArt(
   );
   trail.frustumCulled = false;
   group.add(trail, flecks);
+  const signs = new T.InstancedMesh(
+    new T.IcosahedronGeometry(1, 0),
+    new T.MeshStandardMaterial({ roughness: 1 }),
+    240,
+  );
+  signs.frustumCulled = false;
+  group.add(signs);
+  function mark(
+    x: number,
+    y: number,
+    z: number,
+    sx: number,
+    sy: number,
+    sz: number,
+    a: number,
+    col: number,
+  ) {
+    if (signs.count >= 240) return;
+    dot.position.set(x, y, z);
+    dot.scale.set(sx, sy, sz);
+    dot.rotation.set(0, a, 0.05);
+    dot.updateMatrix();
+    signs.setMatrixAt(signs.count, dot.matrix);
+    signs.setColorAt(signs.count++, color.setHex(col));
+  }
   const edgePoint = new T.Vector3();
   let samples = 0;
   function update(
@@ -1014,6 +1039,76 @@ export function fieldArt(
     blocked = false,
   ) {
     group.visible = !hidden;
+    signs.count = 0;
+    for (const t of foes.trail.signs) {
+      if (distance(p, t) > 19 || t.type === "call") continue;
+      const { x, y, z, angle: a, type: k } = t;
+      if (k === "spoor" || k === "scrape" || k === "grazing") {
+        for (const side of [-1, 1])
+          mark(
+            x + side * 0.075 * cos(a),
+            y + 0.037,
+            z - side * 0.075 * sin(a),
+            0.046,
+            0.025,
+            k === "scrape" ? 0.24 : 0.11,
+            a + 0.22 * side,
+            k === "grazing" ? 0xc19e45 : 0x473426,
+          );
+      } else if (k === "nest" || k === "snare" || k === "den") {
+        const r = k === "den" ? 0.65 : 0.28;
+        for (let i = 0; i < 8; i++) {
+          const b = i * Math.PI * 0.25;
+          mark(
+            x + sin(b) * r,
+            y + 0.05,
+            z + cos(b) * r,
+            r * 0.56,
+            k === "den" ? 0.45 : k === "nest" ? 0.11 : 0.04,
+            r * 0.21,
+            b,
+            k === "snare" ? 0xeedc98 : 0x846943,
+          );
+        }
+        if (k !== "snare")
+          mark(
+            x,
+            y + 0.07,
+            z,
+            r,
+            0.07,
+            r,
+            0,
+            k === "den" ? 0x211917 : 0xf2e9c2,
+          );
+      } else {
+        if (k !== "antler")
+          mark(
+            x,
+            y + 0.12,
+            z,
+            0.25,
+            0.2,
+            k === "carcass" ? 0.49 : 0.18,
+            a,
+            0x883f32,
+          );
+        if (k !== "bait")
+          for (let j = 0; j < 4; j++)
+            mark(
+              x + 0.09 * j,
+              y + 0.14,
+              z,
+              0.044,
+              0.07,
+              0.29,
+              a + j * 0.3,
+              0xe6dbad,
+            );
+      }
+    }
+    signs.instanceMatrix.needsUpdate = true;
+    if (signs.instanceColor) signs.instanceColor.needsUpdate = true;
     const coat = l.gear.coat;
     if (coat && !armour.has(coat)) {
       const mesh = new T.Mesh(
@@ -1135,7 +1230,7 @@ export function fieldArt(
       mesh.count = 0;
       for (const c of foes.herd.values()) {
         if (c.species !== id || distance(p, c) > 33) continue;
-        const size = beasts[id].size * (c.elite ? 1.18 : 1),
+        const size = beasts[id].size * (c.elite ? 1.18 : c.young ? 0.69 : 1),
           move = attacks[beasts[id].pattern];
         const daze = c.stagger > 0 ? Math.sin(time * 23) * 0.12 : 0;
         dot.scale.setScalar(size);
@@ -1148,10 +1243,17 @@ export function fieldArt(
               ? 0.75
               : 0.3;
         const recoil = Math.max(0, c.flash) * 0.56;
+        const resting = !c.angry && !c.moving && c.idle === "sleep";
+        if (resting) dot.scale.y *= 0.57;
+        const grazing =
+          !c.angry &&
+          !c.moving &&
+          ["graze", "drink", "feeding"].includes(c.idle || "");
         const forward = charge * snap - 0.13 * crouch - recoil;
         dot.rotation.set(
           (beasts[id].pattern === "spit" ? -0.29 : 0.21) * crouch -
-            0.14 * snap -
+            0.14 * snap +
+            (grazing ? 0.17 + 0.06 * sin(time * 4) : 0) -
             recoil,
           c.angle +
             (beasts[id].pattern === "sweep" ? snap * 2.7 - crouch * 0.68 : 0),

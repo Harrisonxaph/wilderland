@@ -42,3 +42,13 @@ body.ctl-raised{--foot: max(9vh,env(safe-area-inset-bottom),31px)}
  #statusStrip{display:none}
  .wheel{height:230px}
 }
+
+#ready .beltHead{position:sticky;top:-12px;padding-block:5px;z-index:2;background:#112528}
+#ready .kitIndex{font:15px/1.45 Georgia;text-align:left}
+#ready details{margin-top:10px}
+#ready summary{padding:12px;color:#f4dd99;background:#ffffff0e;border-radius:10px;cursor:pointer}
+#ready .plans{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(174px,100%),1fr));gap:6px;margin-top:6px}
+#ready .plans button{display:block;line-height:1.4;text-align:left}
+#ready .plans small{display:block;color:#d7e4da}
+#fieldNote{padding:10px;color:#e7c58b;position:sticky;top:44px;background:#142e2e;z-index:1}
+#ready .choices{justify-content:flex-start}

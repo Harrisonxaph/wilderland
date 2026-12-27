@@ -52,6 +52,9 @@ try {
   await page.tap("#pace");
   await page.tap("#quick");
   await snap("Wheel");
+  await page.tap("#field");
+  await page.tap('[data-field="read"]');
+  await snap("Field");
   await page.tap("#tune");
   await page.tap('[data-set="left"]');
   await page.tap('[data-store="0"]');
