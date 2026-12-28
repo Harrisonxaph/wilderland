@@ -1,3 +1,4 @@
+import { charts } from "./cartography.ts";
 import { ruinsLog } from "./ruinsLog.ts";
 import { measureCost } from "./meter.ts";
 import { historical, type Niche } from "./calendar.ts";
@@ -245,6 +246,7 @@ export function atlas(
   overlay.setAttribute("aria-label", "Known discoveries");
   get("center").after(overlay);
   overlay.onchange = () => draw();
+  let search: Point | undefined;
   function draw() {
     const w = (canvas.width = canvas.clientWidth * 2),
       h = (canvas.height = canvas.clientHeight * 2);
@@ -326,6 +328,21 @@ export function atlas(
         ctx.fillText("✧ " + title, px, pz);
       }
     }
+    if (search) {
+      ctx.save();
+      ctx.strokeStyle = "#ffdf80";
+      ctx.fillStyle = "rgba(233,184,78,.13)";
+      ctx.setLineDash([7, 6]);
+      ctx.lineWidth = 2;
+      ctx.fillRect(u(search.x - 56), v(search.z - 56), 112 * zoom, 112 * zoom);
+      ctx.strokeRect(
+        u(search.x - 56),
+        v(search.z - 56),
+        112 * zoom,
+        112 * zoom,
+      );
+      ctx.restore();
+    }
     ctx.strokeStyle = "white";
     ctx.lineWidth = 2;
     ctx.strokeRect(u(spot.x) - 9, v(spot.z) - 9, 18, 18);
@@ -371,6 +388,7 @@ export function atlas(
         : "Unexplored";
   }
   function center() {
+    search = undefined;
     x = data.x;
     z = data.z;
     spot = { x, z };
@@ -533,8 +551,34 @@ export function atlas(
           draw();
         };
     }
+    const maps = charts(world, data.changes);
     const ruins = ruinsLog(world, data.changes);
-    get("indexPane").hidden = !notes.length && !ruins.length;
+    function chart(i: number) {
+      read();
+      const m = maps[i];
+      get("caption").textContent = "Lost journal · " + m.id;
+      get("sketch").setAttribute(
+        "d",
+        "M8 8l22 6 21-6 20 6v34l-20-5-21 5-22-5zM30 14v34M51 8v35M15 33q3-17 8-3t16-1l4-6m13 5 9 8m0-8-9 8",
+      );
+      get("noteTitle").textContent = m.name;
+      get("prose").textContent =
+        (m.read ? m.caption + " " : "") +
+        m.hint +
+        " · The dashed square covers 112 metres. Use Journey → Charts at the site.";
+      show.hidden = false;
+      show.onclick = () => {
+        x = m.x;
+        z = m.z;
+        search = { x, z };
+        spot = { x, z };
+        label.value = m.name + " area";
+        zoom = 1;
+        folio.close();
+        draw();
+      };
+    }
+    get("indexPane").hidden = !notes.length && !ruins.length && !maps.length;
     function district(n: number) {
       const q = ruins[n];
       read();
@@ -572,10 +616,11 @@ export function atlas(
     const groups = new Set(notes.map((n) => catalogue[n.id][0]));
     filter.replaceChildren(
       new Option("All entries", ""),
+      ...(maps.length ? [new Option("Treasure maps", "treasure")] : []),
       ...(ruins.length ? [new Option("Visited ruins", "ruins")] : []),
       ...[...groups].map((name) => new Option(name, name)),
     );
-    filter.hidden = groups.size < 2 && !ruins.length;
+    filter.hidden = groups.size < 2 && !ruins.length && !maps.length;
     filter.onchange = () => {
       let selected: Entry | undefined;
       for (const [i, n] of [...notes].reverse().entries()) {
@@ -588,7 +633,14 @@ export function atlas(
         "[data-district]",
       ))
         row.hidden = !!filter.value && filter.value !== "ruins";
-      if (!selected && ruins.length) district(0);
+      for (const row of subjects.querySelectorAll<HTMLElement>("[data-chart]"))
+        row.hidden = !!filter.value && filter.value !== "treasure";
+      if (
+        filter.value === "treasure" ||
+        (!selected && !ruins.length && maps.length)
+      )
+        chart(0);
+      else if (!selected && ruins.length) district(0);
       else read(selected);
     };
     for (const entry of [...notes].reverse()) {
@@ -610,7 +662,17 @@ export function atlas(
       row.onclick = () => district(i);
       subjects.append(row);
     });
-    if (!notes.length && ruins.length) district(0);
+    maps.forEach((m, i) => {
+      const row = document.createElement("button"),
+        tag = document.createElement("span");
+      row.dataset.chart = m.id;
+      tag.textContent = m.done ? "Recovered" : "Lost journal";
+      row.append(tag, m.name);
+      row.onclick = () => chart(i);
+      subjects.append(row);
+    });
+    if (!notes.length && maps.length) chart(0);
+    else if (!notes.length && ruins.length) district(0);
     else read(notes.at(-1));
     subjects.scrollTo(0, 0);
     folio.scrollTop = 0;

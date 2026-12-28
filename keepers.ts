@@ -1,3 +1,4 @@
+import { fragment } from "./cartography.ts";
 import { lit, setting, turnDial, wingOf } from "./wings.ts";
 import {
   absolute,
@@ -478,6 +479,8 @@ export function expedition(
     else if (f.kind === "cache") loot = { bandage: 1, arrow: 6 };
     else loot = { [mat]: 3, votive: 1, crystal: 1 };
     give(l, loot);
+    if (f.kind === "coffer" || f.kind === "tablet" || f.kind === "offering")
+      fragment(changes, f.id);
     changes[f.id] = forever;
     record(f.kind);
     save();

@@ -1,3 +1,5 @@
+import { charts, decipher, scraps, trace, fragment } from "./cartography.ts";
+import { local } from "./settlement.ts";
 import * as T from "three";
 import { friends, names, active, type Pet } from "./companions.ts";
 import { animal, model } from "./fieldArt.ts";
@@ -112,6 +114,16 @@ function islandArt(w: World, s: Isle) {
         r([a * 1.7, 2, z], [a * 1.5, 2.52, z], 0.15, 0x6ad6ca, 0.012);
       }
   }
+  const post = floor(1, 2);
+  b(1, post + 0.56, 2, 0.45, 1.36, 0.38, stone);
+  for (const sign of [-1, 1])
+    for (let i = 0; i < 3; i++)
+      r(
+        [1 + sign * 0.165, post + 0.69 + i * 0.17, 2.21],
+        [1, post + 0.54 + i * 0.17, 2.21],
+        0.027,
+        0xfbd18b,
+      );
   const y = floor(0, 0);
   b(0, y + 0.26, 0, 0.7, 0.63, 0.52, 0x805236);
   for (const x of [-0.23, 0.23]) b(x, y + 0.26, 0, 0.06, 0.66, 0.55, 0xddad62);
@@ -276,7 +288,9 @@ export function voyages(
         button("Salvage sea chest", () => {
           changes["salvage:" + s.id] = Number.MAX_SAFE_INTEGER;
           give(l, { brineGlass: 1, cord: 2 });
-          say("Brine glass and two lashings recovered");
+          fragment(changes, "drift:" + s.id);
+          const note = decipher(w, p, changes, "journal", s);
+          say("Glass, lashings and lost journal · " + note);
         });
     }
     line(
@@ -344,6 +358,39 @@ export function voyages(
           });
     }
   });
+  pages.set("Charts", () => {
+    const maps = charts(w, changes),
+      parts = scraps(changes).length;
+    line(
+      "Fragments · " +
+        parts +
+        " · Search dungeon offerings, memorials and coffers. Join two pieces, consult a cartographer’s desk or recover an island journal.",
+    );
+    if (parts >= 2)
+      button("Join two fragments", () =>
+        say(decipher(w, p, changes, "scraps")),
+      );
+    if (
+      !inside &&
+      local(l.home, p.x, p.z).some((q) => q.kind === "chart" && range(q, p) < 4)
+    )
+      button("Read settlement charts", () =>
+        say(decipher(w, p, changes, "desk")),
+      );
+    const s = !inside && current();
+    if (s) {
+      if (!changes["salvage:" + s.id])
+        line("Search the sea chest under Sail for a lost journal.");
+      if (changes["seaMap:" + s.id] && !changes["buried:" + s.id])
+        button(
+          changes["rubbing:" + s.id] ? "Search the sand" : "Read inscription",
+          () => say(trace(w, l, p, changes, s)),
+        );
+    }
+    if (maps.length)
+      line("Map → Field notes → Treasure maps shows the search areas.");
+    for (const m of maps) line(m.name + " · " + m.id + " · " + m.hint);
+  });
   pages.set("Animals", () => {
     if (inside) {
       line("Your animals wait outside.");
@@ -362,7 +409,7 @@ export function voyages(
             " m · " +
             (a.x > p.x ? "east" : "west") +
             " and " +
-            (a.z > p.z ? "north" : "south"),
+            (a.z > p.z ? "south" : "north"),
         );
       else button("Feed " + names[a.kind], () => say(pets.feed(a.kind)));
     }
