@@ -1,0 +1,157 @@
+Wilderland 6.5 · Cloud regression excerpts
+Baseline af90afa · gameplay ec0d097
+npm run build and npm test returned 0 at each checkpoint.
+
+Checkpoint 6.5A
+dist/assets/index-CCb7XwOC.js     1,144.79 kB │ gzip: 378.26 kB
+PASS three hulls, shore collision, cargo, repairs, death, recall and 37 islands
+Touch dive, underwater motion, depth reload, upward drag and touch rise passed
+Changing Reduce Motion suppressed lightning without stopping rain
+Blocked ground and ripple images, fallback scene rendered
+
+Checkpoint 6.5B
+dist/assets/index-g3-AE6e5.js     1,152.28 kB │ gzip: 381.28 kB
+PASS three pet species, food, one active, commands, boat transition, blocked recovery, injury, save and death
+PASS three hulls, shore collision, cargo, repairs, death, recall and 37 islands
+Touch dive, underwater motion, depth reload, upward drag and touch rise passed
+Changing Reduce Motion suppressed lightning without stopping rain
+Blocked ground and ripple images, fallback scene rendered
+
+Checkpoint 6.5C
+dist/assets/index-s9YD1oyk.js     1,156.93 kB │ gzip: 383.51 kB
+PASS distinct fragments, chart squares, reachable inscriptions, caches and reimport 264
+PASS three pet species, food, one active, commands, boat transition, blocked recovery, injury, save and death
+PASS three hulls, shore collision, cargo, repairs, death, recall and 37 islands
+Touch dive, underwater motion, depth reload, upward drag and touch rise passed
+Changing Reduce Motion suppressed lightning without stopping rain
+Blocked ground and ripple images, fallback scene rendered
+
+Checkpoint 6.5D
+dist/assets/index-Dl55cKT7.js     1,162.55 kB │ gzip: 385.92 kB
+PASS 1492 event windows, all seven families, cooldowns, cap and expiry
+PASS crafted cutter, fed hound, sailed to Lantern Cave recovered treasure, salvaged event, returned to shore and restored 11.65
+PASS distinct fragments, chart squares, reachable inscriptions, caches and reimport 264
+PASS three pet species, food, one active, commands, boat transition, blocked recovery, injury, save and death
+PASS three hulls, shore collision, cargo, repairs, death, recall and 37 islands
+Touch dive, underwater motion, depth reload, upward drag and touch rise passed
+Changing Reduce Motion suppressed lightning without stopping rain
+Blocked ground and ripple images, fallback scene rendered
+
+Final integrated checks
+dist/assets/index-PfFO_9gq.js     1,164.65 kB │ gzip: 386.65 kB
+PASS 1492 event windows, all seven families, cooldowns, cap and expiry
+PASS crafted cutter, fed hound, sailed to Lantern Cave recovered treasure, salvaged event, returned to shore and restored 11.61
+PASS distinct fragments, chart squares, reachable inscriptions, caches and reimport 264
+PASS three pet species, food, one active, commands, boat transition, blocked recovery, injury, save and death
+PASS three hulls, shore collision, cargo, repairs, death, recall and 37 islands
+PASS 5.6 invalid saves, negative coordinates, recovery and stale tabs
+PASS 5.11 melee migration, hazard grace, station reach, carcasses, map limits and invalid write
+PASS 5.13 pattern tracking, shortages, auto parts, atomic debit, restock limits, escaped labels and angler notes
+PASS 5.14 shelter diagnostics and stable first and second sightings
+PASS continuous starter trip 108 m, gathered wood and ore, crafted fire, returned, restored
+Tool tradeoffs, repair, nine bow and arrow combinations, bites, five fisheries, native cultivation, temporary effects and save checks passed
+732 Meadows  87 recipes + 28 expeditions 98 meals in 2 h 87 harvests · camp -0 -0 bank -84 -100
+732 Woodland  87 recipes + 28 expeditions 98 meals in 2 h 87 harvests · camp -32 -32 bank -122 -58
+732 Mountains  87 recipes + 28 expeditions 98 meals in 2 h 87 harvests · camp -16 56 bank -44 -116
+732 Marshlands  87 recipes + 28 expeditions 98 meals in 2 h 96 harvests · camp 24 -40 bank -144 -70
+732 Coastlands  87 recipes + 28 expeditions 98 meals in 2 h 87 harvests · camp 16 0 bank -144 -122
+31 Meadows  87 recipes + 28 expeditions 98 meals in 2 h 87 harvests · camp -8 8 bank -122 -30
+31 Woodland  87 recipes + 28 expeditions 98 meals in 2 h 87 harvests · camp -24 24 bank -86 -34
+31 Mountains  87 recipes + 28 expeditions 98 meals in 2 h 87 harvests · camp 48 64 bank -44 -114
+31 Marshlands  87 recipes + 28 expeditions 98 meals in 2 h 96 harvests · camp 16 -8 bank -144 -18
+31 Coastlands  87 recipes + 28 expeditions 98 meals in 2 h 87 harvests · camp 24 -40 bank -124 -34
+-505 Meadows  87 recipes + 28 expeditions 98 meals in 2 h 87 harvests · camp -8 -8 bank -76 -30
+-505 Woodland  87 recipes + 28 expeditions 98 meals in 2 h 87 harvests · camp -16 -8 bank -92 44
+-505 Mountains  87 recipes + 28 expeditions 98 meals in 2 h 87 harvests · camp -24 -96 bank -44 -112
+-505 Marshlands  87 recipes + 28 expeditions 98 meals in 2 h 96 harvests · camp 0 -24 bank -132 144
+-505 Coastlands  87 recipes + 28 expeditions 98 meals in 2 h 87 harvests · camp -56 48 bank -144 -54
+Five habitat penalties, weather-safe health and healing, remedies, shelter, timed protection and save checks passed
+Linked storage, batch recipes, atomic rollback, selections and version 1 transfer passed
+All specialist processes, irrigation, fertiliser, orchard, apiary, comfort and weather-safe effects passed
+Field repairs and portable versus hearth cooking passed
+Seasons, rain-dependent mushrooms and single stump timers passed
+Joined rooms, snapped heights, door clearance and structural restore checks passed
+Starter tools, first cabin and full salvage passed in both materials
+Save repair, real seed harvests, interrupted work, fishing, cooking, station packing and regeneration passed
+87 recipe transactions, equipment, stacks, exposure, insulation, hunger, rescue passed
+Melee and projectile hits, terrain props, evasion, wolf bites, stag flight, fire, armour, cooldown and loot passed
+17 field meshes passed [
+Site selection, grouping, old and new world transfers, invalid data, quota and recovery passed
+Blocked shots, melee, ridge and harvested trunk checks, wolf detour, armour and quiver passed
+P95-driven reduction, stable recovery, pixel cap and report grouping passed
+Attack windows, impact geometry, energy, damage, deflection, parry, step and single counters passed
+Temperaments, pursuit, pack limits, retreat, patrol warning, recovery, saved cooldown and elite loot passed
+Seeded biome survey and streaming limits passed { hostiles: 931, elite: 53, species: 17, regions: 5, max: 9 }
+PASS 5.7 elite sight, stealth loot, cooldown, distance, snare streaming and restore
+PASS bait, sneak around moving guard, open pack with no damage 15.1 s
+PASS 5.12 alert blocks loot, search interrupted, stagger and defeated routes
+PASS layouts, collision, guard homes, traps, puzzle, persistence and 6 local materials per floor { sites: 71, yards: 98, chants: 6, materials: 5 }
+PASS roaming candidates on dry ground 83 of 289 wilderness regions
+PASS hart warning, dodge, stage change, damage, loot and safe return. Visible encounter meshes / triangles 14 3570
+PASS kiln warning, dodge, stage change, damage, loot and safe return. Visible encounter meshes / triangles 14 3260
+PASS veil warning, dodge, stage change, damage, loot and safe return. Visible encounter meshes / triangles 14 3448
+PASS wing warning, dodge, stage change, damage, loot and safe return. Visible encounter meshes / triangles 5 1372
+PASS reef warning, dodge, stage change, damage, loot and safe return. Visible encounter meshes / triangles 5 1136
+PASS eight recovered designs, equipment choices and export/import
+PASS resource bonuses and hook timing tradeoff
+PASS scene isolation, guard expiry, occupancy protection and dial warning
+PASS kiln vent, jet interruption, delayed brine and antler collision
+PASS four-element firelight boundary, grounding and alternate claws
+PASS exhausted designs, pins, old inventories, district log, trap timing, preparations, displays and shell lure
+PASS 5.1 combos, bash, throw, focus and charged hits
+PASS 5.2 stalking, flight, tracks, snare and skinning
+PASS 5.3 equipment, costs, four staff elements and backup validation
+PASS 5.4 gate, elevation, shelter, early warning, trap, taming, practice, camp return and meals
+PASS 5.5 storage transaction, gear comparison and species tips
+PASS 5.3 temporary ice, torchlight and crop watering
+PASS periodic damage preserves counter
+PASS 5.9 kits, missing gear, relocation, batches, meals and sprint recovery
+Eight-seed environment survey passed {
+Relic cover, camp precedence, animal clearance and blocked casts passed
+First sightings, immersion, cave interiors, notes and backup validation passed 131
+384 ankle and knee targets, water culling passed
+Dive, hover, seabed, shore and rise passed with 160 camera samples
+40,000 shade texels stable after recentering, sun reversal and tree removal passed
+Wake placement, turn, fixed capacity and decay passed
+256 camera-to-screen samples, orientation changes, resolution drops and pixel cap passed
+Live FPS, weighted average, worst window, P95 and bounded history passed
+Landforms and natural storm cycles on eight seeds, shelter, wildlife motion and 1,250 budget samples passed
+Trace sites, footing, solid bases, deterministic meshes and eviction passed {
+New patches, identity after streaming and expiry, 3D resource queries passed {
+Touch dive, underwater motion, depth reload, upward drag and touch rise passed
+Changing Reduce Motion suppressed lightning without stopping rain
+Blocked ground and ripple images, fallback scene rendered
+
+Additional 6.4 migration fixture and terrain comparison
+PASS three hulls, shore collision, cargo, repairs, death, recall and 37 islands
+PASS 6.4 exported foundation, raft migration, day and map continuity
+PASS 6.4 to 6.5 terrain comparison {
+  dry: 88340,
+  same: 127812,
+  changed: 1793,
+  shallowestModifiedHeight: -1.7571401432500433
+}
+
+Linux WebKit · test:living · 932 × 480 · exit 0
+Scene rows show x, z, sailing, draws and triangles at initial capture. No hardware FPS estimate.
+crossing [518,212,true,55,90516]
+PASS cargo, passenger, anchored reload, disembark
+cove [518,192,false,58,105396]
+PASS journal, event, map, on-foot search and persistent claim
+hound [518,269,false,50,80253]
+PASS hound
+saddle [84.70793049689382,21.925260784570128,false,75,149246]
+PASS saddle
+wreck [-419,271,true,58,89314]
+
+Linux Chromium · test:living · 932 × 480 · exit 0
+Scene rows show x, z, sailing, draws and triangles at initial capture. No hardware FPS estimate.
+crossing [518,212,true,55,90516]
+PASS cargo, passenger, anchored reload, disembark
+cove [518,192,false,59,105596]
+PASS journal, event, map, on-foot search and persistent claim
+hound [518,269,false,50,80253]
+PASS hound
+saddle [84.70793049689382,21.925260784570128,false,75,149246]
+PASS saddle
+wreck [-419,271,true,58,89314]

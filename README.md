@@ -1,6 +1,12 @@
-# Wilderland · Phase 6.4
+# Wilderland · Phase 6.5
 
 Open [the production game](https://wilderland-three.vercel.app/) in a WebGL 2 browser. Move with the left stick or WASD, drag the view to orbit and press ↑ or Space to jump. Enter deep water to swim automatically and walk ashore to leave it. Tap **Pause** to see frame rates or switch on **Show FPS while playing**. Landscape gives the widest view.
+
+## The Living World
+
+Craft a raft, fishing boat or cutter at a workbench. Feed a nearby animal under **Journey → Animals** to take a companion along. Use **Journey → Sail** in deep water to launch. Look for broken masts, pillars or lantern stone. Read **Map → Field notes → Treasure maps** for clues and **Journey → Signs** for passing events.
+
+See the [6.4 audit, 6.5 guide, screenshots and test results](LIVING_WORLD.md).
 
 ## The second stair
 
@@ -58,7 +64,7 @@ Follow the seasons in **Pack → Guide**. Visit a lost workshop, take a clay imp
 
 ![Fishing for ice char in the high rivers](review/IceChar.jpg)
 
-Open **Pack → Craft** to compare all 86 recipes. Start with any mixed seam and some fallen wood. Choose iron for faster bulk extraction or bronze for lower stamina costs and precise cuts. Add bellows, a jig or a condenser to permanent workstations. Equip arrows and bait from **Inventory → Gear**. Repair worn equipment in **Smithing** at a forge.
+Open **Pack → Craft** to compare all 87 recipes. Start with any mixed seam and some fallen wood. Choose iron for faster bulk extraction or bronze for lower stamina costs and precise cuts. Add bellows, a jig or a condenser to permanent workstations. Equip arrows and bait from **Inventory → Gear**. Repair worn equipment in **Smithing** at a forge.
 
 Open **Pack → Guide** for the two habitats in your biome, local supplies and the trail incense recipe. All eight professions contribute to portable protection against pollen, spores, midges, sea spray and wind chill. The fire bow lights incense without displacing your weapon. Equip a fly rod to target any regional fish from any fishable bank.
 
