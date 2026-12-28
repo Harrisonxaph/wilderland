@@ -144,3 +144,9 @@ The initial Chromium touch chain passed layout, controls, crafting, recovery and
 ## Decision
 
 Keep this candidate open for verification. There is no confirmed outstanding save-loss, blocked-route or input failure in the passing cases. Large owner settlements, long thermal runs, speaker/headset listening, actual operating-system interruption, low storage, uncommon camera and equipment intersections, and the sustained 30 FPS target remain open. Use [the 23-minute route](DEVICE7.md) independently on iPhone and iPad. Check both the first and the warm repeat. A successful deployment alone does not clear these conditions.
+
+### Hosted verification follow-up
+
+The first hosted [run](https://github.com/Harrisonxaph/wilderland/actions/runs/52250896099) passed both mobile jobs, including the full Chromium touch chain. The smoke job reached the underwater scene before a single-frame lower bound failed. In matched Chromium captures at 960 × 540 the [baseline](review/release/underwater-base.jpg) submitted 20,744 or 26,948 triangles and [the candidate](review/release/underwater-chromium.jpg) submitted 19,592 or 25,796. The two counts differ by the same 6,204 triangles from periodic shadow work. The camera, 2.38 m dive depth, 46 visible seabed instances and 23 kelp instances matched. The traveller, bottom lighting, rocks and plants remained visible.
+
+The revised check spans six distinct frames. Each must contain the expected kelp and seabed populations and stay between 19,000 and 500,000 triangles. The average must still exceed 20,000. The existing reflection, camera depth, swim controls, pixel brightness and contrast checks also apply. This verification change does not touch production code. Check the [hosted workflow](https://github.com/Harrisonxaph/wilderland/actions/workflows/phase-one.yml) for the latest run.

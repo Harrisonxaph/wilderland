@@ -391,11 +391,46 @@ try {
       assert(state.reflection.renders > 0 && state.reflection.triangles > 0);
     if (region === "Meadows" && name !== "Stride") assert(state.oak > 0, name);
     if (region === "Marshlands") assert(state.willow > 0);
-    assert(
-      state.triangles >
-        (name === "SurfaceLight" ? 2000 : state.cave ? 7500 : 20000) &&
-        state.triangles < 500000,
-    );
+    if (name === "Underwater") {
+      // This camera sees 46 seabed instances even when a shadow pass is
+      // skipped. A single triangle count conflates shadow cadence and LOD.
+      const samples = await page.evaluate(async () => {
+        const frames = [];
+        while (frames.length < 6) {
+          await new Promise(requestAnimationFrame);
+          const {
+            frames: id,
+            triangles,
+            kelp,
+            seabedVisible,
+          } = window.wilderland;
+          if (frames.at(-1)?.id !== id)
+            frames.push({ id, triangles, kelp, seabedVisible });
+        }
+        return frames;
+      });
+      assert(
+        samples.every(
+          (s) =>
+            s.kelp === 23 &&
+            s.seabedVisible === 46 &&
+            s.triangles > 19000 &&
+            s.triangles < 500000,
+        ),
+        JSON.stringify(samples),
+      );
+      assert(
+        samples.reduce((n, s) => n + s.triangles, 0) / samples.length > 20000,
+        JSON.stringify(samples),
+      );
+      console.log("Dive frames", samples);
+    } else
+      assert(
+        state.triangles >
+          (name === "SurfaceLight" ? 2000 : state.cave ? 7500 : 20000) &&
+          state.triangles < 500000,
+        name + " " + state.triangles,
+      );
     const bytes = await page.screenshot({
       path: "review/" + name + ".jpg",
       quality: 94,

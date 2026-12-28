@@ -280,3 +280,35 @@ PASS culled forest, complete shadow suffix and camera rotation
 PASS 60 repeated dungeon crossings, two live interior geometries, both released on departure
 PASS 120 greatblade poses, maximum simulated grip spacing error in metres 3.885780586188048e-16
 PASS duration weighted exported report summary
+
+WebKit dive and motion rerun
+Dive frames [
+  { id: 5, triangles: 25796, kelp: 23, seabedVisible: 46 },
+  { id: 6, triangles: 19592, kelp: 23, seabedVisible: 46 },
+  { id: 7, triangles: 25796, kelp: 23, seabedVisible: 46 },
+  { id: 8, triangles: 19592, kelp: 23, seabedVisible: 46 },
+  { id: 9, triangles: 25796, kelp: 23, seabedVisible: 46 },
+  { id: 10, triangles: 19592, kelp: 23, seabedVisible: 46 }
+]
+  name: 'Underwater',
+Stride oak submissions before and after turning 1 3
+  name: 'Stride',
+  name: 'Edelweiss',
+  name: 'Boughs',
+  name: 'Turned',
+
+Chromium dive and motion rerun
+Dive frames [
+  { id: 11, triangles: 25796, kelp: 23, seabedVisible: 46 },
+  { id: 12, triangles: 19592, kelp: 23, seabedVisible: 46 },
+  { id: 13, triangles: 25796, kelp: 23, seabedVisible: 46 },
+  { id: 14, triangles: 19592, kelp: 23, seabedVisible: 46 },
+  { id: 15, triangles: 19592, kelp: 23, seabedVisible: 46 },
+  { id: 16, triangles: 25796, kelp: 23, seabedVisible: 46 }
+]
+  name: 'Underwater',
+Stride oak submissions before and after turning 0 2
+  name: 'Stride',
+  name: 'Edelweiss',
+  name: 'Boughs',
+  name: 'Turned',
