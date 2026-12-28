@@ -1,3 +1,4 @@
+import { lit, setting, turnDial, wingOf } from "./wings.ts";
 import {
   absolute,
   local,
@@ -252,12 +253,19 @@ export function residents(s: District, v?: Layout) {
   if (v) {
     const k = guardianOf(s);
     const units = [
-      encounter("hall:" + s.id, roomPoint(v, 2 * v.hand, -15), a),
-      encounter("deep:" + s.id, roomPoint(v, 0, -34), keepers[k].body, k),
+      encounter("hall:" + v.key, roomPoint(v, 2 * v.hand, -15), a),
+      encounter(
+        "deep:" + v.key,
+        roomPoint(v, v.anchors.boss.x, -34),
+        keepers[k].body,
+        k,
+      ),
     ];
+    if (v.theme?.route === 2)
+      units.push(encounter("patrol:" + v.key, roomPoint(v, 0, -34), a));
     if (fort(s) || s.style === "Meridian" || s.wear > 0.58)
       units.push(
-        encounter("wing:" + s.id, roomPoint(v, -4 * v.far * v.hand, -16), b),
+        encounter("wing:" + v.key, roomPoint(v, -4 * v.far * v.hand, -16), b),
       );
     return units;
   }
@@ -331,20 +339,24 @@ export function fixtures(v: Layout) {
     ...roomPoint(v, u * h, z),
     angle: (s.turn * Math.PI) / 2,
     zone: s.zone,
-    id: kind + ":" + s.id,
+    id: kind + ":" + v.key,
     kind,
     code,
   });
   return [
-    at("coffer", 26, -8),
+    at("coffer", v.anchors.treasure.x * h, v.anchors.treasure.z),
     at("offering", -4 * v.far, -14),
-    at("grate", 0, -22),
+    at("grate", v.theme ? [-4, -12, 12][v.theme.route] : 0, -22),
     at("dial", 11, -14, 0),
     at("dial", 15, -17, 1),
     at("dial", 17, -13, 2),
     at("seal", 13, -10),
     at("cache", -2.4, -17),
-    at("tablet", 32, v.niche === 1 ? -2 : -14),
+    at(
+      "tablet",
+      32,
+      v.theme ? (v.branch === 1 ? -10 : -18) : v.niche === 1 ? -2 : -14,
+    ),
   ];
 }
 const orders = [
@@ -377,6 +389,7 @@ export function expedition(
     breath = 0,
     heat = 0,
     cooling = 0,
+    pulse = 0,
     rest = 0;
   const known = (q: Fixture) => !!changes[q.id];
   function enter(v?: Layout) {
@@ -387,16 +400,47 @@ export function expedition(
     seep = v ? roomPoint(v, (-4 * v.far + 2.55) * v.hand, -13.5) : undefined;
     breath = heat = cooling = 0;
     rest = 2;
+    pulse = 0;
+    if (v) changes["visit:" + v.key] = forever;
+  }
+  function passage(p: Position) {
+    if (!vault) return;
+    const q = relative(vault, p);
+    if (Math.abs(q.z + 4.4) < 1.95)
+      return {
+        swap: true,
+        label: vault.theme
+          ? "Return to the old halls"
+          : "Enter " + wingOf(vault.site).title,
+      };
+    if (vault.theme) {
+      if (Math.hypot(q.x - vault.anchors.boss.x, q.z + 36.2) < 1.8)
+        return { swap: false, label: "Ascend to landing" };
+      if (
+        Math.hypot(
+          q.x - 32 * vault.hand,
+          q.z + (vault.branch === 1 ? 10 : 18),
+        ) < 1.9 &&
+        changes["tablet:" + vault.key] &&
+        l.gear.pick
+      )
+        return { swap: false, label: "Mine through to landing" };
+    }
   }
   function label(f: Fixture) {
     if (f.kind === "tablet") return "Lift the memorial tile";
     if (f.kind === "seal") return "Read the lintel";
     if (f.kind === "dial") {
+      if (vault?.theme && vault.theme.puzzle !== "echo")
+        return (
+          (vault.theme.puzzle === "stars" ? "Align " : "Weigh ") +
+          glyphs[f.code!]
+        );
       const progress =
         vault &&
-        (changes["chord:" + vault.site.id]
+        (changes["chord:" + vault.key]
           ? 2
-          : changes["note:" + vault.site.id]
+          : changes["note:" + vault.key]
             ? 1
             : 0);
       return (
@@ -421,7 +465,7 @@ export function expedition(
   function claim(p: Position) {
     const f = nearest(p);
     if (!f || !vault || !l.hp) return "";
-    const key = vault.site.id,
+    const key = vault.key,
       mat = relics[f.zone].mat;
     const sequence = orders[
       Math.floor(vault.site.wear * orders.length) % orders.length
@@ -429,6 +473,12 @@ export function expedition(
     if (f.kind === "seal") {
       record("seal");
       save();
+      if (vault.theme && vault.theme.puzzle !== "echo")
+        return (
+          (vault.theme.puzzle === "stars"
+            ? "Shift adjacent stars · Light "
+            : "Balance only · ") + lit(setting(vault.site))
+        );
       const reverse = vault.site.style === "Meridian" || fort(vault.site);
       return (
         (reverse ? "Read backwards · " : "Carved in order · ") +
@@ -437,25 +487,40 @@ export function expedition(
     }
     let loot: Stacks;
     if (f.kind === "dial") {
-      const n =
-        changes["chord:" + key] === forever
-          ? 2
-          : changes["note:" + key] === forever
-            ? 1
-            : 0;
-      const picked = f.code!;
-      if (glyphs[picked] !== sequence[n]) {
-        delete changes["note:" + key];
-        delete changes["chord:" + key];
-        save();
-        return "Silent · Read the lintel and begin again";
+      if (vault.theme && vault.theme.puzzle !== "echo") {
+        const id = "lenses:" + key;
+        const n = turnDial(
+          forever - (changes[id] ?? forever),
+          f.code!,
+          vault.theme.puzzle === "stars",
+        );
+        if (n !== setting(vault.site)) {
+          changes[id] = forever - n;
+          save();
+          return "Lit · " + lit(n) + " / Need " + lit(setting(vault.site));
+        }
+        delete changes[id];
+      } else {
+        const n =
+          changes["chord:" + key] === forever
+            ? 2
+            : changes["note:" + key] === forever
+              ? 1
+              : 0;
+        const picked = f.code!;
+        if (glyphs[picked] !== sequence[n]) {
+          delete changes["note:" + key];
+          delete changes["chord:" + key];
+          save();
+          return "Silent · Read the lintel and begin again";
+        }
+        if (n < 2) {
+          changes[(n ? "chord:" : "note:") + key] = forever;
+          save();
+          return "Chime " + (n + 1) + "/3 · " + sequence[n];
+        }
+        for (const prefix of ["chord:", "note:"]) delete changes[prefix + key];
       }
-      if (n < 2) {
-        changes[(n ? "chord:" : "note:") + key] = forever;
-        save();
-        return "Chime " + (n + 1) + "/3 · " + sequence[n];
-      }
-      for (const prefix of ["chord:", "note:"]) delete changes[prefix + key];
       loot = l.bag.tideDial
         ? { votive: 2, [mat]: 1 }
         : { tideDial: 1, votive: 1 };
@@ -474,6 +539,7 @@ export function expedition(
   }
   function hazard(p: Position, dt: number, safe: boolean, dodge: boolean) {
     rest = Math.max(0, rest - dt);
+    pulse = (pulse + dt) % 5;
     cooling = Math.max(0, cooling - dt);
     if (vault && seep && !safe && !rest && !dodge && distance(p, seep) < 1.54) {
       heat = 0;
@@ -491,13 +557,45 @@ export function expedition(
     } else breath = 0;
     const q = props.find((t) => t.kind === "grate");
     if (
+      vault?.theme &&
+      q &&
+      !known(q) &&
+      !rest &&
+      !cooling &&
+      !safe &&
+      !dodge
+    ) {
+      const d = distance(q, p);
+      heat = pulse >= 2.4 ? 1 : 0;
+      if (d < 5) {
+        const name = relics[q.zone].name;
+        if (pulse < 3.6 || d > 1.58) {
+          if (l.gear.neck === "tideDial")
+            return (
+              name +
+              (pulse < 3.6
+                ? " · Pulse in " + (3.6 - pulse).toFixed(1) + "s"
+                : " · Clear in " + (5 - pulse).toFixed(1) + "s")
+            );
+          return (
+            name +
+            (pulse < 2.4
+              ? " · Cross now"
+              : pulse < 3.6
+                ? " · Flaring"
+                : " · Wait")
+          );
+        }
+      } else return "";
+    }
+    if (
       !q ||
       known(q) ||
       rest ||
       cooling ||
       safe ||
       dodge ||
-      distance(q, p) > 1.22
+      distance(q, p) > (vault?.theme ? 1.58 : 1.22)
     ) {
       heat = 0;
       return "";
@@ -508,7 +606,7 @@ export function expedition(
       return "Fume grate · Immune";
     }
     heat += dt;
-    if (heat < (l.gear.neck === "tideDial" ? 2.55 : 1.55))
+    if (!vault?.theme && heat < (l.gear.neck === "tideDial" ? 2.55 : 1.55))
       return r.name + " · Step clear or disarm";
     heat = 0;
     cooling = 8;
@@ -527,6 +625,7 @@ export function expedition(
   return {
     enter,
     nearest,
+    passage,
     claim,
     hazard,
     label,

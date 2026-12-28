@@ -74,6 +74,7 @@ export function campaign(
   recordFind: (
     id: import("./keepers.ts").Find | import("./keepers.ts").Keeper,
   ) => void,
+  transfer: (swap: boolean) => void,
 ) {
   const life = restore(saved);
   const p = hero.position;
@@ -326,6 +327,13 @@ export function campaign(
   function interact() {
     if (env?.vault && life.hp) {
       if (foes.dodging || foes.cooldown > 0 || foes.guarding) return;
+      const exit = foes.depths.passage(p);
+      if (exit) {
+        transfer(exit.swap);
+        play("bell");
+        save();
+        return;
+      }
       const result = foes.depths.claim(p);
       if (result) {
         play("bell");
@@ -722,15 +730,16 @@ export function campaign(
       foes.hurt,
       fire,
       e.swimming || peaceful,
-      find
-        ? foes.depths.label(find)
-        : pack && skippedPack !== pack
-          ? foes.watch.searching
-            ? "Cancel search"
-            : "Open supply pack"
-          : e.land && props[propIndex]
-            ? home.describe(props[propIndex])
-            : "",
+      foes.depths.passage(p)?.label ||
+        (find
+          ? foes.depths.label(find)
+          : pack && skippedPack !== pack
+            ? foes.watch.searching
+              ? "Cancel search"
+              : "Open supply pack"
+            : e.land && props[propIndex]
+              ? home.describe(props[propIndex])
+              : ""),
       home.protected,
       e,
       active,
@@ -780,7 +789,11 @@ export function campaign(
       return foes.trail.state.rustle > 2.6 ? 12 : foes.trail.state.noise;
     },
     get inspecting() {
-      if (foes.depths.vault && foes.depths.nearest(p)) return true;
+      if (
+        foes.depths.vault &&
+        (foes.depths.passage(p) || foes.depths.nearest(p))
+      )
+        return true;
       for (const c of foes.herd.values()) if (c.keeper && c.angry) return true;
       return false;
     },

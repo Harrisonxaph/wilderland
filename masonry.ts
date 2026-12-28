@@ -1,3 +1,4 @@
+import { wingOf } from "./wings.ts";
 import * as T from "three";
 import { fort, stepY, type District, type Layout, type Wall } from "./depth.ts";
 type P = [number, number, number];
@@ -1161,6 +1162,174 @@ export function* assemble(site: District, plan?: Layout, detail = true) {
     box(0, -0.27, 2.5, 4, 0.27, 5, iron);
     box(0, 0, 5, 4.32, 7, 0.38, 0x90d6f1, 2.27);
     for (const s of [-1, 1]) box(2 * s, 0, 2.5, 0.4, 7, 5, stone);
+    // The inlaid compass on the landing links both interiors in a district.
+    const hue = wingOf(site).ink;
+    for (let k = 0; k < 12; k++) {
+      const p = (i: number): P => {
+        const a = (PI * i) / 6,
+          z = -4.4 + cos(a) * (i % 2 ? 0.55 : 1.34);
+        return [sin(a) * (i % 2 ? 0.55 : 1.34), stepY(z) + 0.11, z];
+      };
+      beam(p(k), p(k + 1), 0.055, hue, 2.2);
+    }
+    if (v.theme) {
+      const { ink, emblem } = v.theme;
+      const bx = v.anchors.boss.x;
+      for (const t of [0, 8]) portal(0, stepY(-t), -t, 1.66, stone);
+      for (const x of [-3.86, 3.86, bx - 3.52, bx + 3.52]) {
+        const z = Math.abs(x) === 3.86 ? -10.07 : -30.39;
+        lamp(x, stepY(z) + 1.7, z + 0.72);
+      }
+      box(bx, stepY(-37), -37.4, 3.1, 1.92, 1.68, stone);
+      for (const i of [-1, 0, 1])
+        shard(
+          bx + i * 0.81,
+          stepY(-37) + 1.92,
+          -37.4,
+          0.39,
+          i ? 1.2 : 2.1,
+          ink,
+        );
+      // Suspended relics, repeated in the chapter house and the lower shrine.
+      for (const [x, z] of [
+        [0, -12],
+        [bx, -32],
+        [-4 * v.far * v.hand, -14],
+        [16 * v.hand, -16],
+      ]) {
+        yield;
+        const y = stepY(z);
+        for (const side of [-1, 1]) {
+          beam([x + side * 2.96, y + 4.4, z], [x, y + 5.94, z], 0.21, bark);
+          beam([x + side * 2.96, y + 4.16, z], [x, y + 5.7, z], 0.046, ink, 2);
+        }
+        function icon(u: number, h: number, r: number) {
+          const a = x + u,
+            b = y + h;
+          beam([a, b, z], [a, y + 6.6, z], 0.039, gold);
+          switch (emblem) {
+            case "flue":
+              taper(a, b, z, r * 0.72, r, 2, iron);
+              taper(a, b - 0.12, z, r * 0.71, r * 0.75, 0.15, ink, 2 * 6, 2.7);
+              for (let i = -1; i <= 1; i++)
+                beam(
+                  [a + i * 0.23, b + 0.2, z + 0.4],
+                  [a + i * 0.23, b + 1.6, z + 0.56],
+                  0.043,
+                  ink,
+                  2,
+                );
+              break;
+            case "bell":
+              taper(a, b, z, r, r * 0.54, r * 1.3, gold);
+              taper(a, b, z, r * 1.1, r * 1.07, 0.11, ink, 12, 2.1);
+              taper(a, b - 0.26, z, 0.11, 0.16, 0.32, cedar);
+              break;
+            case "vial":
+              taper(a, b, z, r * 0.45, r, r, ink, 8, 2);
+              taper(a, b + r, z, r, 0.12, r * 0.73, copper);
+              taper(a, b + r * 1.73, z, 0.12, 0.12, 0.32, gold);
+              break;
+            case "book":
+              for (let i = 0; i < 3; i++)
+                box(a, b + i * 0.37, z, 1.23, 0.056, 0.82, cedar);
+              for (let i = 0; i < 7; i++)
+                box(
+                  a - 0.52 + i * 0.17,
+                  b + 0.06,
+                  z,
+                  0.145,
+                  0.47 + rand() * 0.2,
+                  0.37,
+                  i % 3 ? bark : ink,
+                  i % 3 ? 1 : 2,
+                );
+              break;
+            case "root":
+              for (let i = -2; i <= 2; i++) {
+                beam(
+                  [a, b + 2.4, z],
+                  [a + i * 0.19, b + 0.56, z + i * 0.18],
+                  0.125,
+                  bark,
+                );
+                vines(a + i * 0.19, b + 0.6, z + i * 0.18, 0.9);
+                taper(
+                  a + i * 0.19,
+                  b + 0.39,
+                  z + i * 0.18,
+                  0.045,
+                  0.12,
+                  0.23,
+                  ink,
+                  5,
+                  2,
+                );
+              }
+              break;
+            case "ear":
+              for (let i = 0; i < 7; i++)
+                beam(
+                  [a, b + i * 0.14, z],
+                  [a + (i % 2 ? 1 : -1) * 0.36, b + 0.54 + i * 0.14, z],
+                  0.117,
+                  ink,
+                  1.65,
+                );
+              break;
+            case "prism":
+              for (let i = -1; i <= 1; i++)
+                taper(
+                  a + i * 0.34,
+                  b + 0.35 * Math.abs(i),
+                  z,
+                  0.015,
+                  0.24,
+                  1.42,
+                  ink,
+                  5,
+                  2.2,
+                );
+              break;
+            case "bone":
+              for (const side of [-1, 1])
+                for (let k = 0; k < 6; k++) {
+                  const arc = (i: number): P => [
+                    a + side * 1.43 * sin(0.29 * i),
+                    b + 0.12 + 1.36 * cos(0.29 * i),
+                    z + i * 0.06,
+                  ];
+                  beam(arc(k), arc(k + 1), 0.163 - k * 0.016, limestone);
+                }
+              break;
+            default: {
+              const hive = emblem === "hive",
+                count = hive ? 6 : 28;
+              const pt = (i: number): P => {
+                const angle =
+                  ((2 * PI * i) / count) * (emblem === "shell" ? 2 : 1);
+                const size = r * (emblem === "shell" ? i / count : 1);
+                return [
+                  a + size * sin(angle),
+                  b + 0.69 + size * cos(angle),
+                  z + size * 0.24 * sin(angle),
+                ];
+              };
+              for (let i = 0; i < count; i++)
+                beam(pt(i), pt(i + 1), hive ? 0.109 : 0.062, ink, 2.3);
+              taper(a, b + 0.54, z, 0.19, 0.11, 0.3, gold);
+            }
+          }
+        }
+        for (let i = -1; i <= 1; i++)
+          icon(
+            i * (emblem === "bone" ? 1.38 : 1.21),
+            3.35 + 0.37 * Math.abs(i),
+            i ? 0.46 : 0.72,
+          );
+      }
+      return;
+    }
     for (const t of [0, 8, 20, 28]) portal(0, stepY(-t), -t, 1.66, stone);
     for (const z of [-10.07, -17.93, -30.39, -37.61]) {
       yield;

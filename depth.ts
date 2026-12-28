@@ -1,3 +1,4 @@
+import { wingOf } from "./wings.ts";
 import type { Zone } from "./world.ts";
 type Field = (x: number, z: number) => number;
 export type Point = { x: number; z: number };
@@ -29,7 +30,7 @@ export type District = Point & {
   wear: number;
   walls: Wall[];
 };
-export type VaultSave = { id: string; u: number; v: number };
+export type VaultSave = { id: string; u: number; v: number; wing?: boolean };
 export const threshold = -5;
 export function local(s: District, p: Point) {
   const dx = p.x - s.x,
@@ -312,7 +313,9 @@ export const stepY = (z: number) =>
   -Math.max(0, Math.min(8, -z)) * 0.25 -
   Math.max(0, Math.min(8, -z - 20)) * 0.22;
 const tile = (i: number, j: number) => i * 100 + j;
-export function layout(site: District) {
+export function layout(site: District, wing = false) {
+  const theme = wing ? wingOf(site) : undefined;
+  const key = wing ? "wing:" + site.id : site.id;
   const cells = new Map<number, Cell>(),
     walls: Wall[] = [];
   const hand = site.wear < 0.5 ? -1 : 1;
@@ -327,66 +330,99 @@ export function layout(site: District) {
       for (let j = z; j < z + d; j++)
         cells.set(tile(i * hand, j), { i: i * hand, j, room: name });
   }
-  const hall = fort(site) || site.style === "Meridian" ? 2 : 1;
+  const hall = theme ? 1 : fort(site) || site.style === "Meridian" ? 2 : 1;
   const far = (site.wear * 13) % 1 < 0.5 ? 4 : 5;
   const cross = (site.wear * 19) % 1 < 0.5 ? 2 : 4;
-  room("entry", 0, 0, 1, 2);
-  room("nave", -1, 2, 3, 3);
-  room("passage", 0, 5, 1, 2);
-  room("sanctum", -hall, 7, 2 * hall + 1, 3);
-  // One wing returns to the lowest hall. Its far door is invisible from
-  // the stairs. The opposite wing hides a second turn behind a screen.
-  room("gallery", -far, cross, far - 1, 1);
-  room("annex", -far - 1, 2, 3, 3);
-  room("gallery", -far, 5, 1, 3);
-  room("gallery", -far, 8, far - hall, 1);
-  room("gallery", 2, 3, 2, 1);
-  room("annex", 3, 2, 2, 3);
-  room("passage", 4, 1, 1, 1);
-  room("passage", 5, 1, 1, 1);
-  room("secret", 6, 1, 2, 2);
-  // A dogleg behind the tide chest leads to a votive niche.
-  // Its dead end faces the stairs on one floor and the apse on another.
   const niche = (site.wear * 37) % 1 < 0.5 ? 1 : 2;
-  room("secret", 8, niche, 1, 1);
-  room("secret", 8, niche === 1 ? 0 : 3, 1, 1);
-  // Extend old floors only. A character saved on any legacy tile still has a floor.
-  switch (site.style) {
-    case "Coastlands":
-    case "Marshlands":
+  const offset = theme ? [2, -3, 5][theme.route] : 0;
+  const bx = offset * 4 * hand;
+  const branch = theme && theme.route !== 0 ? 5 : 1;
+  if (theme) {
+    room("entry", 0, 0, 1, 2);
+    room("nave", -1, 2, 3, 3);
+    room("gallery", -far, cross, far - 1, 1);
+    room("annex", -far - 1, 2, 3, 3);
+    room("gallery", 2, 3, 2, 1);
+    room("annex", 3, 2, 3, 3);
+    room("passage", 5, branch, 2, 1);
+    room("secret", 7, branch, 2, 1);
+    room("secret", 8, branch === 1 ? 2 : 4, 1, 1);
+    // South loop, western switchback, or two unequal galleries around an abyss.
+    if (theme.route === 0) {
+      room("passage", -1, 5, 1, 3);
+      room("gallery", 0, 7, 2, 1);
       room("gallery", 4, 5, 1, 4);
-      room("gallery", hall + 1, 8, 3 - hall, 1);
-      if (site.style === "Marshlands") room("annex", 5, 7, 2, 2);
-      break;
-    case "Mountains":
-      room("gallery", -far - 2, 3, 1, 4);
-      room("annex", -far - 1, 6, 1, 1);
-      break;
-    case "Woodland":
-      room("gallery", 6, 3, 1, 3);
-      room("gallery", 4, 5, 2, 1);
-      break;
-    case "Meridian":
-      room("gallery", 6, 3, 1, 6);
-      room("gallery", 3, 8, 3, 1);
-      break;
-    case "Meadows":
-      room("annex", -far - 2, 1, 3, 1);
-      break;
+    } else if (theme.route === 1) {
+      room("passage", -3, 4, 1, 3);
+      room("gallery", 3, 5, 1, 5);
+      room("gallery", -1, 9, 4, 1);
+      room("annex", 0, 7, 2, 1);
+      room("gallery", 1, 8, 1, 1);
+    } else {
+      room("passage", 3, 5, 1, 3);
+      room("gallery", -far, 5, 1, 4);
+      room("gallery", 1 - far, 8, far + 3, 1);
+      room("annex", -2, 7, 2, 1);
+    }
+    room("sanctum", offset - 1, 7, 3, 3);
+  } else {
+    room("entry", 0, 0, 1, 2);
+    room("nave", -1, 2, 3, 3);
+    room("passage", 0, 5, 1, 2);
+    room("sanctum", -hall, 7, 2 * hall + 1, 3);
+    // One wing returns to the lowest hall. Its far door is invisible from
+    // the stairs. The opposite wing hides a second turn behind a screen.
+    room("gallery", -far, cross, far - 1, 1);
+    room("annex", -far - 1, 2, 3, 3);
+    room("gallery", -far, 5, 1, 3);
+    room("gallery", -far, 8, far - hall, 1);
+    room("gallery", 2, 3, 2, 1);
+    room("annex", 3, 2, 2, 3);
+    room("passage", 4, 1, 1, 1);
+    room("passage", 5, 1, 1, 1);
+    room("secret", 6, 1, 2, 2);
+    // A dogleg behind the tide chest leads to a votive niche.
+    // Its dead end faces the stairs on one floor and the apse on another.
+    room("secret", 8, niche, 1, 1);
+    room("secret", 8, niche === 1 ? 0 : 3, 1, 1);
+    // Extend old floors only. A character saved on any legacy tile still has a floor.
+    switch (site.style) {
+      case "Coastlands":
+      case "Marshlands":
+        room("gallery", 4, 5, 1, 4);
+        room("gallery", hall + 1, 8, 3 - hall, 1);
+        if (site.style === "Marshlands") room("annex", 5, 7, 2, 2);
+        break;
+      case "Mountains":
+        room("gallery", -far - 2, 3, 1, 4);
+        room("annex", -far - 1, 6, 1, 1);
+        break;
+      case "Woodland":
+        room("gallery", 6, 3, 1, 3);
+        room("gallery", 4, 5, 2, 1);
+        break;
+      case "Meridian":
+        room("gallery", 6, 3, 1, 6);
+        room("gallery", 3, 8, 3, 1);
+        break;
+      case "Meadows":
+        room("annex", -far - 2, 1, 3, 1);
+        break;
+    }
+    // Extra walkable tiles only. A broken choir aisle or a longer drain
+    // links the side chambers without changing older floors or the secret.
+    const variant = Math.floor(site.wear * 137) % 4;
+    if (variant === 1 || variant === 3) room("gallery", 2, 4, 1, 1);
+    if (variant === 2 || variant === 3) {
+      room("gallery", -far + 2, 3, far - 3, 1);
+      room("gallery", -far + 1, 5, 1, 1);
+    }
+    if (
+      (site.style === "Coastlands" || site.style === "Marshlands") &&
+      variant === 3
+    )
+      room("gallery", 1, 6, 3, 1);
   }
-  // Extra walkable tiles only. A broken choir aisle or a longer drain
-  // links the side chambers without changing older floors or the secret.
-  const variant = Math.floor(site.wear * 137) % 4;
-  if (variant === 1 || variant === 3) room("gallery", 2, 4, 1, 1);
-  if (variant === 2 || variant === 3) {
-    room("gallery", -far + 2, 3, far - 3, 1);
-    room("gallery", -far + 1, 5, 1, 1);
-  }
-  if (
-    (site.style === "Coastlands" || site.style === "Marshlands") &&
-    variant === 3
-  )
-    room("gallery", 1, 6, 3, 1);
   const cell = (x: number, z: number) =>
     Math.abs(x) > 40 || z > 0 || z < -40
       ? undefined
@@ -410,23 +446,45 @@ export function layout(site: District) {
         ),
       );
     }
-  walls.push(wall(15 * hand, -9.6, 2.8, 0.54, 4.1, "screen"));
+  if (!theme) walls.push(wall(15 * hand, -9.6, 2.8, 0.54, 4.1, "screen"));
   for (const a of [-1, 1])
     for (const b of [-1, 1]) {
       walls.push(wall(a * 3.86, -14 + b * 3.93, 1.08, 1.08, 6.54, "post"));
       walls.push(
-        wall(a * (hall * 4 - 0.48), -34 + b * 3.61, 1.18, 1.18, 6.54, "post"),
+        wall(
+          bx + a * (hall * 4 - 0.48),
+          -34 + b * 3.61,
+          1.18,
+          1.18,
+          6.54,
+          "post",
+        ),
       );
     }
-  walls.push(wall(0, -37.4, 3.1, 1.68, 2.1, "apse"));
+  walls.push(wall(bx, -37.4, 3.1, 1.68, 2.1, "apse"));
   // Keep encounter sockets in the same local coordinates as the collision plan.
   const anchors = {
     encounter: { x: 0, z: -14 },
-    boss: { x: 0, z: -34 },
-    treasure: { x: 26 * hand, z: -8 },
+    boss: { x: bx, z: -34 },
+    treasure: theme
+      ? { x: 28 * hand, z: -2 - branch * 4 }
+      : { x: 26 * hand, z: -8 },
     gathering: { x: far * -4 * hand, z: -14 },
     crafting: { x: 16 * hand, z: -16 },
   };
-  return { site, cells, cell, walls, hand, hall, far, niche, anchors };
+  return {
+    theme,
+    key,
+    branch,
+    site,
+    cells,
+    cell,
+    walls,
+    hand,
+    hall,
+    far,
+    niche,
+    anchors,
+  };
 }
 export type Layout = ReturnType<typeof layout>;

@@ -29,6 +29,7 @@ export function depthView(w: World, scene: T.Scene, ground: T.Texture) {
   const lamplight = { value: 0 },
     time = { value: 0 },
     cistern = { value: 0 },
+    axis = { value: 0 },
     span = { value: 3.52 },
     feet = { value: new T.Vector3() };
   for (const mat of [exterior, frost, interior]) {
@@ -38,6 +39,7 @@ export function depthView(w: World, scene: T.Scene, ground: T.Texture) {
         clock: time,
         lamplight,
         cistern,
+        axis,
         span,
         feet,
       });
@@ -48,7 +50,7 @@ export function depthView(w: World, scene: T.Scene, ground: T.Texture) {
           "#include <begin_vertex>\nblock=position;",
         );
       shader.fragmentShader =
-        "varying vec3 block;uniform sampler2D grain;uniform vec3 feet;uniform float clock,span,lamplight,cistern;\n" +
+        "varying vec3 block;uniform sampler2D grain;uniform vec3 feet;uniform float clock,axis,span,lamplight,cistern;\n" +
         shader.fragmentShader.replace(
           "#include <color_fragment>",
           `
@@ -92,10 +94,10 @@ export function depthView(w: World, scene: T.Scene, ground: T.Texture) {
       vec3 n=normalize(cross(dFdx(b),dFdy(b)));
       float endRoom=step(24.,-q.z);
       // Only the two surviving sconces in each hall still throw light.
-      vec3 lamp=vec3(b.x,q.y,q.z)-vec3(mix(3.86,span,endRoom),2.06,mix(-9.33,-29.65,endRoom));
-      vec3 other=vec3(b.x,q.y,q.z)-vec3(-mix(3.86,span,endRoom),2.06,mix(-17.19,-36.87,endRoom));
+      vec3 lamp=vec3(b.x-axis*endRoom,q.y,q.z)-vec3(mix(3.86,span,endRoom),2.06,mix(-9.33,-29.65,endRoom));
+      vec3 other=vec3(b.x-axis*endRoom,q.y,q.z)-vec3(-mix(3.86,span,endRoom),2.06,mix(-17.19,-36.87,endRoom));
       float fire=5.56/(1.+min(dot(lamp,lamp),dot(other,other)));
-      vec3 gem=q-vec3(0.,3.6,-37.);
+      vec3 gem=q-vec3(abs(axis),3.6,-37.);
       vec3 seal=q-vec3(26.,2.8,-11.6);
       float halo=13./(1.+dot(gem,gem))+8./(1.+dot(seal,seal));
       float sky=smoothstep(-8.,4.,q.z);
@@ -207,7 +209,8 @@ export function depthView(w: World, scene: T.Scene, ground: T.Texture) {
       if (plan) {
         const style = plan.site.style;
         const wash =
-          style === "Meridian"
+          plan.theme?.ink ??
+          (style === "Meridian"
             ? 0xc997ff
             : style === "Mountains"
               ? 0xff9e59
@@ -217,18 +220,19 @@ export function depthView(w: World, scene: T.Scene, ground: T.Texture) {
                   ? 0x89ffd3
                   : style === "Coastlands"
                     ? 0x88dbff
-                    : 0xffce98;
+                    : 0xffce98);
         key.color.setHex(wash);
         inside.fog!.color.setHex(wash).multiplyScalar(0.041);
         cistern.value = -4 * plan.far * plan.hand;
+        axis.value = plan.anchors.boss.x;
         span.value = plan.hall * 4 - 0.48;
-        if (prepared?.id === plan.site.id) {
+        if (prepared?.id === plan.key) {
           while (!prepared.geometry) prepare(plan.site);
           hall = build(plan.site, true, prepared.geometry, plan);
           prepared = undefined;
         } else
           hall = build(plan.site, true, architecture(plan.site, plan), plan);
-        hall.userData.id = plan.site.id;
+        hall.userData.id = plan.key;
       }
     }
     if (plan) {

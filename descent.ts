@@ -30,7 +30,7 @@ export function descent(w: World, p: Point, saved?: VaultSave) {
       Number.isFinite(saved.u) &&
       Number.isFinite(saved.v)
     ) {
-      const plan = layout(s),
+      const plan = layout(s, saved.wing === true),
         q = { x: saved.u, z: saved.v };
       if (plan.cell(q.x, q.z) && !separate(q, plan.walls)) {
         vault = plan;
@@ -66,7 +66,15 @@ export function descent(w: World, p: Point, saved?: VaultSave) {
     if (!vault) return;
     const q = qAt(p.x, p.z);
     const landing = absolute(vault.site, 0, threshold + 0.65);
-    return { ...landing, vault: { id: vault.site.id, u: q.x, v: q.z } };
+    return {
+      ...landing,
+      vault: {
+        id: vault.site.id,
+        ...(vault.theme ? { wing: true } : {}),
+        u: q.x,
+        v: q.z,
+      },
+    };
   }
   function floor(x: number, z: number) {
     return vault!.site.y + stepY(qAt(x, z).z);
@@ -155,6 +163,11 @@ export function descent(w: World, p: Point, saved?: VaultSave) {
   return {
     get current() {
       return vault;
+    },
+    transfer(switchHall: boolean) {
+      if (!vault) return;
+      if (switchHall) vault = layout(vault.site, !vault.theme);
+      Object.assign(p, position({ x: 0, z: -3.6 }));
     },
     move,
     floor,

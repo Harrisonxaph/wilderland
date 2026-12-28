@@ -63,6 +63,7 @@ export function readWorld(source: string): Save {
         !s.depth &&
         typeof s.vault.id === "string" &&
         /^-?\d{1,8},-?\d{1,8}$/.test(s.vault.id) &&
+        (s.vault.wing === undefined || typeof s.vault.wing === "boolean") &&
         coordinate(s.vault.u) &&
         Math.abs(s.vault.u) <= 40 &&
         coordinate(s.vault.v) &&

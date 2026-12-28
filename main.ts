@@ -874,6 +874,10 @@ const game = campaign(
     el("#atlas").classList.add("newNote");
     el("#notes").classList.add("newNote");
   },
+  (swap) => {
+    under.transfer(swap);
+    Object.assign(log.data, under.save(p));
+  },
 );
 const sensitivity = touchPreferences();
 log.data.life = game.life;
@@ -1147,7 +1151,7 @@ renderer.setAnimationLoop((t) => {
     (vault
       ? room === "secret"
         ? "The Tide Ledger"
-        : vaultName(vault.site)
+        : (vault.theme?.title ?? vaultName(vault.site))
       : district
         ? names[district.style]
         : (cave?.kind ?? (here ? niches[here.kind][0] : region))) +
