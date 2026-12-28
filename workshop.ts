@@ -2,6 +2,7 @@ import {
   craft,
   info,
   recipes,
+  fieldPlans,
   requirement,
   items,
   type Recipe,
@@ -25,6 +26,7 @@ export function supply(l: Survival, p: Position, enabled: boolean) {
         q.store &&
         q.kind !== "trophy" &&
         q.kind !== "display" &&
+        q.kind !== "reliquary" &&
         canReach(l.home, p, q)
       )
         sources.push(q.store);
@@ -52,7 +54,9 @@ export function order(
     if (opt.components)
       for (const [key, n] of Object.entries(recipe.inputs)) {
         const id = key as Item,
-          sub = recipes.find((q) => q.out === id);
+          sub =
+            recipes.find((q) => q.out === id) ??
+            fieldPlans.find((q) => q.out === id && sim.recovered?.includes(id));
         if (!sub) continue;
         while ((sim.bag[id] ?? 0) < n) {
           const err = run(sub, depth + 1);
@@ -92,11 +96,13 @@ export function order(
     }
     if (opt.equip !== false) Object.assign(l.gear, sim.gear);
     l.recent = sim.recent;
+    if (sim.recovered) l.recovered = sim.recovered;
   }
   return "";
 }
 export const sourceHint = (id: Item) => {
-  const r = recipes.find((r) => r.out === id);
+  const r =
+    recipes.find((r) => r.out === id) ?? fieldPlans.find((r) => r.out === id);
   if (r) return r.craft + " · " + (r.at ? items[r.at].name : "By hand");
   return (
     (

@@ -1,0 +1,219 @@
+Wilderland 6.6 · Selected local regression output and production renderer samples
+For fixtures and interpretation see DEPTH66.md. Baseline zero geometry counts denote missing instrumentation.
+
+--- A ---
+dist/assets/index-xWidMCC4.css       34.57 kB │ gzip:   9.38 kB
+dist/assets/index-MFZ9OBrf.js     1,170.28 kB │ gzip: 388.89 kB
+✓ built in 703ms
+PASS four archive types, three seeds, ordered puzzle, night finds, recipes and reimport
+Packed ground fields repeat and agree with 65,536 baked pixels
+Visible grass vertices retained across 48 views: 341757
+
+--- B2 ---
+dist/assets/index-xWidMCC4.css       34.57 kB │ gzip:   9.38 kB
+dist/assets/index-CkE97hvF.js     1,176.25 kB │ gzip: 391.21 kB
+✓ built in 463ms
+PASS four archive types, three seeds, ordered puzzle, night finds, recipes and reimport
+PASS eight trades, interruption, matched line, alloy, fitted bellows, sockets, ammunition and reforge
+Packed ground fields repeat and agree with 65,536 baked pixels
+Visible grass vertices retained across 48 views: 341757
+
+--- C ---
+dist/assets/index-xWidMCC4.css       34.57 kB │ gzip:   9.38 kB
+dist/assets/index-C7C1HmhL.js     1,182.11 kB │ gzip: 393.51 kB
+✓ built in 656ms
+PASS four archive types, three seeds, ordered puzzle, night finds, recipes and reimport
+PASS eight trades, interruption, matched line, alloy, fitted bellows, sockets, ammunition and reforge
+PASS archive designs, twelve-piece court, tower support, pollination, press, preservation, cold storage and backup
+Packed ground fields repeat and agree with 65,536 baked pixels
+Visible grass vertices retained across 48 views: 341757
+
+--- D ---
+dist/assets/index-xWidMCC4.css       34.57 kB │ gzip:   9.38 kB
+dist/assets/index-q7WOmXoi.js     1,186.56 kB │ gzip: 395.23 kB
+✓ built in 546ms
+PASS four archive types, three seeds, ordered puzzle, night finds, recipes and reimport
+PASS eight trades, interruption, matched line, alloy, fitted bellows, sockets, ammunition and reforge
+PASS archive designs, twelve-piece court, tower support, pollination, press, preservation, cold storage and backup
+PASS two fighting styles, ten elemental pairings, weight tradeoff, mesh positions and seeded Moon-marked territory
+Packed ground fields repeat and agree with 65,536 baked pixels
+Visible grass vertices retained across 48 views: 341757
+
+--- E2 ---
+dist/assets/index-xWidMCC4.css       34.57 kB │ gzip:   9.38 kB
+dist/assets/index-NLvZgTnu.js     1,186.69 kB │ gzip: 395.26 kB
+✓ built in 911ms
+PASS 732 Echo vault → silver and ironbark → Tide cleaver with Galvanic edge → Bell watchtower → Briarback 65 to 0 HP, survivor 100 HP, export and reimport
+PASS four archive types, three seeds, ordered puzzle, night finds, recipes and reimport
+PASS eight trades, interruption, matched line, alloy, fitted bellows, sockets, ammunition and reforge
+PASS archive designs, twelve-piece court, tower support, pollination, press, preservation, cold storage and backup
+PASS two fighting styles, ten elemental pairings, weight tradeoff, mesh positions and seeded Moon-marked territory
+PASS sampled silver and heartwood nodes 31 {"Mountains":[256,54],"Woodland":[18,309],"Meadows":[45,63],"Marshlands":[8,15],"Coastlands":[9,12]}
+PASS sampled silver and heartwood nodes -505 {"Woodland":[24,270],"Mountains":[246,49],"Meadows":[46,43],"Coastlands":[14,10],"Marshlands":[4,20]}
+PASS sampled silver and heartwood nodes 732 {"Woodland":[20,304],"Meadows":[48,41],"Mountains":[193,55],"Coastlands":[20,9],"Marshlands":[17,24]}
+PASS 1492 event windows, all seven families, cooldowns, cap and expiry
+PASS crafted cutter, fed hound, sailed to Lantern Cave recovered treasure, salvaged event, returned to shore and restored 11.61
+PASS distinct fragments, chart squares, reachable inscriptions, caches and reimport 264
+PASS three pet species, food, one active, commands, boat transition, blocked recovery, injury, save and death
+PASS three hulls, shore collision, cargo, repairs, death, recall and 37 islands
+PASS 6.4 exported foundation, raft migration, day and map continuity
+PASS 5.6 invalid saves, negative coordinates, recovery and stale tabs
+PASS 5.11 melee migration, hazard grace, station reach, carcasses, map limits and invalid write
+PASS 5.13 pattern tracking, shortages, auto parts, atomic debit, restock limits, escaped labels and angler notes
+PASS 5.14 shelter diagnostics and stable first and second sightings
+PASS continuous starter trip 108 m, gathered wood and ore, crafted fire, returned, restored
+Starter expedition 732 87 recipes 87 harvests 7 hunts {
+Starter expedition 31 87 recipes 87 harvests 7 hunts {
+Starter expedition -505 87 recipes 87 harvests 7 hunts {
+Tool tradeoffs, repair, twelve bow and arrow combinations, bites, five fisheries, native cultivation, temporary effects and save checks passed
+732 Meadows  87 recipes + 28 expeditions 98 meals in 2 h 87 harvests · camp -0 -0 bank -84 -100
+732 Woodland  87 recipes + 28 expeditions 98 meals in 2 h 87 harvests · camp -32 -32 bank -122 -58
+732 Mountains  87 recipes + 28 expeditions 98 meals in 2 h 87 harvests · camp -16 56 bank -44 -116
+732 Marshlands  87 recipes + 28 expeditions 98 meals in 2 h 96 harvests · camp 24 -40 bank -144 -70
+732 Coastlands  87 recipes + 28 expeditions 98 meals in 2 h 87 harvests · camp 16 0 bank -144 -122
+31 Meadows  87 recipes + 28 expeditions 98 meals in 2 h 87 harvests · camp -8 8 bank -122 -30
+31 Woodland  87 recipes + 28 expeditions 98 meals in 2 h 87 harvests · camp -24 24 bank -86 -34
+31 Mountains  87 recipes + 28 expeditions 98 meals in 2 h 87 harvests · camp 48 64 bank -44 -114
+31 Marshlands  87 recipes + 28 expeditions 98 meals in 2 h 96 harvests · camp 16 -8 bank -144 -18
+31 Coastlands  87 recipes + 28 expeditions 98 meals in 2 h 87 harvests · camp 24 -40 bank -124 -34
+-505 Meadows  87 recipes + 28 expeditions 98 meals in 2 h 87 harvests · camp -8 -8 bank -76 -30
+-505 Woodland  87 recipes + 28 expeditions 98 meals in 2 h 87 harvests · camp -16 -8 bank -92 44
+-505 Mountains  87 recipes + 28 expeditions 98 meals in 2 h 87 harvests · camp -24 -96 bank -44 -112
+-505 Marshlands  87 recipes + 28 expeditions 98 meals in 2 h 96 harvests · camp 0 -24 bank -132 144
+-505 Coastlands  87 recipes + 28 expeditions 98 meals in 2 h 87 harvests · camp -56 48 bank -144 -54
+Five habitat penalties, weather-safe health and healing, remedies, shelter, timed protection and save checks passed
+Linked storage, batch recipes, atomic rollback, selections and version 1 transfer passed
+All specialist processes, irrigation, fertiliser, orchard, apiary, comfort and weather-safe effects passed
+Field repairs and portable versus hearth cooking passed
+Seasons, rain-dependent mushrooms and single stump timers passed
+Joined rooms, snapped heights, door clearance and structural restore checks passed
+Starter tools, first cabin and full salvage passed in both materials
+Save repair, real seed harvests, interrupted work, fishing, cooking, station packing and regeneration passed
+87 recipe transactions, equipment, stacks, exposure, insulation, hunger, rescue passed
+Melee and projectile hits, terrain props, evasion, wolf bites, stag flight, fire, armour, cooldown and loot passed
+17 field meshes passed [
+Site selection, grouping, old and new world transfers, invalid data, quota and recovery passed
+Blocked shots, melee, ridge and harvested trunk checks, wolf detour, armour and quiver passed
+P95-driven reduction, stable recovery, pixel cap and report grouping passed
+Attack windows, impact geometry, energy, damage, deflection, parry, step and single counters passed
+Temperaments, pursuit, pack limits, retreat, patrol warning, recovery, saved cooldown and elite loot passed
+Seeded biome survey and streaming limits passed { hostiles: 931, elite: 53, species: 17, regions: 5, max: 9 }
+PASS 5.7 elite sight, stealth loot, cooldown, distance, snare streaming and restore
+PASS bait, sneak around moving guard, open pack with no damage 15.1 s
+PASS 5.12 alert blocks loot, search interrupted, stagger and defeated routes
+PASS layouts, collision, guard homes, traps, puzzle, persistence and 6 local materials per floor { sites: 71, yards: 98, chants: 6, materials: 5 }
+PASS roaming candidates on dry ground 83 of 289 wilderness regions
+PASS hart warning, dodge, stage change, damage, loot and safe return. Visible encounter meshes / triangles 14 3570
+PASS kiln warning, dodge, stage change, damage, loot and safe return. Visible encounter meshes / triangles 14 3260
+PASS veil warning, dodge, stage change, damage, loot and safe return. Visible encounter meshes / triangles 14 3448
+PASS wing warning, dodge, stage change, damage, loot and safe return. Visible encounter meshes / triangles 5 1372
+PASS reef warning, dodge, stage change, damage, loot and safe return. Visible encounter meshes / triangles 5 1136
+PASS eight recovered designs, equipment choices and export/import
+PASS resource bonuses and hook timing tradeoff
+PASS scene isolation, guard expiry, occupancy protection and dial warning
+PASS kiln vent, jet interruption, delayed brine and antler collision
+PASS four-element firelight boundary, grounding and alternate claws
+PASS exhausted designs, pins, old inventories, district log, trap timing, preparations, displays and shell lure
+PASS 5.1 combos, bash, throw, focus and charged hits
+PASS 5.2 stalking, flight, tracks, snare and skinning
+PASS 5.3 equipment, costs, four staff elements and backup validation
+PASS 5.4 gate, elevation, shelter, early warning, trap, taming, practice, camp return and meals
+PASS 5.5 storage transaction, gear comparison and species tips
+PASS 5.3 temporary ice, torchlight and crop watering
+PASS periodic damage preserves counter
+PASS 5.9 kits, missing gear, relocation, batches, meals and sprint recovery
+Eight-seed environment survey passed {
+Relic cover, camp precedence, animal clearance and blocked casts passed
+First sightings, immersion, cave interiors, notes and backup validation passed 131
+384 ankle and knee targets, water culling passed
+Packed ground fields repeat and agree with 65,536 baked pixels
+Visible grass vertices retained across 48 views: 341757
+Dive, hover, seabed, shore and rise passed with 160 camera samples
+40,000 shade texels stable after recentering, sun reversal and tree removal passed
+Wake placement, turn, fixed capacity and decay passed
+256 camera-to-screen samples, orientation changes, resolution drops and pixel cap passed
+Live FPS, weighted average, worst window, P95 and bounded history passed
+Landforms and natural storm cycles on eight seeds, shelter, wildlife motion and 1,250 budget samples passed
+Trace sites, footing, solid bases, deterministic meshes and eviction passed {
+New patches, identity after streaming and expiry, 3D resource queries passed {
+Touch dive, underwater motion, depth reload, upward drag and touch rise passed
+Changing Reduce Motion suppressed lightning without stopping rain
+Blocked ground and ripple images, fallback scene rendered
+
+Final focused run and WebKit regression suite
+PASS four archive types, three seeds, ordered puzzle, night finds, recipes and reimport
+PASS eight trades, interruption, matched line, alloy, fitted bellows, sockets, ammunition and reforge
+PASS archive designs, twelve-piece court, tower support, pollination, press, preservation, cold storage and backup
+PASS two fighting styles, ten elemental pairings, weight tradeoff, mesh positions and seeded Moon-marked territory
+PASS sampled silver and heartwood nodes 31 {"Mountains":[256,54],"Woodland":[18,309],"Meadows":[45,63],"Marshlands":[8,15],"Coastlands":[9,12]}
+PASS sampled silver and heartwood nodes -505 {"Woodland":[24,270],"Mountains":[246,49],"Meadows":[46,43],"Coastlands":[14,10],"Marshlands":[4,20]}
+PASS sampled silver and heartwood nodes 732 {"Woodland":[20,304],"Meadows":[48,41],"Mountains":[193,55],"Coastlands":[20,9],"Marshlands":[17,24]}
+PASS press range, counterweight reset, display isolation, atomic auto-parts and immediate design recall
+PASS 732 Echo vault → silver and ironbark → Tide cleaver with Galvanic edge → Bell watchtower → Briarback 65 to 0 HP, survivor 100 HP, export and reimport
+PASS 5.5 28 touch layouts, both hands, landscape and portrait
+PASS departure summary, saved pattern and pinned shortcut
+PASS 5.1 touch, equipment wheel and left-hand geometry
+PASS 5.5 production camp, element attunement, filtering and making a snare
+PASS rolling recovery, invalid source preserved, secondary checkpoint
+PASS controls move, persist, rotate and reset 27.2
+
+Browser cases. wallFPS includes UI actions and screenshots. The separate sample rows exclude both.
+before cave WebKit {"x":82.47287188893439,"z":-749,"frames":9,"draws":8,"triangles":27084,"detail":38,"wallFPS":13.84}
+before arch-storm-tall WebKit {"x":-273,"z":-289,"frames":9,"draws":64,"triangles":138510,"detail":31,"wallFPS":7.56}
+before statue-night WebKit {"x":-36,"z":-36,"frames":9,"draws":88,"triangles":233961,"detail":31,"wallFPS":5.24}
+before yard WebKit {"x":0,"z":0,"frames":9,"draws":83,"triangles":148477,"detail":31,"wallFPS":5.93}
+before yard-storm-tall WebKit {"x":0,"z":0,"frames":9,"draws":68,"triangles":106652,"detail":31,"wallFPS":10.18}
+before yard-night WebKit {"x":0,"z":0,"frames":9,"draws":82,"triangles":148253,"detail":31,"wallFPS":5.73}
+A cave WebKit {"x":82.47287188893439,"z":-749,"frames":14,"draws":7,"triangles":21872,"detail":31,"geometries":9,"textures":7,"wallFPS":6.86}
+A arch-storm-tall WebKit {"x":-273,"z":-289,"frames":9,"draws":64,"triangles":139459,"detail":31,"geometries":73,"textures":16,"wallFPS":6.68}
+A cave-night-tall Chromium {"x":82.47287188893439,"z":-749,"frames":37,"draws":10,"triangles":29100,"detail":24,"geometries":9,"textures":7,"wallFPS":9.35,"heap":46080069}
+A2 court-night WebKit {"x":-377.2,"z":52.8,"frames":9,"draws":74,"triangles":147552,"detail":31,"geometries":80,"textures":16,"wallFPS":5.11}
+A4 statue-storm-tall WebKit {"x":-30.9,"z":-42.3,"frames":9,"draws":68,"triangles":186860,"detail":31,"geometries":70,"textures":16,"wallFPS":7.84}
+B2 seam WebKit {"x":-22.1,"z":8.4,"frames":9,"draws":80,"triangles":180810,"detail":31,"geometries":87,"textures":16,"wallFPS":7.25}
+B2 kit-night WebKit {"x":0,"z":0,"frames":11,"draws":85,"triangles":160860,"detail":31,"geometries":81,"textures":16,"wallFPS":7.05}
+B2 kit-storm-tall WebKit {"x":0,"z":0,"frames":11,"draws":71,"triangles":120464,"detail":31,"geometries":72,"textures":16,"wallFPS":8.88}
+B2 kit Chromium {"x":0,"z":0,"frames":26,"draws":69,"triangles":125787,"detail":24,"geometries":83,"textures":16,"wallFPS":3.39,"heap":55109931}
+prior3 village WebKit {"x":-62,"z":-52,"frames":9,"draws":92,"triangles":224281,"detail":31,"wallFPS":6.16}
+prior3 village-night WebKit {"x":-62,"z":-52,"frames":9,"draws":91,"triangles":224331,"detail":31,"wallFPS":5.67}
+prior3 village-storm-tall WebKit {"x":-62,"z":-52,"frames":9,"draws":70,"triangles":178684,"detail":31,"wallFPS":7.07}
+C bridge WebKit {"x":3.2,"z":-27,"frames":9,"draws":92,"triangles":172721,"detail":31,"geometries":90,"textures":16,"wallFPS":3.97}
+C cellar Chromium {"x":-59,"z":-56,"frames":16,"draws":99,"triangles":221986,"detail":24,"geometries":94,"textures":16,"wallFPS":1.37,"heap":43083965}
+C2 stairs WebKit {"x":-63,"z":-64,"frames":9,"draws":93,"triangles":244023,"detail":31,"geometries":93,"textures":16,"wallFPS":3.85}
+C2 cellar WebKit {"x":-59,"z":-56,"frames":9,"draws":100,"triangles":247446,"detail":31,"geometries":94,"textures":16,"wallFPS":6.85}
+C3 village-storm-tall WebKit {"x":-62,"z":-52,"frames":9,"draws":76,"triangles":198768,"detail":31,"geometries":78,"textures":16,"wallFPS":6.98}
+C3 village WebKit {"x":-62,"z":-52,"frames":9,"draws":98,"triangles":244350,"detail":31,"geometries":94,"textures":16,"wallFPS":5.53}
+C3 village-night WebKit {"x":-62,"z":-52,"frames":9,"draws":97,"triangles":244360,"detail":31,"geometries":93,"textures":16,"wallFPS":7.3}
+past duel WebKit {"x":-214.2250890922654,"z":91.72134816380357,"frames":9,"draws":93,"triangles":156289,"detail":31,"wallFPS":8.85}
+past pair-night-tall WebKit {"x":-214.2250890922654,"z":91.72134816380357,"frames":9,"draws":74,"triangles":118065,"detail":31,"wallFPS":8.83}
+past magic-storm WebKit {"x":-214.2250890922654,"z":91.72134816380357,"frames":9,"draws":94,"triangles":158510,"detail":31,"wallFPS":7.71}
+D duel WebKit {"x":-214.2250890922654,"z":91.72134816380357,"frames":19,"draws":93,"triangles":156323,"detail":24,"geometries":91,"textures":16,"wallFPS":7.04}
+D pair-night-tall WebKit {"x":-214.2250890922654,"z":91.72134816380357,"frames":19,"draws":74,"triangles":120984,"detail":24,"geometries":83,"textures":16,"wallFPS":5.62}
+D magic-storm WebKit {"x":-214.2250890922654,"z":91.72134816380357,"frames":19,"draws":96,"triangles":156449,"detail":24,"geometries":94,"textures":16,"wallFPS":7.4}
+D moon-night WebKit {"x":399.1695153363794,"z":100.36241381420753,"frames":19,"draws":95,"triangles":181547,"detail":24,"geometries":94,"textures":16,"wallFPS":4.55}
+D duel-storm-tall Chromium {"x":-214.2250890922654,"z":91.72134816380357,"frames":42,"draws":53,"triangles":86340,"detail":24,"geometries":79,"textures":16,"wallFPS":5.56,"heap":43819742}
+sample old venture-storm-tall WebKit {"n":36,"fps":7.06,"p95ms":247,"range":[24],"geometries":[0,0],"draws":[54,72],"triangles":[115129,167925]}
+old venture-storm-tall WebKit {"x":-64,"z":-53.60000000000002,"frames":55,"draws":73,"triangles":162239,"detail":24,"wallFPS":6.19}
+sample old venture-night WebKit {"n":36,"fps":5.55,"p95ms":332,"range":[24],"geometries":[0,0],"draws":[72,89],"triangles":[151244,201294]}
+old venture-night WebKit {"x":-64,"z":-53.60000000000002,"frames":54,"draws":72,"triangles":151884,"detail":24,"wallFPS":4.85}
+E2 work-day-tall WebKit {"x":0,"z":0,"frames":12,"draws":56,"triangles":91409,"detail":31,"geometries":72,"textures":16,"wallFPS":4.64}
+sample E2 venture WebKit {"n":36,"fps":4.75,"p95ms":357,"range":[24],"geometries":[90,92],"draws":[71,93],"triangles":[159709,222252]}
+E2 venture WebKit {"x":-64,"z":-53.603250000000024,"frames":57,"draws":73,"triangles":159709,"detail":24,"geometries":92,"textures":16,"wallFPS":4.9}
+sample E2 venture-night WebKit {"n":36,"fps":5.32,"p95ms":295,"range":[24],"geometries":[92,92],"draws":[74,94],"triangles":[159455,217902]}
+E2 venture-night WebKit {"x":-64,"z":-53.603250000000024,"frames":56,"draws":73,"triangles":160057,"detail":24,"geometries":92,"textures":16,"wallFPS":5}
+sample E2 venture-storm-tall WebKit {"n":36,"fps":6.34,"p95ms":244,"range":[24],"geometries":[75,77],"draws":[56,78],"triangles":[123260,184491]}
+E2 venture-storm-tall WebKit {"x":-64,"z":-53.603250000000024,"frames":56,"draws":58,"triangles":120960,"detail":24,"geometries":77,"textures":16,"wallFPS":5.65}
+E2 work Chromium {"x":0,"z":0,"frames":33,"draws":67,"triangles":126105,"detail":24,"geometries":82,"textures":16,"wallFPS":1.69,"heap":44930200}
+sample E2 venture-night-tall Chromium {"n":36,"fps":2.27,"p95ms":708,"range":[24],"geometries":[78,78],"draws":[56,78],"triangles":[121018,179203]}
+E2 venture-night-tall Chromium {"x":-64,"z":-53.603250000000024,"frames":85,"draws":77,"triangles":179361,"detail":24,"geometries":78,"textures":16,"wallFPS":2.07,"heap":69424293}
+sample LOD cave WebKit {"n":36,"fps":17.89,"p95ms":86,"range":[31,24],"geometries":[9,9],"draws":[7,10],"triangles":[21856,29100]}
+LOD cave WebKit {"x":82.47287188893439,"z":-749,"frames":50,"draws":7,"triangles":21880,"detail":24,"geometries":9,"textures":7,"wallFPS":11.29}
+sample LOD kit WebKit {"n":36,"fps":6.87,"p95ms":225,"range":[31,24],"geometries":[82,83],"draws":[67,87],"triangles":[125707,159664]}
+LOD kit WebKit {"x":0,"z":0,"frames":48,"draws":68,"triangles":125947,"detail":24,"geometries":83,"textures":16,"wallFPS":6.35}
+sample LOD village WebKit {"n":36,"fps":6.16,"p95ms":257,"range":[31,24],"geometries":[94,94],"draws":[76,100],"triangles":[154532,246178]}
+LOD village WebKit {"x":-62,"z":-52,"frames":43,"draws":99,"triangles":214136,"detail":24,"geometries":94,"textures":16,"wallFPS":5.75}
+sample LOD duel WebKit {"n":36,"fps":5.61,"p95ms":303,"range":[24],"geometries":[93,93],"draws":[74,96],"triangles":[122227,156755]}
+LOD duel WebKit {"x":-214.2250890922654,"z":91.72134816380357,"frames":56,"draws":74,"triangles":122655,"detail":24,"geometries":93,"textures":16,"wallFPS":5.86}
+old venture WebKit {"x":-64,"z":-53.60000000000002,"frames":56,"draws":71,"triangles":150721,"detail":24,"wallFPS":10.17}
+sample old venture WebKit {"n":36,"fps":12.21,"p95ms":123,"range":[24],"geometries":[0,0],"draws":[69,85],"triangles":[152741,204352]}
+sample solo venture WebKit {"n":36,"fps":10.95,"p95ms":124,"range":[24],"geometries":[90,92],"draws":[71,93],"triangles":[158988,220943]}
+solo venture WebKit {"x":-64,"z":-53.603250000000024,"frames":57,"draws":73,"triangles":158988,"detail":24,"geometries":92,"textures":16,"wallFPS":9.67}

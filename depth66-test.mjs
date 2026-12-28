@@ -216,3 +216,65 @@ assert(moon);
 console.log(
   "PASS two fighting styles, ten elemental pairings, weight tradeoff, mesh positions and seeded Moon-marked territory",
 );
+for (const seed of [31, -505, 732]) {
+  const land = generate(seed),
+    stock = {};
+  for (let i = -6; i < 6; i++)
+    for (let j = -6; j < 6; j++)
+      for (const n of land.populate(i, j)) {
+        if (!special({ ...n, tag: n.tree ? "wood" : "ore" })) continue;
+        stock[n.region] ??= [0, 0];
+        stock[n.region][Number(!!n.tree)]++;
+      }
+  assert.equal(Object.keys(stock).length, 5);
+  for (const pair of Object.values(stock)) assert(Math.min(...pair) > 0);
+  console.log(
+    "PASS sampled silver and heartwood nodes",
+    seed,
+    JSON.stringify(stock),
+  );
+}
+import { defences } from "./garrison.ts";
+import { order, supply } from "./workshop.ts";
+const ward = estate.life.home.pieces.find((q) => q.kind === "ward");
+const hunter = { ...ward, wolf: true, hp: 20, windup: 0.6 };
+const watch = defences(estate.life, () => {}),
+  group = new Map([["visitor", hunter]]);
+watch.tick(0.18, ward, group);
+assert.equal(hunter.exposed, 2.25);
+assert.equal(hunter.hp, 20);
+assert.equal(hunter.windup, 0);
+hunter.windup = 0.3;
+watch.tick(0.18, ward, group);
+assert.equal(hunter.windup, 0.3);
+for (let k = 0; k < 34; k++) watch.tick(0.18, ward, group);
+assert.equal(hunter.windup, 0);
+const bench = restore();
+bench.home = {
+  serial: 2,
+  pieces: [
+    { ...origin, x: -1.4, id: 1, kind: "still", mat: "timber", dir: 0 },
+    { ...origin, x: 1.4, id: 2, kind: "press", mat: "timber", dir: 0 },
+  ],
+};
+const infusion = recipeBook.find((r) => r.out === "nightTonic");
+assert.equal(portions(bench, infusion, origin), 3);
+assert.equal(portions(bench, infusion, { ...origin, z: 5 }), 2);
+const cabinet = estate.life.home.pieces.find((q) => q.kind === "reliquary");
+assert(!supply(estate.life, cabinet, true).stock.tideLens);
+const forge = restore();
+forge.stations.forge = { ...origin, x: 1 };
+give(forge, { heartwood: 1, argent: 1, iron: 1 });
+const draft = recipeBook.find((r) => r.out === "greatblade");
+const unchanged = structuredClone(forge);
+const options = { quantity: 1, components: true, chests: true };
+assert(order(forge, origin, true, draft, options, true));
+assert.deepEqual(forge, unchanged);
+give(forge, { hide: 1 });
+assert.equal(order(forge, origin, true, draft, options, true), "");
+assert.equal(forge.gear.weapon, "greatblade");
+assert(forge.recovered.includes("stormEdge"));
+assert(!forge.bag.rainsteel && !forge.bag.argent);
+console.log(
+  "PASS press range, counterweight reset, display isolation, atomic auto-parts and immediate design recall",
+);

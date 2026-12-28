@@ -5,7 +5,7 @@ import assert from "node:assert/strict";
 import { restore, give, use } from "./provisions.ts";
 import { generate } from "./world.ts";
 import { bend } from "./geology.ts";
-import { readFileSync } from "node:fs";
+import { voyage } from "./expedition66.mjs";
 const phase = process.argv[2],
   wk = !!process.env.WILDERLAND_WEBKIT;
 const b = wk
@@ -32,6 +32,10 @@ try {
         hour: lighting === "night" ? 22 : 10,
         yaw: 0,
       };
+    if (id === "work") {
+      give(life, { argent: 1, iron: 1, quartz: 1, tideAmber: 1 });
+      life.stations.forge = { x: 1.5, z: 0, y: w.floorAt(1.5, 0) };
+    }
     if (id === "cave")
       Object.assign(save, {
         x: cave.x + bend(cave, 13),
@@ -100,7 +104,10 @@ try {
     }
     if (id === "moon")
       Object.assign(save, find("ember", "spear", 3.1, save.hour, false, true));
-    // fixtures
+    if (id === "venture") {
+      Object.assign(save, voyage(), { x: -64, z: -51, hour: save.hour });
+      if (phase === "old") Object.assign(save, { life, changes: {} });
+    }
     const p = await b.newPage({
       hasTouch: true,
       isMobile: true,
@@ -154,6 +161,23 @@ try {
       );
       await snap(test + "-open");
     }
+    if (id === "work") {
+      await p.tap("#bag");
+      await p.tap("#tabs button:nth-child(2)");
+      await p.selectOption("#discipline", "Smithing");
+      const entry = (label) =>
+        p
+          .locator(".entry")
+          .filter({ has: p.locator("strong", { hasText: label }) });
+      assert.equal(await entry("Galvanic edge").count(), 0);
+      await entry("Rain steel").locator("button[data-id]").tap();
+      const button = entry("Galvanic edge").locator("button[data-id]");
+      await button.scrollIntoViewIfNeeded();
+      await snap(test + "-revealed");
+      await button.tap();
+      await p.tap("#shut");
+      await p.waitForFunction(() => window.wilderland.life.bag.stormEdge === 1);
+    }
     if (id === "kit") {
       await p.keyboard.down("r");
       await p.waitForFunction(
@@ -192,7 +216,62 @@ try {
       );
       await snap(test + "-strike");
     }
-    // actions
+    if (id === "venture" || process.env.WILDERLAND_PROFILE) {
+      if (id === "venture") {
+        const box = await p.locator("#stick").boundingBox();
+        await p.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
+        await p.mouse.down();
+        await p.mouse.move(box.x + box.width / 2, box.y);
+        await p.waitForFunction(() => window.wilderland.z < -53.4);
+        await p.mouse.up();
+        if (phase !== "old")
+          assert.equal(
+            await p.evaluate(() => window.wilderland.life.gear.weapon),
+            "greatblade",
+          );
+        await snap(test + "-approach");
+      }
+      const profile = await p.evaluate(async () => {
+        const samples = [],
+          details = new Set(),
+          geo = [],
+          draw = [],
+          tris = [];
+        let last = performance.now(),
+          frame = window.wilderland.frames;
+        while (samples.length < 36) {
+          await new Promise((done) => requestAnimationFrame(done));
+          const q = window.wilderland;
+          if (q.frames === frame) continue;
+          frame = q.frames;
+          const now = performance.now();
+          samples.push(now - last);
+          last = now;
+          details.add(q.detailRange);
+          geo.push(q.memory?.geometries ?? 0);
+          draw.push(q.draws);
+          tris.push(q.triangles);
+        }
+        const bounds = (a) => [Math.min(...a), Math.max(...a)];
+        return {
+          n: samples.length,
+          fps: +(36000 / samples.reduce((a, b) => a + b)).toFixed(2),
+          p95ms: Math.round(samples.sort((a, b) => a - b)[34]),
+          range: [...details],
+          geometries: bounds(geo),
+          draws: bounds(draw),
+          triangles: bounds(tris),
+        };
+      });
+      console.log(
+        "sample",
+        phase,
+        test,
+        wk ? "WebKit" : "Chromium",
+        JSON.stringify(profile),
+      );
+      await snap(test + "-compact");
+    }
     await p.waitForFunction((f) => window.wilderland.frames >= f + 4, first[1]);
     let result = await p.evaluate(([start, frame]) => {
       let q = window.wilderland;

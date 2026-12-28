@@ -1,6 +1,12 @@
-# Wilderland · Phase 6.5
+# Wilderland · Phase 6.6
 
 Open [the production game](https://wilderland-three.vercel.app/) in a WebGL 2 browser. Move with the left stick or WASD, drag the view to orbit and press ↑ or Space to jump. Enter deep water to swim automatically and walk ashore to leave it. Tap **Pause** to see frame rates or switch on **Show FPS while playing**. Landscape gives the widest view.
+
+## Discovery and survival
+
+Find a brass dial on a monument, at an arch, in a ruined court or behind a curtain of light in a cave. Read it through **Journey → Engravings**. The four designs can be found in any order. Bring white silver to a forge to start making rain steel. **Journey → Workshop** explains reforging and gathering conditions.
+
+See the [6.6 field guide, audit, comparisons and test results](DEPTH66.md) and the [full content catalogue](CATALOGUE.md).
 
 ## The Living World
 
@@ -64,7 +70,7 @@ Follow the seasons in **Pack → Guide**. Visit a lost workshop, take a clay imp
 
 ![Fishing for ice char in the high rivers](review/IceChar.jpg)
 
-Open **Pack → Craft** to compare all 87 recipes. Start with any mixed seam and some fallen wood. Choose iron for faster bulk extraction or bronze for lower stamina costs and precise cuts. Add bellows, a jig or a condenser to permanent workstations. Equip arrows and bait from **Inventory → Gear**. Repair worn equipment in **Smithing** at a forge.
+Open **Pack → Craft** to compare 87 general recipes and any of the 21 recovered designs you have found. Start with any mixed seam and some fallen wood. Choose iron for faster bulk extraction or bronze for lower stamina costs and precise cuts. Add bellows, a jig or a condenser to permanent workstations. Equip arrows and bait from **Inventory → Gear**. Repair worn equipment in **Smithing** at a forge.
 
 Open **Pack → Guide** for the two habitats in your biome, local supplies and the trail incense recipe. All eight professions contribute to portable protection against pollen, spores, midges, sea spray and wind chill. The fire bow lights incense without displacing your weapon. Equip a fly rod to target any regional fish from any fishable bank.
 
