@@ -1,6 +1,8 @@
 // Continuous field simulation, no teleports, stock injection or clock skips.
 // Search dry walkable ground, replay each step and retrace to the origin.
 import assert from "node:assert/strict";
+import { encounters } from "./encounters.ts";
+import { build } from "./settlement.ts";
 import { generate } from "./world.ts";
 import { restore, craft, recipes, endure } from "./provisions.ts";
 import { begin, advance, requirementFor } from "./activities.ts";
@@ -42,12 +44,40 @@ for (const seed of [732, 31, -505]) {
     moving: true,
     busy: false,
   };
+  const foes = encounters(
+    w,
+    l,
+    changes,
+    () => {},
+    () => {},
+  );
+  let elapsed = 0,
+    defended = 0;
+  function tick(q, moving = true) {
+    elapsed += 0.05;
+    endure(l, 0.05, { ...env, moving, zone: w.zone(q.x, q.z, q.y) });
+    foes.step(q, 0.05, false, false, nodes);
+    assert(l.hp > 0);
+  }
   function walk(to) {
     assert(pass(p, to));
+    for (let i = 1; i <= 5; i++) {
+      const q = at(p.x + ((to.x - p.x) * i) / 5, p.z + ((to.z - p.z) * i) / 5);
+      tick(q);
+      const threat = [...foes.herd.values()].find(
+        (c) => c.wolf && c.hp > 0 && Math.hypot(c.x - q.x, c.z - q.z) < 2.9,
+      );
+      if (!threat) continue;
+      for (let j = 0; j < 64 && threat.hp > 0; j++) {
+        const yaw = Math.atan2(q.x - threat.x, q.z - threat.z);
+        if (!foes.cooldown) foes.strike(q, yaw);
+        tick(q, false);
+      }
+      if (threat.hp <= 0) defended++;
+    }
     p = to;
     steps++;
     visited.add(Math.floor(p.x / 4) + "," + Math.floor(p.z / 4));
-    endure(l, 0.25, { ...env, zone: w.zone(p.x, p.z, p.y) });
   }
   function route(test) {
     const todo = [[p, []]],
@@ -84,7 +114,7 @@ for (const seed of [732, 31, -505]) {
     ["log", "wood"],
     ["stone", "ore"],
   ]) {
-    while ((l.bag[id] ?? 0) < 2) {
+    while ((l.bag[id] ?? 0) < (id === "log" ? 8 : 3)) {
       const t = route((q) =>
         resourceWindow(nodes, { plants: [], patches: [] }, q.x, q.z)
           .nearby(q, 2.95, changes)
@@ -97,7 +127,14 @@ for (const seed of [732, 31, -505]) {
       );
       const job = begin(t, l, p, 0.5);
       assert(job);
-      advance(job, job.duration + 0.1, l, p, changes, true);
+      for (
+        let t = 0;
+        t < job.duration + 0.05 && !changes[job.target.id];
+        t += 0.05
+      ) {
+        tick(p, false);
+        advance(job, 0.05, l, p, changes, true);
+      }
       assert(changes[t.id]);
       assert(l.bag[id]);
     }
@@ -110,16 +147,44 @@ for (const seed of [732, 31, -505]) {
       true,
     ),
   );
-  route((q) => Math.hypot(q.x, q.z) > 40);
+  assert(
+    craft(
+      l,
+      recipes.find((r) => r.out === "spear"),
+      p,
+      true,
+    ),
+  );
+  route(
+    (q) =>
+      Math.hypot(q.x, q.z) > 40 && (seed === 31 ? q.z > 36 && q.x < -11 : true),
+  );
   path.pop();
   for (const q of path.reverse()) walk(q);
   assert.equal(p.x, 0);
   assert.equal(p.z, 0);
+  let base;
+  for (let z = -5; z <= 5 && !base; z++)
+    for (let x = -5; x <= 5 && !base; x++) {
+      const result = build(
+        l,
+        w,
+        changes,
+        nodes,
+        p,
+        { x, z },
+        "foundation",
+        "timber",
+        0,
+      );
+      if (!result.reason) base = result.piece;
+    }
+  assert(base);
   const saved = readWorld(
     exportWorld({
       seed,
       ...p,
-      hour: 8,
+      hour: 7.05 + elapsed / 15,
       yaw: 0,
       pins: [],
       seen: [...visited],
@@ -127,6 +192,9 @@ for (const seed of [732, 31, -505]) {
       changes,
     }),
   );
+  if (seed !== 732) assert(defended >= 1);
+  assert.equal(saved.life.gear.weapon, "spear");
+  assert.deepEqual(saved.life.home.pieces[0], base);
   assert.equal(saved.life.bag.fire, 1);
   assert.deepEqual(saved.changes, changes);
   assert(saved.life.food > 0);
@@ -134,6 +202,8 @@ for (const seed of [732, 31, -505]) {
     "PASS continuous starter trip",
     seed,
     steps,
-    "m, gathered wood and ore, crafted fire, returned, restored",
+    "m, gathered wood and ore, crafted fire and spear, returned, built foundation, restored. Enemies defeated",
+    defended,
+    l.hp,
   );
 }

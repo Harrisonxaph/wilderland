@@ -1,4 +1,4 @@
-import { chromium } from "playwright-core";
+import { chromium, webkit } from "playwright-core";
 import assert from "node:assert/strict";
 import { mkdir, writeFile } from "node:fs/promises";
 const passages = [
@@ -94,10 +94,12 @@ const shots = focused
       ["Meadows", -5.89, 19.67, 15, "Turned", -0.82],
     ];
 await mkdir("review", { recursive: true });
-const browser = await chromium.launch({
-  executablePath: process.env.CHROME || "/usr/bin/chromium",
-  args: ["--enable-unsafe-swiftshader"],
-});
+const browser = process.env.WILDERLAND_WEBKIT
+  ? await webkit.launch({ executablePath: webkit.executablePath() })
+  : await chromium.launch({
+      executablePath: process.env.CHROME || "/usr/bin/chromium",
+      args: ["--enable-unsafe-swiftshader"],
+    });
 try {
   const results = [];
   for (const [

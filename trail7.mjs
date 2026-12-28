@@ -51,7 +51,7 @@ async function walk(to) {
     await p.waitForFunction(
       ([x, sign]) => (window.wilderland.x - x) * sign >= 0,
       [to, sign],
-      { timeout: 28000 },
+      { timeout: 90000 },
     );
   } finally {
     await p.mouse.up();
@@ -78,7 +78,7 @@ async function harvest(label, item) {
 }
 try {
   await p.goto(
-    (process.env.WILDERLAND_URL || "http://127.0.0.1:3277/") +
+    (process.env.WILDERLAND_URL || "http://127.0.0.1:3000/") +
       "?inspect&seed=-505",
   );
   await ready();

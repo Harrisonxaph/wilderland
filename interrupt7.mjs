@@ -18,7 +18,7 @@ try {
   p.on("pageerror", (e) => errors.push(e.message));
   p.setDefaultTimeout(60000);
   await p.goto(
-    (process.env.WILDERLAND_URL || "http://127.0.0.1:3277/") +
+    (process.env.WILDERLAND_URL || "http://127.0.0.1:3000/") +
       "?inspect&seed=31",
   );
   const run = (f) => p.waitForFunction((f) => window.wilderland?.frames > f, f);

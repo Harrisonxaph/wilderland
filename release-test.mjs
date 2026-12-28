@@ -109,3 +109,15 @@ console.log(
   "PASS 120 greatblade poses, maximum simulated grip spacing error in metres",
   worst,
 );
+import { summarize } from "./performance7.mjs";
+const windows = [
+  { frames: 25, seconds: 2, p95ms: 95 },
+  { frames: 160, seconds: 4, p95ms: 33 },
+];
+const report = summarize(windows);
+assert.equal(report.fps, 30.83);
+assert.equal(report.lowSeconds, 2);
+assert.equal(report.early, 12.5);
+assert.equal(report.late, 40);
+assert.equal(report.worstP95ms, 95);
+console.log("PASS duration weighted exported report summary");
