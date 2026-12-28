@@ -316,6 +316,8 @@ export function generate(
     level,
     (x, z) =>
       formations.nearby(x, z, 42).length > 0 ||
+      bones.nearby(x, z, 26, true).length > 0 ||
+      giants.nearby(x, z, 54).length > 0 ||
       original.nearby(x, z, 27, true).length > 0 ||
       ruins.clear(x, z, false, 29) ||
       land.clear(x, z),
