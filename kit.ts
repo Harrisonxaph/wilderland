@@ -122,6 +122,7 @@ export function interfaceKit(
       cave: boolean;
     };
     pause: () => void;
+    play: (cue: "place" | "equip" | "craft") => void;
     save: () => void;
     stationChanged: () => void;
     station: (kind: Station, packed: boolean, index?: number) => boolean;
@@ -650,6 +651,7 @@ export function interfaceKit(
     if (!selected) return;
     const id = selected;
     const ok = actions.station(id, false, spot);
+    if (ok) actions.play("place");
     finish();
     if (ok) actions.save();
     text(note, ok ? items[id].name + " placed" : "No longer clear");
@@ -678,6 +680,7 @@ export function interfaceKit(
     if (data?.id?.startsWith("relic-")) {
       const r = relicPlans[Number(data.id.slice(6))];
       const why = order(l, p, actions.land(), r, opt, true);
+      if (!why) actions.play("craft");
       text(note, why || "Made " + items[r.out].name);
       actions.save();
       paint(true);
@@ -718,6 +721,7 @@ export function interfaceKit(
             opt.components,
           )
         : "Find dry ground";
+      if (msg.startsWith("Made ")) actions.play("craft");
       text(note, msg);
       actions.save();
       paint(true);
@@ -777,10 +781,12 @@ export function interfaceKit(
     if (key.startsWith("repair-")) {
       const id = key.slice(7) as Item;
       if (!repair(l, id, p, actions.land())) return;
+      actions.play("craft");
       msg = items[id].name + " repaired";
     } else if (tab === 1) {
       const r = recipes[Number(key)];
       if (order(l, p, actions.land(), r, opt, true)) return;
+      actions.play("craft");
       const def = info(r.out);
       msg =
         def.name +
@@ -806,6 +812,7 @@ export function interfaceKit(
         msg = "Stowed";
       } else if (fitting(id)) {
         if (fit(l, id, p, actions.land())) {
+          actions.play("equip");
           actions.stationChanged();
           msg = def.name + " fitted";
         } else
@@ -822,8 +829,10 @@ export function interfaceKit(
           : "Find open, flatter ground";
       } else if (id === "incense" && l.gear.striker !== "fireBow") {
         msg = "Make a fire bow in Fletching to light incense";
-      } else
-        msg = use(l, id)
+      } else {
+        const used = use(l, id);
+        if (used && def.slot) actions.play("equip");
+        msg = used
           ? id === "bait"
             ? l.baited
               ? "Bait ready · one per cast"
@@ -835,6 +844,7 @@ export function interfaceKit(
                   ? " loaded"
                   : " used")
           : "Already replenished";
+      }
     }
     text(note, msg);
     actions.save();

@@ -80,6 +80,22 @@ try {
         effect: true,
       });
     }
+    for (const fx of [0, 1]) {
+      const ctx = new OfflineAudioContext(2, 44100, 44100);
+      const field = mod.soundField(ctx);
+      field.volumes(0, fx);
+      const t = ctx.suspend(0.35).then(async () => {
+        for (const id of ["craft", "place", "equip"]) field.cue(id);
+        await ctx.resume();
+      });
+      const out = await ctx.startRendering();
+      await t;
+      const peak = out
+        .getChannelData(0)
+        .reduce((a, x) => Math.max(a, Math.abs(x)), 0);
+      if (fx ? peak < 0.01 || peak > 0.95 : peak > 0.00001)
+        throw Error("confirmation mix " + peak);
+    }
     return samples;
   }, source);
   for (const sample of results) {

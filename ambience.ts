@@ -18,7 +18,18 @@ export function mixFor(
   return {
     rain: surface * rain * 0.2,
     thunder: surface * thunder * 0.58,
-    wind: deep ? 0.09 : region === "Mountains" ? 0.36 : 0.17,
+    wind: deep
+      ? 0.09
+      : (region === "Mountains"
+          ? 0.36
+          : woods
+            ? 0.115
+            : marsh
+              ? 0.135
+              : coast
+                ? 0.21
+                : 0.17) +
+        rain * 0.048,
     leaves: surface * (woods ? 0.088 : marsh ? 0.035 : 0.017),
     surf: surface * nearWater * (coast ? 0.28 : 0.12) * (1 - river),
     brook: surface * river * 0.106,
@@ -45,6 +56,9 @@ export function mixFor(
 // Original non-musical environmental effects. A short noise buffer feeds
 // independent, slowly modulated filters rather than streamed recordings.
 export const cues = [
+  "craft",
+  "place",
+  "equip",
   "chop",
   "mine",
   "cast",
@@ -153,7 +167,7 @@ export function soundField(ctx: BaseAudioContext) {
     tone.start(at);
     tone.stop(at + duration + 0.01);
   }
-  function step(wet: boolean, stone: boolean, at: number) {
+  function step(wet: boolean, stone: boolean, at: number, pan = 0) {
     const burst = ctx.createBufferSource(),
       filter = ctx.createBiquadFilter(),
       gain = ctx.createGain();
@@ -169,7 +183,10 @@ export function soundField(ctx: BaseAudioContext) {
     gain.gain.exponentialRampToValueAtTime(0.0001, at + (wet ? 0.33 : 0.19));
     burst.connect(filter);
     filter.connect(gain);
-    gain.connect(environment);
+    const side = ctx.createStereoPanner();
+    side.pan.value = pan;
+    gain.connect(side);
+    side.connect(environment);
     burst.start(at, rand() * 3, 0.37);
     if (wet) pulse(at + 0.036, 270 + rand() * 200, 820, 0.014, 0.078, 0.13);
   }
@@ -185,8 +202,17 @@ export function soundField(ctx: BaseAudioContext) {
       end: number,
       volume: number,
       duration: number,
-      pan: number,
-    ) => pulse(at, hz, end, volume, duration, pan, actions);
+      offset: number,
+    ) =>
+      pulse(
+        at,
+        hz,
+        end,
+        volume,
+        duration,
+        Math.min(1, Math.max(-1, pan + offset)),
+        actions,
+      );
     const t = ctx.currentTime,
       vary = 0.96 + rand() * 0.08;
     function noise(hz: number, duration: number, level: number, delay = 0) {
@@ -218,6 +244,21 @@ export function soundField(ctx: BaseAudioContext) {
     )
       duck = t + 1.2;
     switch (id) {
+      case "craft":
+        noise(730, 0.12, 0.36);
+        noise(1810, 0.1, 0.22, 0.109);
+        signal(t + 0.107, 1140 * vary, 860, 0.08, 0.17, 0.1);
+        break;
+      case "equip":
+        noise(1240, 0.15, 0.19);
+        noise(4100, 0.048, 0.15, 0.057);
+        signal(t + 0.061, 1940 * vary, 1780, 0.042, 0.095, -0.13);
+        break;
+      case "place":
+        noise(420, 0.21, 0.37);
+        signal(t, 171 * vary, 54, 0.14, 0.21, -0.09);
+        noise(1040, 0.14, 0.19, 0.057);
+        break;
       case "chop":
         noise(1100, 0.14, 0.56);
         signal(t, 226 * vary, 89, 0.25, 0.19, 0.15);
@@ -322,7 +363,10 @@ export function soundField(ctx: BaseAudioContext) {
   let indoor = false,
     next = 0,
     call = 1,
-    foot = -1;
+    foot = -1,
+    hullAt = 0,
+    cutoff = 0;
+  const levels = new Map<AudioParam, number>();
   function update(
     mix: ReturnType<typeof mixFor>,
     stride: number,
@@ -333,12 +377,13 @@ export function soundField(ctx: BaseAudioContext) {
     roof = false,
     geared = false,
     combat = false,
+    sail = 0,
   ) {
     indoor = cavern;
     const now = ctx.currentTime;
     const phase = Math.floor(stride / Math.PI);
     if (phase !== foot && moving && foot >= 0) {
-      step(wet, stone, now);
+      step(wet, stone, now, phase % 2 ? 0.095 : -0.095);
       if (geared && phase % 3 === 0)
         pulse(now + 0.058, 1570, 994, 0.013, 0.091, 0.19);
       if (roof) pulse(now + 0.052, 229, 132, 0.032, 0.09, -0.12);
@@ -347,6 +392,19 @@ export function soundField(ctx: BaseAudioContext) {
     foot = phase;
     if (now < next) return;
     next = now + 0.16;
+    if (sail > 0 && !mix.deep) {
+      mix = {
+        ...mix,
+        wind: mix.wind + 0.093 * sail,
+        surf: mix.surf + 0.116 * sail,
+      };
+      if (now > hullAt) {
+        hullAt = now + (0.76 + rand() * 0.99) / (1 + sail);
+        const side = rand() - 0.5;
+        pulse(now, 152 + rand() * 48, 72, 0.044 * sail, 0.22, side);
+        pulse(now + 0.071, 327, 184, 0.013 * sail, 0.11, -side);
+      }
+    }
     if (mix.rain > 0.035) canopy = now + 12;
     if (!mix.deep && !indoor && now < canopy && now > drip) {
       drip = now + (roof ? 0.34 : 1.25) + rand() * 0.57;
@@ -359,17 +417,21 @@ export function soundField(ctx: BaseAudioContext) {
         rand() * 1.8 - 0.9,
       );
     }
-    for (const name of Object.keys(channels) as (keyof typeof channels)[])
-      channels[name].setTargetAtTime(
-        mix[name] * (now < duck ? 0.45 : combat ? 0.74 : 1) * (roof ? 0.51 : 1),
+    for (const name of Object.keys(channels) as (keyof typeof channels)[]) {
+      const gain = channels[name];
+      const target =
+        mix[name] * (now < duck ? 0.45 : combat ? 0.74 : 1) * (roof ? 0.51 : 1);
+      if (levels.get(gain) === target) continue;
+      levels.set(gain, target);
+      gain.setTargetAtTime(
+        target,
         now,
-        name === "wind" || name === "leaves" ? 0.87 : 0.42,
+        mix.deep ? 0.16 : name === "wind" || name === "leaves" ? 0.87 : 0.42,
       );
-    low.frequency.setTargetAtTime(
-      mix.deep ? 360 : roof ? 5900 : 13500,
-      now,
-      0.095,
-    );
+    }
+    const filter = mix.deep ? 360 : roof ? 5900 : 13500;
+    if (cutoff !== filter)
+      low.frequency.setTargetAtTime((cutoff = filter), now, 0.095);
     if (now < call) return;
     const pan = rand() * 1.7 - 0.85;
     if (indoor && !mix.deep) {
@@ -423,9 +485,10 @@ export function ambience(world: World) {
   try {
     toggle.checked = localStorage.getItem(key) !== "off";
   } catch {}
+  let feedback = 0;
   function sync(gesture = false) {
     try {
-      if (!toggle.checked || paused || document.hidden) {
+      if (!toggle.checked || (paused && !feedback) || document.hidden) {
         if (ctx && ctx.state !== "closed") void ctx.suspend().catch(() => {});
         return;
       }
@@ -437,7 +500,7 @@ export function ambience(world: World) {
         const level = (id: string) =>
           Number(document.querySelector<HTMLInputElement>(id)?.value ?? 100) /
           100;
-        field.volumes(level("#worldVolume"), level("#cueVolume"));
+        field.volumes(paused ? 0 : level("#worldVolume"), level("#cueVolume"));
       }
       if (ctx && ctx.state !== "running") void ctx.resume().catch(() => {});
     } catch {
@@ -484,6 +547,7 @@ export function ambience(world: World) {
     roof = false,
     geared = false,
     combat = false,
+    sail = 0,
   ) {
     if (!field || ctx?.state !== "running") return;
     if ((x - prevX) ** 2 + (z - prevZ) ** 2 > 1) {
@@ -527,10 +591,22 @@ export function ambience(world: World) {
       roof,
       geared,
       combat,
+      sail,
     );
   }
   function play(id: Cue, pan = 0) {
-    if (toggle.checked && !paused && !document.hidden) field?.cue(id, pan);
+    if (!toggle.checked || document.hidden) return;
+    // A short user-triggered confirmation can play with world audio muted.
+    if (paused) {
+      if (id !== "place" && id !== "craft" && id !== "equip") return;
+      clearTimeout(feedback);
+      feedback = window.setTimeout(() => {
+        feedback = 0;
+        if (paused) sync();
+      }, 420);
+      sync(true);
+    }
+    field?.cue(id, pan);
   }
   return { pause, update, play, state: () => ctx?.state ?? "idle" };
 }

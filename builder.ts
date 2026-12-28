@@ -74,6 +74,7 @@ export function builder(
   craft: (id: Part) => void,
   foes: Encounters,
   dawn: () => boolean,
+  onPlace: () => void,
 ) {
   const view = settlementView(scene, ground, l);
   document.body.insertAdjacentHTML(
@@ -288,6 +289,7 @@ export function builder(
     }
     const result = remove ? demolish(l, selected) : build(...args()).reason;
     if (!result) {
+      onPlace();
       message = (remove ? "Reclaimed " : "Placed ") + parts[selected.kind];
       persist();
       view.refresh();

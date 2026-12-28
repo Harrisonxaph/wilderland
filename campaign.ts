@@ -135,6 +135,7 @@ export function campaign(
       cave: !!env?.cave,
     }),
     pause,
+    play,
     build: () =>
       env?.afloat ? ui.notice("Disembark before building") : home.open(),
     stationChanged: () => home.refresh(),
@@ -220,6 +221,7 @@ export function campaign(
       ),
     foes,
     dawn,
+    () => play("place"),
   );
   function scan() {
     nextScan = 0.2;

@@ -1705,7 +1705,7 @@ renderer.setAnimationLoop((t) => {
       false,
       Infinity,
       stride,
-      speed > 0 && !jump,
+      speed > 0 && !jump && !sailing,
       false,
       "Mountain cave",
       0,
@@ -1851,7 +1851,7 @@ renderer.setAnimationLoop((t) => {
     submerged,
     fallsDistance,
     stride,
-    speed > 0 && !jump,
+    speed > 0 && !jump && !sailing,
     atSurface,
     cave?.kind,
     front.rain,
@@ -1859,6 +1859,7 @@ renderer.setAnimationLoop((t) => {
     game.sheltered,
     !!game.life.gear.coat,
     game.activity === "Combat",
+    sailing ? underway : 0,
   );
   depths.update(p, submerged, seconds, day);
   terrain.submerged.value = submerged ? 1 : 0;
