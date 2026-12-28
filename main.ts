@@ -906,9 +906,36 @@ const landscape = living(scene, world, game.life, log.data.changes, hero);
 let growthTime = 0;
 let saved = 0,
   zoneName = "";
-addEventListener("pagehide", log.save);
+// A lost canvas can outlive several autosave windows. Freeze the simulation
+// until Three has restored its GL state, without discarding a pending export.
+let graphicsLost = false;
+function suspend() {
+  clearInput();
+  sound.pause(true);
+  log.save();
+}
+addEventListener("pagehide", suspend);
 document.addEventListener("visibilitychange", () => {
-  if (document.hidden) log.save();
+  if (document.hidden) suspend();
+  else clock.reset();
+});
+const contextMessage = document.createElement("span");
+contextMessage.setAttribute("role", "status");
+contextMessage.textContent =
+  " Graphics paused · Waiting for the display to recover";
+renderer.domElement.addEventListener("webglcontextlost", (event) => {
+  event.preventDefault();
+  graphicsLost = true;
+  suspend();
+  el("#warning").append(contextMessage);
+});
+renderer.domElement.addEventListener("webglcontextrestored", () => {
+  contextMessage.remove();
+  graphicsLost = false;
+  clearInput();
+  clock.reset();
+  pendingResize = true;
+  renderer.shadowMap.needsUpdate = true;
 });
 clock.connect(document);
 const twilight = new T.Color(0xffd5a5),
@@ -922,6 +949,7 @@ const siteCamera = camera.clone();
 let viewingSite = false;
 renderer.setAnimationLoop((t) => {
   clock.update();
+  if (graphicsLost) return;
   sound.pause(
     trip.panel.open ||
       game.paused ||
