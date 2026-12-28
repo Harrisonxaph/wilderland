@@ -103,12 +103,23 @@ try {
   console.log("At pack", at);
   assert.equal(at.guard[4], false);
   assert.equal(at.guard[3], guard.hp);
+  // Search requires 0.75 s of simulation. Shared software renderers may take
+  // more than 12 wall seconds for those frames. Keep a gameplay-frame bound.
+  const frame = await page.evaluate(() => window.wilderland.frames);
   await page.tap("#interact");
   const cooldown = "pack:" + guard.id;
   await page.waitForFunction(
-    (key) => window.wilderland.changes.includes(key),
-    cooldown,
-    { timeout: 12000 },
+    ([key, start]) =>
+      window.wilderland.changes.includes(key) ||
+      window.wilderland.frames - start > 120,
+    [cooldown, frame],
+  );
+  assert(
+    await page.evaluate(
+      (key) => window.wilderland.changes.includes(key),
+      cooldown,
+    ),
+    "Supply pack still sealed after 120 frames",
   );
   await page.screenshot({ path: "review/Unseen.jpg", quality: 92 });
   const result = await page.evaluate(() => ({
