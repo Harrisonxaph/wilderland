@@ -17,6 +17,7 @@ import {
   attacks,
   population,
   arm,
+  elemental,
   damageFor,
   oneHand,
   type Weakness,
@@ -70,6 +71,7 @@ export type Beast = Position & {
   grace?: number;
   wolf: boolean;
   species: Species;
+  moon?: boolean;
   elite: boolean;
   suspicion?: number;
   cue?: string;
@@ -110,7 +112,8 @@ export const fullHealth = (s: Species, elite = false) =>
 export const title = (c: Beast) =>
   c.keeper
     ? keepers[c.keeper].name
-    : (c.elite ? "Gilded " : "") + beasts[c.species].name;
+    : (c.moon ? "Moon-marked " : c.elite ? "Gilded " : "") +
+      beasts[c.species].name;
 export type Arrow = Position & {
   vx: number;
   vy: number;
@@ -154,6 +157,11 @@ export function creature(
       wolf && Math.hypot(x, z) > 65 && w.hash(i + 931, j - 411) < 0.065;
     return {
       species,
+      moon:
+        wolf &&
+        !elite &&
+        Math.hypot(x, z) > 68 &&
+        w.hash(i + 623, j - 93) < 0.068,
       elite,
       stagger: 0,
       exposed: 0,
@@ -498,6 +506,7 @@ export function encounters(
         if (c && resident && c !== resident) {
           c.species = resident.species;
           c.elite = resident.elite;
+          c.moon = resident.moon;
           c.hp = resident.hp;
           c.bite = 1.5;
         }
@@ -641,6 +650,7 @@ export function encounters(
       meat: c.wolf ? 1 : 2,
       [data.material]: n,
       ...(c.elite ? { crystal: 1 } : {}),
+      ...(c.moon ? { moonleaf: 2, argent: 1 } : {}),
     });
     save();
     notice(
@@ -648,7 +658,11 @@ export function encounters(
         items[data.material].name +
         " ×" +
         n +
-        (c.elite ? " · Amethyst" : ""),
+        (c.moon
+          ? " · White silver and moon sorrel"
+          : c.elite
+            ? " · Amethyst"
+            : ""),
     );
   }
   function target(p: Position, yaw: number, bow: boolean, extra = 0) {
@@ -713,7 +727,13 @@ export function encounters(
         kind: throwSpear ? "spear" : bow ? "arrow" : "magic",
       });
     } else {
-      play("swipe");
+      play(
+        weapon === "paired"
+          ? "twin"
+          : weapon === "greatblade"
+            ? "cleave"
+            : "swipe",
+      );
       if (
         !c ||
         !accessible(p, c) ||
@@ -730,7 +750,10 @@ export function encounters(
       const worn = wear(l, weapon);
       const bash = guarded && l.gear.shield && oneHand(weapon);
       if (!bash && l.effects?.rime) c.chill = 2;
-      if (!bash && heavy && l.gear.edge === "stormEdge")
+      // A riposte can borrow the equipped staff element if the traveller packed a wand.
+      if (!bash && c.exposed > 0 && l.bag.wand && l.gear.edge === "stormEdge")
+        enchant(p, c, l.element ?? "fire", false);
+      else if (!bash && heavy && l.gear.edge === "stormEdge")
         enchant(p, c, "lightning", false);
       if (l.effects?.emberOil) {
         c.burn = 2;
@@ -755,6 +778,20 @@ export function encounters(
       ) {
         if (!c.poise) stagger(c, 0.72);
         shove(c, p);
+      }
+      if (c.hp > 0 && !c.keeper && weapon === "greatblade" && heavy && !c.poise)
+        c.exposed = 1.48;
+      if (
+        c.hp > 0 &&
+        !c.keeper &&
+        weapon === "spear" &&
+        c.windup &&
+        distance(c, p) > 3.1 &&
+        !c.poise
+      ) {
+        stagger(c, 0.48);
+        c.exposed = 0.95;
+        notice("Intercept · Keep your distance");
       }
       if (weapon === "waraxe" && heavy) {
         for (const b of herd.values())
@@ -825,12 +862,12 @@ export function encounters(
     const bash = guarded && l.gear.shield && oneHand(weapon);
     heavy = charged && !bash;
     chain =
-      weapon === "sword" && !heavy && !bash
+      (weapon === "sword" || weapon === "paired") && !heavy && !bash
         ? comboTime > 0
           ? (chain % 3) + 1
           : 1
         : 0;
-    comboTime = 1.04;
+    comboTime = weapon === "paired" ? 0.67 : 1.04;
     power =
       mod.impact *
       (controls.stance === 2 && c && !c.angry && c.flee <= 0
@@ -859,6 +896,8 @@ export function encounters(
   function counter(c: Beast) {
     c.exposed = 1.25;
     opening = 1.25;
+    if (l.gear.weapon === "paired")
+      l.energy = Math.min(capacity(l), l.energy + 5);
     guarded = false;
     stagger(c, 0.88);
     play("parry");
@@ -910,7 +949,14 @@ export function encounters(
       }
       if (
         guardAge <=
-        (shield ? 0.35 : 0.19) + (l.gear.guard === "ironGuard" ? 0.08 : 0)
+        (shield
+          ? 0.35
+          : l.gear.weapon === "paired"
+            ? 0.255
+            : l.gear.weapon === "greatblade"
+              ? 0.145
+              : 0.19) +
+          (l.gear.guard === "ironGuard" ? 0.08 : 0)
       ) {
         counter(c);
         return;
@@ -1365,6 +1411,20 @@ export function encounters(
           : "Territory · Keep your distance";
         c.angle = Math.atan2(p.x - c.x, p.z - c.z);
       }
+      // Unprovoked territorial adults return to their range when given space.
+      if (
+        territory &&
+        !c.elite &&
+        !c.provoked &&
+        !c.alarm &&
+        !c.windup &&
+        d > radius + 2 &&
+        distance(c, c.home) > 6
+      ) {
+        c.angry = false;
+        c.goal = c.home;
+        c.retreat = Math.max(c.retreat, 0.45);
+      }
       const alerted = c.provoked > 0 || c.alarm > 0;
       const detects =
         c.elite && !scout
@@ -1520,7 +1580,13 @@ export function encounters(
                   : c.idle === "herd"
                     ? 1.35
                     : 0.64;
-      const flank = c.angry && pursuing === 2 && d > 3 ? 0.52 * c.sidestep : 0;
+      // A second hunter circles while the leader commits. Never start a parallel tell.
+      const circling = c.angry && pursuing === 2 && d > 3;
+      const flank = circling
+        ? (nextTell > 0 ? 0.91 : 0.52) * c.sidestep
+        : c.moon && c.angry && d > 3 && night
+          ? 0.63 * Math.sin(clock * 2)
+          : 0;
       // Try the preferred tangent first when following a rock or trunk.
       // Keep that handedness until another obstacle forces a change.
       if (c.rooted) continue;
@@ -1605,11 +1671,18 @@ export function encounters(
               0.26 * 28 &&
             Math.abs(a.y - victim.y - 0.82) < 0.27;
           if (weakPoint) play("pluck");
-          if (a.element) enchant(p, victim, a.element, !!a.charged);
+          const scale =
+            a.element && !victim.keeper
+              ? elemental(victim.species, a.element)
+              : 1;
+          if (a.element && scale >= 1)
+            enchant(p, victim, a.element, !!a.charged);
+          if (a.element && scale !== 1)
+            notice((scale > 1 ? "Vulnerable · " : "Resists · ") + a.element);
           if (a.slow) victim.chill = 2.6;
           hit(
             victim,
-            Math.round(a.damage * (weakPoint ? 1.17 : 1)),
+            Math.round(a.damage * scale * (weakPoint ? 1.17 : 1)),
             a.kind,
             true,
             !!a.charged,

@@ -50,6 +50,8 @@ export const cues = [
   "cast",
   "nibble",
   "reel",
+  "twin",
+  "cleave",
   "swipe",
   "hit",
   "bow",
@@ -280,6 +282,15 @@ export function soundField(ctx: BaseAudioContext) {
         signal(t, 376, 1440, 0.17, 0.14, -0.09);
         noise(2890, 0.245, 0.32);
         signal(t + 0.15, 910, 182, 0.34, 0.096, 0.09);
+        break;
+      case "twin":
+        noise(2810, 0.084, 0.21);
+        noise(1830, 0.086, 0.19, 0.074);
+        break;
+      case "cleave":
+        noise(390, 0.29, 0.44);
+        signal(t, 107 * vary, 39, 0.21, 0.19, 0);
+        noise(1340, 0.13, 0.2, 0.08);
         break;
       case "swipe":
         noise(860, 0.225, 0.32);

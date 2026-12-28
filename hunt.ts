@@ -6,7 +6,7 @@ import {
   type Survival,
   type Item,
 } from "./provisions.ts";
-import { beasts, type Shape, type Species } from "./bestiary.ts";
+import { affinity, beasts, type Shape, type Species } from "./bestiary.ts";
 import type { World } from "./world.ts";
 import type { Beast } from "./encounters.ts";
 export const parts: Record<Shape, Item> = {
@@ -174,7 +174,13 @@ export function hunt(
         who +
         " · " +
         t.type +
-        (t.type === "spoor" ? " · " + (t.ttl > 16 ? "fresh" : "fading") : "")
+        (t.type === "spoor" ? " · " + (t.ttl > 16 ? "fresh" : "fading") : "") +
+        (t.species && affinity[t.species]
+          ? " · Weak to " +
+            affinity[t.species]![0] +
+            " · Resists " +
+            affinity[t.species]![1]
+          : "")
       );
     }
     if (cmd !== "call" && cmd !== "bait" && cmd !== "snare")

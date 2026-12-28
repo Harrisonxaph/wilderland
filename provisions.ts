@@ -725,6 +725,18 @@ export const items = {
     "Arc bolt · 29 damage · 18 m · 19 stamina · no arrows",
     "weapon",
   ),
+  greatblade: item(
+    "Tide cleaver",
+    "sword",
+    "Two-handed · a slow overhead strike, breaks a guard on a heavy hit. No shield.",
+    "weapon",
+  ),
+  paired: item(
+    "Reed twins",
+    "knife",
+    "Twin short blades · three quick cuts. Timed parries refund stamina. No shield.",
+    "weapon",
+  ),
   sword: item("Iron sword", "sword", "Longer reach · 33 damage", "weapon"),
   bow: item("Hunting bow", "bow", "26 damage · 12 stamina · 24 m", "weapon"),
   longbow: item(
@@ -1197,6 +1209,13 @@ export const keeperPlans: Recipe[] = [
 ];
 
 export const fieldPlans: Recipe[] = [
+  make(
+    "Smithing",
+    "greatblade",
+    { heartwood: 1, rainsteel: 2, hide: 1 },
+    "forge",
+  ),
+  make("Smithing", "paired", { argent: 1, ingot: 1, cord: 1 }, "forge"),
   make("Smithing", "rainsteel", { argent: 1, iron: 1 }, "forge", 2),
   make(
     "Smithing",

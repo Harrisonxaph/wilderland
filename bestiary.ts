@@ -275,7 +275,41 @@ export function population(
   return ranges[zone][!hostile ? 0 : roll < 0.57 ? 1 : 2];
 }
 
+// Susceptibilities belong to species. Keepers retain their individual rules.
+import type { Element } from "./outfit.ts";
+export const affinity: Partial<Record<Species, [Element, Element]>> = {
+  briar: ["fire", "nature"],
+  ember: ["frost", "fire"],
+  oak: ["lightning", "nature"],
+  shade: ["nature", "frost"],
+  cairn: ["nature", "lightning"],
+  flint: ["fire", "frost"],
+  bog: ["frost", "nature"],
+  fen: ["lightning", "fire"],
+  reef: ["lightning", "frost"],
+  brine: ["nature", "fire"],
+};
+export function elemental(id: Species, el: Element) {
+  const pair = affinity[id];
+  return pair?.[0] === el ? 1.3 : pair?.[1] === el ? 0.72 : 1;
+}
 export const arms = {
+  paired: {
+    range: 2.32,
+    damage: 16,
+    energy: 8,
+    delay: 0.315,
+    draw: 0,
+    kind: "blade",
+  },
+  greatblade: {
+    range: 3.64,
+    damage: 49,
+    energy: 26,
+    delay: 1.19,
+    draw: 0.43,
+    kind: "blade",
+  },
   knife: {
     range: 2.55,
     damage: 14,

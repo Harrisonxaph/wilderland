@@ -60,6 +60,8 @@ export const serviceLife: Partial<Record<Item, number>> = {
   steelaxe: 36,
   bronzePick: 48,
   bronzeAxe: 48,
+  paired: 86,
+  greatblade: 48,
   sword: 75,
   waraxe: 38,
   mail: 48,

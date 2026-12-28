@@ -576,7 +576,54 @@ function fittedTool(id: Item, load?: Survival) {
     : id.startsWith("steel")
       ? iron
       : 0x736962;
-  if (id === "buckler") {
+  if (id === "greatblade" || id === "paired") {
+    const big = id === "greatblade",
+      h = big ? 1.38 : 0.69,
+      grip = big ? 0.49 : 0.19;
+    rod([0, -grip, 0], [0, 0.12, 0], 0.044, wood);
+    for (let j = 0; j < 7; j++)
+      rod(
+        [0, -grip + (j * grip) / 7, 0],
+        [0, -grip + 0.022 + (j * grip) / 7, 0],
+        0.049,
+        j % 3 ? band : brass,
+      );
+    rod([0, -grip - 0.068, 0], [0, -grip, 0], 0.067, brass);
+    for (const a of [-1, 1]) {
+      rod(
+        [0, 0.12, 0],
+        [0, 0.16, a * (big ? 0.24 : 0.145)],
+        0.067,
+        brass,
+        0.034,
+      );
+      rod(
+        [0, 0.16, a * (big ? 0.24 : 0.145)],
+        [0, 0.224, a * (big ? 0.26 : 0.17)],
+        0.034,
+        0x63d9ce,
+        0.006,
+      );
+    }
+    shape(
+      [
+        [0, 0.15, 0, 0.035, 0.07],
+        [0, h * 0.7, 0, 0.036, big ? 0.094 : 0.06],
+        [0, h * 0.88, 0.029, 0.032, big ? 0.121 : 0.064],
+        [0, h, 0.092, 0.004, 0.006],
+      ],
+      big ? 0x85b9c7 : edge,
+      6,
+    );
+    for (const a of [-1, 1])
+      for (let i = 0; i < 3; i++)
+        rod(
+          [0.039 * a, 0.19 + i * 0.084, 0],
+          [0.039 * a, 0.242 + i * 0.084, 0.027],
+          0.014,
+          0xf4d37e,
+        );
+  } else if (id === "buckler") {
     shape(
       [
         [0, 0, -0.075, 0.35, 0.35],
@@ -763,7 +810,7 @@ function fittedTool(id: Item, load?: Survival) {
           id === "longbow" ? brass : band,
         );
   }
-  if (load && oneHand(id)) {
+  if (load && (oneHand(id) || id === "greatblade" || id === "paired")) {
     const g = load.gear;
     if (g.grip === "counterGrip")
       for (let i = 0; i < 5; i++)
@@ -848,7 +895,12 @@ export function fieldArt(
   let socket = "";
   const gear = new Map<Item, T.Mesh>();
   const shield = new T.Mesh(implement("buckler"), ground);
-  offhand.add(shield);
+  const twin = new T.Mesh(implement("paired"), ground);
+  const upAxis = new T.Vector3(0, 1, 0),
+    gripDir = new T.Vector3();
+  twin.position.set(0, -0.294, 0);
+  twin.rotation.set(-2.06, 0, 0.26);
+  offhand.add(shield, twin);
   shield.position.set(-0.125, -0.185, -0.09);
   const animals = (Object.keys(beasts) as Species[]).map((id) => {
     const geo =
@@ -1239,6 +1291,7 @@ export function fieldArt(
       spine.add(mesh);
     }
     for (const [id, m] of armour) m.visible = id === coat;
+    twin.visible = held === "paired" && !job;
     shield.visible = !job && !!held && !!l.gear.shield && oneHand(held);
     shield.rotation.set(
       foes.guarding ? -0.65 : 0.13,
@@ -1275,6 +1328,14 @@ export function fieldArt(
           ? -1.57
           : -2.02;
       m.rotation.z = -0.22;
+    }
+    if (held === "greatblade") {
+      // Fit the hilt to both moving wrists instead of attaching a second sword.
+      const blade = gear.get(held)!;
+      offhand.localToWorld(gripDir.set(0, -0.294, 0));
+      hand.worldToLocal(gripDir);
+      gripDir.subVectors(blade.position, gripDir).normalize();
+      blade.quaternion.setFromUnitVectors(upAxis, gripDir);
     }
     heat.value = time;
     if (!foes.depths.vault) syncCamp(p, yaw);
@@ -1386,7 +1447,11 @@ export function fieldArt(
           !c.angry &&
           !c.moving &&
           ["graze", "drink", "feeding"].includes(c.idle || "");
-        const forward = charge * snap - 0.13 * crouch - recoil;
+        const bracing = c.windup > 0 ? 1 - c.windup / move.tell : 0;
+        dot.scale.y *= 1 - 0.09 * crouch + 0.055 * snap;
+        dot.scale.z *= 1 + 0.075 * crouch;
+        const forward =
+          charge * snap - (c.moon ? 0.27 : 0.16) * crouch - recoil;
         dot.rotation.set(
           (beasts[id].pattern === "spit" ? -0.29 : 0.21) * crouch -
             0.14 * snap +
@@ -1394,7 +1459,8 @@ export function fieldArt(
             recoil,
           c.angle +
             (beasts[id].pattern === "sweep" ? snap * 2.7 - crouch * 0.68 : 0),
-          daze,
+          daze +
+            (beasts[id].pattern === "rake" ? Math.sin(bracing * PI) * 0.22 : 0),
           "YXZ",
         );
         dot.position.set(
@@ -1419,17 +1485,19 @@ export function fieldArt(
                   ? 0xffbf8c
                   : c.stagger
                     ? 0xace9ff
-                    : c.elite
-                      ? 0xffdf8a
-                      : c.burn
-                        ? palette.fire
-                        : c.chill
-                          ? palette.frost
-                          : c.rooted
-                            ? palette.nature
-                            : c.hp < 0.4 * fullHealth(id, c.elite)
-                              ? 0xebbbad
-                              : 0xffffff,
+                    : c.moon
+                      ? 0x88d9ff
+                      : c.elite
+                        ? 0xffdf8a
+                        : c.burn
+                          ? palette.fire
+                          : c.chill
+                            ? palette.frost
+                            : c.rooted
+                              ? palette.nature
+                              : c.hp < 0.4 * fullHealth(id, c.elite)
+                                ? 0xebbbad
+                                : 0xffffff,
             )
             .multiplyScalar(
               c.flash > 0 ? 3 : c.windup || c.elite || c.stagger ? 2 : 1,
@@ -1508,6 +1576,9 @@ export function fieldArt(
       mark.material.opacity =
         (round && mark !== claw ? 0.65 : 0.17) +
         0.29 * (1 - c.windup / attack.tell);
+      mark.material.color.setHex(
+        c.windup < 0.19 ? 0xffca74 : c.moon ? 0x75daff : 0xff5635,
+      );
     }
     if (crowns.count) crowns.instanceMatrix.needsUpdate = true;
     crowns.visible = !!crowns.count;

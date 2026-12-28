@@ -80,6 +80,16 @@ export function guardValue(l: Survival, pattern: string) {
   );
 }
 export const moveFactor = (l: Survival, swimming: boolean) =>
+  (l.gear.weapon === "greatblade"
+    ? 0.89
+    : l.gear.weapon === "paired" && !swimming
+      ? 1.06
+      : 1) *
+  (l.gear.coat === "mail"
+    ? 0.959
+    : l.gear.coat === "scale" && !swimming
+      ? 0.98
+      : 1) *
   (l.gear.head === "helm" ? 0.975 : 1) *
   (l.gear.legs === "greaves" ? 0.97 : 1) *
   (swimming && l.gear.cloak === "shellCape" ? 1.18 : 1);

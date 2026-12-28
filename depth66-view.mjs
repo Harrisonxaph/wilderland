@@ -1,3 +1,4 @@
+import { find } from "./combat-seed.mjs";
 import { court } from "./court66.mjs";
 import { chromium, webkit } from "playwright-core";
 import assert from "node:assert/strict";
@@ -87,6 +88,18 @@ try {
         ],
       };
     }
+    if (id === "duel" || id === "pair" || id === "magic") {
+      Object.assign(save, find("briar", "sword", 2.68, save.hour));
+      if (phase !== "past") {
+        const weapon =
+          id === "duel" ? "greatblade" : id === "pair" ? "paired" : "wand";
+        give(save.life, { [weapon]: 1 });
+        use(save.life, weapon);
+        save.life.element = "frost";
+      }
+    }
+    if (id === "moon")
+      Object.assign(save, find("ember", "spear", 3.1, save.hour, false, true));
     // fixtures
     const p = await b.newPage({
       hasTouch: true,
@@ -149,6 +162,35 @@ try {
       );
       await snap(test + "-ready");
       await p.keyboard.up("r");
+    }
+    if (["duel", "pair", "magic", "moon"].includes(id) && phase !== "past") {
+      const expected = {
+        duel: "greatblade",
+        pair: "paired",
+        magic: "wand",
+        moon: "spear",
+      }[id];
+      const s = await p.evaluate(() => window.wilderland);
+      assert.equal(s.life.gear.weapon, expected);
+      assert(
+        s.creatures.some((c) =>
+          id === "moon" ? c.moon : c.species === "briar",
+        ),
+      );
+      await p.keyboard.down("r");
+      await p.waitForFunction(
+        (frame) => window.wilderland.frames > frame + 5,
+        s.frames,
+      );
+      await snap(test + "-wind");
+      await p.keyboard.up("r");
+      await p.waitForFunction(() => window.wilderland.life.energy < 99);
+      const f = await p.evaluate(() => window.wilderland.frames);
+      await p.waitForFunction(
+        (frame) => window.wilderland.frames > frame + 4,
+        f,
+      );
+      await snap(test + "-strike");
     }
     // actions
     await p.waitForFunction((f) => window.wilderland.frames >= f + 4, first[1]);

@@ -684,6 +684,29 @@ export function campaign(
       arm.arm.rotation.x = 0.93;
       rig.spine.rotation.y = -0.45;
     }
+    if (!job && !e.swimming && weapon === "greatblade") {
+      const progress = swing ? 1 - foes.cooldown / foes.duration : 0;
+      const raise = held || foes.winding ? 0.69 : 0;
+      const cut = Math.sin(Math.PI * progress);
+      arm.arm.rotation.set(0.71 + raise + 0.4 * cut, 0, -0.51);
+      other.arm.rotation.set(0.27 + raise + 0.4 * cut, 0, 0.54);
+      arm.elbow.rotation.x = 0.53 + 0.45 * cut;
+      other.elbow.rotation.x = 0.62 + 0.48 * cut;
+      rig.spine.rotation.y = 0.35 - 0.94 * cut;
+      rig.spine.rotation.x += 0.22 * raise - 0.12 * cut;
+    } else if (!job && !e.swimming && weapon === "paired" && !foes.guarding) {
+      const follow = foes.combo === 2 || foes.combo === 3;
+      const drive = swing
+        ? Math.sin((Math.PI * foes.cooldown) / foes.duration)
+        : 0;
+      other.arm.rotation.set(
+        0.42 + (follow ? drive : 0.12),
+        follow ? 0.78 * drive : 0,
+        -0.44,
+      );
+      other.elbow.rotation.x = 0.46;
+      if (foes.combo === 2) arm.arm.rotation.x = 0.39;
+    }
     if (foes.dodging) {
       rig.spine.rotation.x -= 0.98 * Math.sin((foes.dodging / 0.34) * Math.PI);
     }

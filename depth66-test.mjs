@@ -189,3 +189,30 @@ assert(!transfer(estate.life, cellar, "confit", -4));
 console.log(
   "PASS archive designs, twelve-piece court, tower support, pollination, press, preservation, cold storage and backup",
 );
+import { encounters, creature } from "./encounters.ts";
+import { arms, affinity, elemental } from "./bestiary.ts";
+import { moveFactor } from "./outfit.ts";
+import { implement } from "./fieldArt.ts";
+import { find } from "./combat-seed.mjs";
+for (const [species, [weak, resist]] of Object.entries(affinity)) {
+  assert(elemental(species, weak) > 1 && elemental(species, resist) < 1);
+}
+const d = restore();
+give(d, { greatblade: 1, paired: 1, mail: 1 });
+use(d, "paired");
+const quick = moveFactor(d, false);
+use(d, "greatblade");
+use(d, "mail");
+assert(quick > moveFactor(d, false));
+for (const k of ["greatblade", "paired"]) {
+  assert(implement(k).attributes.position.array.every(Number.isFinite));
+}
+assert(
+  arms.greatblade.range > arms.paired.range &&
+    arms.greatblade.delay > arms.paired.delay,
+);
+const moon = find("ember", "spear", 3.1, 22, false, true);
+assert(moon);
+console.log(
+  "PASS two fighting styles, ten elemental pairings, weight tradeoff, mesh positions and seeded Moon-marked territory",
+);

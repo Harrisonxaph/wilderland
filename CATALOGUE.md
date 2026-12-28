@@ -66,6 +66,8 @@ Select a tied fly in Inventory while the fly rod is equipped to catch any one of
 | Iron hatchet | 36 | 1 × Iron ore |
 | Bronze pick | 48 | 1 × Copper |
 | Bronze draw axe | 48 | 1 × Copper |
+| Reed twins | 86 | 1 × Iron ore |
+| Tide cleaver | 48 | 1 × Iron ore |
 | Iron sword | 75 | 1 × Iron ore |
 | Bearded axe | 38 | 1 × Iron ore |
 | Iron brigandine | 48 | 1 × Iron ore |
@@ -88,7 +90,7 @@ Select a tied fly in Inventory while the fly rod is equipped to catch any one of
 | Willow recurve | Steel bodkins | 32 | 11 | 13 | 0.49 |
 | Willow recurve | Rime shafts | 17 | 8 | 14 | 0.49 |
 
-## All 106 recipes
+## All 108 recipes
 
 Recovered designs appear with their rare ingredient or finished item. See the [keeper guide](PHASE6.md) for sources. Station recipes make portable equipment. Building the permanent version uses the same inputs. A plus sign in the station column indicates a fitted upgrade.
 
@@ -203,6 +205,8 @@ Recovered designs appear with their rare ingredient or finished item. See the [k
 | 1 × Bearded axe | 1 × Iron bar, 1 × Timber | Stone forge | Heavy swing · 42 damage · 2.85 m · 21 stamina · staggers |
 | 1 × Quarry seal (recovered) | 1 × Star iron, 1 × Iron bar | Stone forge | Extra stone and logs when mining and felling. Dodge costs 3 more. |
 | 1 × Cinder edge (recovered) | 1 × Living cinder, 1 × Iron bar | Stone forge | 25% more melee impact against keepers. Slower swings against all enemies. |
+| 1 × Tide cleaver (recovered) | 1 × Ironbark heart, 2 × Rain steel, 1 × Hide | Stone forge | Two-handed · a slow overhead strike, breaks a guard on a heavy hit. No shield. |
+| 1 × Reed twins (recovered) | 1 × White silver, 1 × Iron bar, 1 × Waxed lashings | Stone forge | Twin short blades · three quick cuts. Timed parries refund stamina. No shield. |
 | 2 × Rain steel (recovered) | 1 × White silver, 1 × Iron ore | Stone forge | White silver fused with iron. Fitted bellows yield an extra billet. |
 | 1 × Galvanic edge (recovered) | 1 × Rain steel, 1 × Tide amber, 1 × Quartz | Stone forge | Heavy melee carries lightning. Slower swings and three more stamina. |
 | 1 × Petal guard (recovered) | 1 × Rain steel, 1 × Hide | Stone forge | Protects against rakes and bites at the expense of sweep protection |
@@ -265,14 +269,14 @@ Recovered designs appear with their rare ingredient or finished item. See the [k
 | Golden saxifrage | Mountain slopes · frost resistance | Frost ward |
 | Heather mead | +12 food · +27 stamina · Well rested 125s | — |
 | Herbal bandage | +16 health | — |
-| Hide | Hunt or cure barkcloth on a drying rack · tailoring | Hide mantle, Oak longbow, Iron brigandine, Bronze scale coat, Forge bellows, Petal guard |
+| Hide | Hunt or cure barkcloth on a drying rack · tailoring | Hide mantle, Oak longbow, Iron brigandine, Bronze scale coat, Forge bellows, Tide cleaver, Petal guard |
 | Hide bracers | Bow shots cost 2 less stamina | — |
 | Honey morel | Moist woodland · bait and barkskin | Berry bait, Barkskin tincture |
 | Horn | Horn fittings | — |
 | Ice char | Mountain rivers · best by day | Smoked char |
 | Iron gloves | Save 3 stamina per block | — |
 | Iron ore | Mountain or marsh deposits · smelting | Iron bar, Rain steel |
-| Ironbark heart | Pale bracket fungi mark this rare dense timber. A bronze axe saves a second heart. | Ironbark haft |
+| Ironbark heart | Pale bracket fungi mark this rare dense timber. A bronze axe saves a second heart. | Tide cleaver, Ironbark haft |
 | Ivory sounding key | A depth gauge mistaken for a key · pattern for the river parapet | — |
 | Lamp salt | A cave deposit · bake into trail bread | Lamplighter’s loaf |
 | Leaf mantle | Muffle steps and scent in cover | — |
@@ -320,7 +324,7 @@ Recovered designs appear with their rare ingredient or finished item. See the [k
 | Tusk hook | Strip poise from armoured creatures | — |
 | Venom | Coatings | — |
 | Water iris | Wet marshes · wild sap is poisonous for 40s | Barkskin tincture, Quarry draught |
-| White silver | Mine silver seams. Metal picks separate more pure flakes. | Rain steel, Silver shimmer |
+| White silver | Mine silver seams. Metal picks separate more pure flakes. | Reed twins, Rain steel, Silver shimmer |
 | Wild herbs | Wildflowers and irises · alchemy | Woodland stew, Healing draught, Sun cordial, Mountain elixir, Herb-wrapped trout, Trail incense, River clay, Starflower oil, Fish fertiliser, Preserving brine, Honeyed herbal tea, Dawn staff, Pearl cordial, Hearth braid, Afterlight cordial |
 | Wildflower honey | +16 food · +5 health · +18 stamina | Honeyed herbal tea |
 | Willow grip | Faster recovery, reduced impact | — |
