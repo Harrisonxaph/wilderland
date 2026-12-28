@@ -21,7 +21,6 @@ import {
   give,
   distance,
   type Survival,
-  type Recipe,
   type Position,
   type Stacks,
   type Item,
@@ -132,64 +131,7 @@ export const relics = {
     risk: 8,
   },
 } as const;
-export const relicPlans: Recipe[] = [
-  {
-    craft: "Cooking",
-    out: "goldenWafer",
-    amount: 3,
-    inputs: { sunFlax: 1, berry: 2 },
-    at: "fire",
-  },
-  {
-    craft: "Fletching",
-    out: "hornGrip",
-    amount: 1,
-    inputs: { blackYew: 1, cord: 1 },
-    at: "bench",
-  },
-  {
-    craft: "Smithing",
-    out: "quarrySeal",
-    amount: 1,
-    inputs: { starOre: 1, ingot: 1 },
-    at: "forge",
-  },
-  {
-    craft: "Alchemy",
-    out: "marshTonic",
-    amount: 3,
-    inputs: { mirePearl: 1, leaf: 2 },
-    at: "still",
-  },
-  {
-    craft: "Fishing",
-    out: "shoreHook",
-    amount: 1,
-    inputs: { brineGlass: 1, fiber: 2 },
-    at: "bench",
-  },
-  {
-    craft: "Fieldcraft",
-    out: "threadCharm",
-    amount: 1,
-    inputs: { votive: 1, leaf: 2 },
-    at: "bench",
-  },
-  {
-    craft: "Smithing",
-    out: "ashEdge",
-    amount: 1,
-    inputs: { emberCore: 1, ingot: 1 },
-    at: "forge",
-  },
-  {
-    craft: "Alchemy",
-    out: "dawnDraught",
-    amount: 2,
-    inputs: { emberCore: 1, cap: 1 },
-    at: "still",
-  },
-];
+export { relicPlans } from "./provisions.ts";
 export const guardianOf = (s: District): Keeper =>
   s.style === "Meridian" || s.style === "Mountains"
     ? "kiln"
@@ -527,6 +469,12 @@ export function expedition(
     } else if (f.kind === "grate") loot = { flint: 1 };
     else if (f.kind === "offering") loot = { [mat]: 2, votive: 1 };
     else if (f.kind === "tablet") loot = { votive: 1, [mat]: 1, ingot: 1 };
+    else if (f.kind === "cache" && vault.theme)
+      loot = [
+        { shellArrow: 6, berry: 2 },
+        { bandage: 2, whetstone: 1 },
+        { grilled: 1, antidote: 1 },
+      ][vault.theme.route];
     else if (f.kind === "cache") loot = { bandage: 1, arrow: 6 };
     else loot = { [mat]: 3, votive: 1, crystal: 1 };
     give(l, loot);
@@ -601,6 +549,15 @@ export function expedition(
       return "";
     }
     const r = relics[q.zone];
+    if (
+      vault?.theme &&
+      ((q.zone === "Coastlands" && l.effects?.sea) ||
+        (q.zone !== "Coastlands" && l.effects?.immunity))
+    ) {
+      l.energy = Math.max(0, l.energy - 5);
+      cooling = 5;
+      return "Prepared · Pulse absorbed";
+    }
     if (q.zone === "Marshlands" && l.effects?.immunity) {
       heat = 0;
       return "Fume grate · Immune";

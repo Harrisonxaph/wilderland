@@ -62,6 +62,7 @@ export type Beast = Position & {
   claw?: number;
   pool?: Position & { left: number };
   bank?: number;
+  lure?: Position & { left: number };
   awakened?: boolean;
   spotted?: boolean;
   grace?: number;
@@ -482,7 +483,13 @@ export function encounters(
       (!near(l, p, "fire") && distance(c.home, p) < 25 && distance(p, c) < 22)
     );
   }
-  function hit(c: Beast, base: number, kind: Weakness, direct = true) {
+  function hit(
+    c: Beast,
+    base: number,
+    kind: Weakness,
+    direct = true,
+    charged = false,
+  ) {
     if (c.hp <= 0) return;
     if (c.keeper === "kiln" && kind !== "magic" && !c.exposed)
       base = Math.round(base * 0.65);
@@ -514,7 +521,7 @@ export function encounters(
         stagger(c, 1.15);
         c.exposed = 1.55;
         notice("Veil pierced · Jet interrupted");
-      } else if (c.keeper === "kiln" && heavy && c.windup && !c.poise) {
+      } else if (c.keeper === "kiln" && charged && c.windup && !c.poise) {
         stagger(c, 1.35);
         c.exposed = 1.75;
         notice("Plate cracked · Furnace venting");
@@ -530,7 +537,7 @@ export function encounters(
     play(plated ? "parry" : kind === "axe" ? "chop" : "hit");
     burst(c, plated);
     if (direct) trail.state.rustle = 3;
-    if (direct && (counter || kind === "axe" || heavy)) impactPulse = 0.085;
+    if (direct && (counter || kind === "axe" || charged)) impactPulse = 0.085;
     c.hp -= damage;
     c.flash = 0.21;
     // Voluntarily engaging ends landing grace, but never skips an attack tell.
@@ -683,7 +690,13 @@ export function encounters(
       ) {
         if (!c.poise) c.exposed = 0.75;
       }
-      hit(c, bash ? 9 : Math.round(stats.damage * power), stats.kind);
+      hit(
+        c,
+        bash ? 9 : Math.round(stats.damage * power),
+        stats.kind,
+        true,
+        heavy,
+      );
       if (
         (bash || heavy || chain === 3) &&
         (!c.keeper || c.exposed || c.stagger)
@@ -1074,17 +1087,23 @@ export function encounters(
           play("bell");
           notice(k.name + " · Second wind · " + k.weak);
         }
+        if (c.lure) {
+          c.lure.left -= delta;
+          if (c.provoked > 0 || d < 2.35 || c.lure.left <= 0)
+            c.lure = undefined;
+        }
         const interested =
+          !c.lure &&
           d <
-          (c.provoked || c.angry
-            ? c.roaming
-              ? 22
-              : 18
-            : k
-              ? 10
-              : controls.stance === 2
-                ? 3.3
-                : 6.6);
+            (c.provoked || c.angry
+              ? c.roaming
+                ? 22
+                : 18
+              : k
+                ? 10
+                : controls.stance === 2
+                  ? 3.3
+                  : 6.6);
         c.angry = !!(
           seen &&
           interested &&
@@ -1214,12 +1233,13 @@ export function encounters(
         const radius = c.roaming ? 8 : k ? 1.35 : 1.95;
         const goal = c.angry
           ? p
-          : distance(c, c.home) > radius + 2
-            ? c.home
-            : {
-                x: c.home.x + radius * Math.sin(a),
-                z: c.home.z + radius * Math.cos(a),
-              };
+          : (c.lure ??
+            (distance(c, c.home) > radius + 2
+              ? c.home
+              : {
+                  x: c.home.x + radius * Math.sin(a),
+                  z: c.home.z + radius * Math.cos(a),
+                }));
         if (Math.hypot(goal.x - c.x, goal.z - c.z) < 0.55) continue;
         const yaw =
           Math.atan2(goal.x - c.x, goal.z - c.z) +
@@ -1495,6 +1515,22 @@ export function encounters(
         a.y += a.vy * slice - 2.6 * slice * slice;
         a.vy -= 5.2 * slice;
         if (geometry.impact(a.x, a.y, a.z)) {
+          if (vault && a.returnable === "shellArrow") {
+            const sentry = [...herd.values()]
+              .filter(
+                (c) =>
+                  c.siteUnit &&
+                  !c.keeper &&
+                  !c.angry &&
+                  !c.lure &&
+                  distance(c, a) < 8,
+              )
+              .sort((b, c) => distance(b, a) - distance(c, a))[0];
+            if (sentry) {
+              sentry.lure = { x: a.x, y: a.y, z: a.z, left: 5 };
+              notice("Shell chime · Sentry distracted");
+            }
+          }
           play("thud");
           a.life = 0;
           break;
@@ -1519,7 +1555,13 @@ export function encounters(
           if (weakPoint) play("pluck");
           if (a.element) enchant(p, victim, a.element, !!a.charged);
           if (a.slow) victim.chill = 2.6;
-          hit(victim, Math.round(a.damage * (weakPoint ? 1.17 : 1)), a.kind);
+          hit(
+            victim,
+            Math.round(a.damage * (weakPoint ? 1.17 : 1)),
+            a.kind,
+            true,
+            !!a.charged,
+          );
           if (
             a.returnable &&
             victim.hp <= 0 &&

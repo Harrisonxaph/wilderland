@@ -224,7 +224,7 @@ export function districts(
     const q = local(s, p);
     if (separate(q, s.walls)) Object.assign(p, absolute(s, q.x, q.z));
   }
-  return { nearby, at, clear, grade, collide };
+  return { cell, nearby, at, clear, grade, collide };
 }
 const probes = [
   [12, 0],

@@ -4,6 +4,8 @@
 
 Walk beneath the split sun in a settlement, fort or Meridian. The first eight metres inside are safe. The brass lines descend to the keeper. Side passages lead to offerings and the remains of a chapel. You can leave by the same arch at any time. No key, quest, boss kill or character statistic controls entry.
 
+See [The second stair](SECOND_STAIR.md) for the 6.2–6.4 changes to these encounters, route choices and recovered designs. The original Phase 6 release is documented below.
+
 ## Encounter catalogue
 
 Every district has a patrol in its yard and another in its nave. Forts and Meridian sites have a second yard patrol. A second guard watches the side wing in those sites and some villages. The district determines the guard species and the material recovered from its shrines. Meridian retains its surrounding biome, with its own violet lighting, long return route and a Kiln in the lower hall.

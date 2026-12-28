@@ -155,7 +155,7 @@ Recovered designs appear with their rare ingredient or finished item. See the [k
 | Output | Ingredients | Station | Use |
 | --- | --- | --- | --- |
 | 8 × Arrows | 1 × Timber, 1 × Stone | By hand | Equip a bow to use these. |
-| 12 × Shell arrows | 1 × Timber, 1 × Shell | By hand | Light · −3 stamina and −2 damage per shot |
+| 12 × Shell arrows | 1 × Timber, 1 × Shell | By hand | Light · −3 stamina and −2 damage. Hit dungeon stone to distract one sentry. |
 | 1 × Hunting bow | 3 × Timber, 3 × Fibre | Workbench | 26 damage · 12 stamina · 24 m |
 | 1 × Oak longbow | 2 × Oak heartwood, 3 × Fibre, 1 × Hide, 1 × Iron bar | Workbench | Slow draw · 44 damage · 19 stamina · 28 m |
 | 1 × Willow recurve | 2 × Willow stave, 1 × Pine resin, 1 × Spring steel, 2 × Fibre | Workbench + Bowyer’s jig | Fast draw · 22 damage · 8 stamina · 17 m |
@@ -230,7 +230,7 @@ Recovered designs appear with their rare ingredient or finished item. See the [k
 | Cloth leggings | Lightweight, easier dodging | — |
 | Copper | Woodland deposits · smelting, tackle and bronze repairs | Copper reel, Copper bar |
 | Copper cap | Woodland mushrooms · cook first | Woodland stew, Reed eel skewers, Forager’s pie, Dawn draught |
-| Dial of the ebb | A broken tide calendar · extend trap warnings by one second | — |
+| Dial of the ebb | A broken tide calendar · extend trap warnings and time pulsing grates | — |
 | Ember oil | Burn on melee strikes for 60s | — |
 | Far glass | Zoom to inspect the landscape | — |
 | Feather | Fletching | — |

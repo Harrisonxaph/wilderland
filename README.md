@@ -1,6 +1,10 @@
-# Wilderland · Phase 6
+# Wilderland · Phase 6.4
 
 Open [the production game](https://wilderland-three.vercel.app/) in a WebGL 2 browser. Move with the left stick or WASD, drag the view to orbit and press ↑ or Space to jump. Enter deep water to swim automatically and walk ashore to leave it. Tap **Pause** to see frame rates or switch on **Show FPS while playing**. Landscape gives the widest view.
+
+## The second stair
+
+Stand on the glowing compass just inside any split-sun arch and tap **Enter** for the local dungeon wing. Use the compass again to return. **Map → Field notes → Visited ruins** tracks the two halls separately. See the [11 themes, keeper moves and verification results](SECOND_STAIR.md).
 
 ## Keepers of the drowned halls
 

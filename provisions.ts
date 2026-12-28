@@ -128,7 +128,7 @@ export const items = {
   tideDial: item(
     "Dial of the ebb",
     "stone",
-    "A broken tide calendar · extend trap warnings by one second",
+    "A broken tide calendar · extend trap warnings and time pulsing grates",
     "neck",
   ),
   goldenWafer: meal("Sunbread", "bowl", 48, 18, 32, ["thrift", 420]),
@@ -511,7 +511,7 @@ export const items = {
   shellArrow: item(
     "Shell arrows",
     "arrow",
-    "Light · −3 stamina and −2 damage per shot",
+    "Light · −3 stamina and −2 damage. Hit dungeon stone to distract one sentry.",
   ),
   bodkin: item(
     "Steel bodkins",
@@ -676,6 +676,7 @@ export type PackingList = {
   element?: Element;
 };
 export type Survival = TradeState & {
+  recovered?: Item[];
   pattern?: Item;
   catches?: {
     fish: Item;
@@ -704,10 +705,15 @@ export type Survival = TradeState & {
 };
 const clamp = (n: number) => Math.max(0, Math.min(100, n));
 export function validPlans(l: Survival) {
-  const core = (id: Item) => recipes.some((r) => r.out === id);
+  const core = (id: Item) => recipeBook.some((r) => r.out === id);
   const pattern = (id: Item) => designs.some((r) => r.out === id);
   const ok = (id: Item) => core(id) || pattern(id);
   return (
+    (l.recovered === undefined ||
+      (Array.isArray(l.recovered) &&
+        l.recovered.length <= relicPlans.length &&
+        new Set(l.recovered).size === l.recovered.length &&
+        l.recovered.every((id) => relicPlans.some((r) => r.out === id)))) &&
     (l.outfits === undefined ||
       (Array.isArray(l.outfits) &&
         l.outfits.length <= 3 &&
@@ -797,7 +803,7 @@ export function validPlans(l: Survival) {
         ))) &&
     (l.favourites === undefined ||
       (Array.isArray(l.favourites) &&
-        l.favourites.length <= recipes.length + designs.length &&
+        l.favourites.length <= recipeBook.length + designs.length &&
         l.favourites.every(ok) &&
         new Set(l.favourites).size === l.favourites.length))
   );
@@ -840,6 +846,7 @@ export function restore(raw?: Survival): Survival {
   }
   if (validTrades(raw)) {
     if (validPlans(raw)) {
+      if (raw.recovered) life.recovered = [...raw.recovered];
       if (raw.outfits) life.outfits = structuredClone(raw.outfits);
       if (raw.recent) life.recent = [...raw.recent];
       for (const s of life.outfits ?? [])
@@ -870,9 +877,13 @@ export function restore(raw?: Survival): Survival {
           : clamp(raw[k]);
   if (Number.isSafeInteger(raw.harvests) && raw.harvests >= 0)
     life.harvests = raw.harvests;
+  remember(life, life.bag);
+  for (const piece of life.home?.pieces ?? [])
+    if (piece.store) remember(life, piece.store);
   return life;
 }
 export function give(l: Survival, stacks: Stacks) {
+  remember(l, stacks);
   for (const [id, n] of Object.entries(stacks) as [Item, number][]) {
     if (n > 0)
       l.recent = [id, ...(l.recent ?? []).filter((q) => q !== id)].slice(0, 10);
@@ -1015,6 +1026,73 @@ export const recipes: Recipe[] = [
   make("Smithing", "waraxe", { ingot: 1, log: 1 }, "forge"),
   make("Alchemy", "wand", { quartz: 2, log: 1, leaf: 2 }, "still"),
 ];
+export const relicPlans: Recipe[] = [
+  {
+    craft: "Cooking",
+    out: "goldenWafer",
+    amount: 3,
+    inputs: { sunFlax: 1, berry: 2 },
+    at: "fire",
+  },
+  {
+    craft: "Fletching",
+    out: "hornGrip",
+    amount: 1,
+    inputs: { blackYew: 1, cord: 1 },
+    at: "bench",
+  },
+  {
+    craft: "Smithing",
+    out: "quarrySeal",
+    amount: 1,
+    inputs: { starOre: 1, ingot: 1 },
+    at: "forge",
+  },
+  {
+    craft: "Alchemy",
+    out: "marshTonic",
+    amount: 3,
+    inputs: { mirePearl: 1, leaf: 2 },
+    at: "still",
+  },
+  {
+    craft: "Fishing",
+    out: "shoreHook",
+    amount: 1,
+    inputs: { brineGlass: 1, fiber: 2 },
+    at: "bench",
+  },
+  {
+    craft: "Fieldcraft",
+    out: "threadCharm",
+    amount: 1,
+    inputs: { votive: 1, leaf: 2 },
+    at: "bench",
+  },
+  {
+    craft: "Smithing",
+    out: "ashEdge",
+    amount: 1,
+    inputs: { emberCore: 1, ingot: 1 },
+    at: "forge",
+  },
+  {
+    craft: "Alchemy",
+    out: "dawnDraught",
+    amount: 2,
+    inputs: { emberCore: 1, cap: 1 },
+    at: "still",
+  },
+];
+
+export const recipeBook = [...recipes, ...relicPlans];
+export function remember(l: Survival, stock: Stacks) {
+  for (const plan of relicPlans) {
+    const mat = Object.keys(plan.inputs)[0] as Item;
+    if ((stock[mat] || stock[plan.out]) && !l.recovered?.includes(plan.out))
+      l.recovered = [...(l.recovered ?? []), plan.out];
+  }
+}
 export function stationPiece(
   l: Survival,
   p: Position,

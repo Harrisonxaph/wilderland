@@ -170,7 +170,7 @@ export const lessons: Partial<Record<Fixture, string>> = {
   sign: "Name a route or landmark.",
   rack: "Lay out your tools for quick changes.",
   display:
-    "Show the first stored treasure. Crafting never takes from this shelf.",
+    "Display six finds, including votives, tide dials and living cinders. Crafting leaves them here.",
   bridge: "Piles hold this span above the water.",
   dock: "Fish from the outer edge facing deep water.",
   lamp: "A steady glow after dark.",

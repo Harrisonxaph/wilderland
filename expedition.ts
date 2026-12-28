@@ -6,7 +6,7 @@ import {
 } from "./equipment.ts";
 import {
   items,
-  recipes,
+  recipeBook as recipes,
   info,
   repairCost,
   type Survival,

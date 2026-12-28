@@ -1,13 +1,6 @@
 import { generate } from "./world.ts";
 import { layout } from "./depth.ts";
-import {
-  roomPoint,
-  relative,
-  fixtures,
-  residents,
-  wanderer,
-  guardianOf,
-} from "./keepers.ts";
+import { roomPoint, wanderer, guardianOf } from "./keepers.ts";
 import { encounters } from "./encounters.ts";
 import { restore, use, give, endure } from "./provisions.ts";
 import { size } from "./world.ts";
@@ -140,3 +133,96 @@ for (const id of ["hart", "kiln", "veil"]) {
 }
 
 assert(camps === 2 && escapes === 2 && defeats >= 3);
+
+// Exercise the individual openings through real strike and simulation ticks.
+for (const [id, weapon, held] of [
+  ["kiln", "sword", 0.65],
+  ["veil", "spear", 0],
+  ["veil", null, 0],
+  ["hart", null, 0],
+]) {
+  const v = layout(slist.find((s) => guardianOf(s) === id));
+  const l = restore(),
+    e = encounters(w, l, {}, no, no);
+  const p = roomPoint(
+    v,
+    id === "hart" ? 1.6 : 0,
+    id === "hart" ? -32.25 : -32.4,
+  );
+  e.enter(v);
+  const tick = (q = p) => e.step(q, 0.02, false, false, []);
+  tick();
+  const c = [...e.herd.values()].find((c) => c.keeper === id);
+  for (let i = 0; i < 300 && !c.windup; i++) tick();
+  assert(c.windup);
+  if (weapon) {
+    give(l, { [weapon]: 1 });
+    use(l, weapon);
+    e.strike(p, Math.atan2(p.x - c.x, p.z - c.z), held);
+    for (let i = 0; i < 22; i++) tick();
+    assert(!c.windup && c.stagger && c.exposed && !c.pool, id);
+  } else {
+    const beside = roomPoint(v, -1.6, -32);
+    for (let i = 0; i < 65; i++) tick(beside);
+    assert.equal(l.hp, 100);
+    if (id === "hart") assert(c.stagger && c.exposed);
+    else {
+      assert(c.pool);
+      for (let i = 0; i < 65; i++) tick(p);
+      assert(l.hp < 100);
+    }
+  }
+}
+console.log(
+  "PASS kiln vent, jet interruption, delayed brine and antler collision",
+);
+
+// Check sanctuary for every staff element, plus unarmoured close counters.
+for (const id of ["wing", "reef"]) {
+  let a;
+  for (let i = -8; i <= 8; i++)
+    for (let j = -8; j <= 8; j++) {
+      const b = wanderer(w, i, j);
+      if (b?.keeper === id) a = b;
+    }
+  for (const element of ["fire", "nature", "frost", "lightning", null]) {
+    const l = restore(),
+      p = { x: a.x, z: a.z + (element ? 6 : 1.6) };
+    p.y = w.floorAt(p.x, p.z);
+    const e = encounters(w, l, {}, no, no);
+    if (element) {
+      give(l, { wand: 1, fire: 1 });
+      use(l, "wand");
+      l.element = element;
+      assert(deploy(l, "fire", w, p, -Math.PI / 2, []));
+    }
+    const step = (q = p) => e.step(q, 0.02, false, false, []);
+    step();
+    const c = e.herd.get(a.id);
+    if (element) {
+      const hp = c.hp;
+      e.strike(p, 0, 1);
+      for (let i = 0; i < 90; i++) step();
+      assert(c.hp === hp && !c.burn && !c.chill && !c.rooted);
+      continue;
+    }
+    for (let i = 0; i < 250 && !c.windup; i++) step();
+    assert(c.windup);
+    const side = c.claw || 1;
+    const q = { x: c.x - side * 1.7, y: p.y, z: c.z };
+    for (let i = 0; i < 90 && c.windup; i++) step(q);
+    assert.equal(l.hp, 100);
+    assert(c.exposed);
+    if (id === "wing") assert(c.stagger && c.bank);
+    else {
+      for (let i = 0; i < 650; i++) {
+        step();
+        if (c.pattern === "sweep" && c.windup) break;
+      }
+      assert.equal(c.claw, -side);
+    }
+  }
+}
+console.log(
+  "PASS four-element firelight boundary, grounding and alternate claws",
+);

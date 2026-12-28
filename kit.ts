@@ -28,7 +28,7 @@ import {
   distance,
   items,
   info,
-  recipes,
+  recipeBook as recipes,
   portions,
   capacity,
   use,
@@ -374,31 +374,6 @@ export function interfaceKit(
       const pool = supply(l, p, opt.chests);
       const storageToggle = `<button data-option="chests" aria-pressed="${opt.chests}">Storage${opt.chests ? " · " + (pool.sources.length - 1) : ""}</button>`;
       html += `<div class="orderTools"><select aria-label="Batches" id="quantity">${[1, 3, 5, 10].map((n) => `<option value="${n}" ${n === opt.quantity ? "selected" : ""}>× ${n}</option>`).join("")}</select>${storageToggle}<button data-option="equip" aria-pressed="${opt.equip}">${opt.equip ? "Make & equip" : "Craft only"}</button><button data-option="starred" aria-pressed="${starred}">★ Saved</button><button data-option="components" aria-pressed="${opt.components}">Auto parts</button></div>`;
-      if (!starred && !patterns) {
-        const lost = relicPlans
-          .map((r, i) => {
-            const mat = Object.keys(r.inputs)[0] as Item;
-            if (
-              (!all && r.craft !== discipline) ||
-              (!pool.stock[mat] && !l.bag[r.out])
-            )
-              return "";
-            const need = order(l, p, land, r, opt, false, pool);
-            return row(
-              r.out,
-              r.amount * (info(r.out).slot ? 1 : opt.quantity),
-              "Recovered design · " +
-                describe(r.inputs) +
-                " · " +
-                items[r.out].hint,
-              need || "Make",
-              "relic-" + i,
-              !!need,
-            );
-          })
-          .join("");
-        if (lost) html += "<h3>Recovered designs</h3>" + lost;
-      }
       if (patterns || all || starred)
         html +=
           '<p>Expedition · Equipment makes one. Alternative ingredients are used when the first set is short.</p><div class="plans">' +
@@ -433,6 +408,8 @@ export function interfaceKit(
           }
         }
         recipes.forEach((r, i) => {
+          const index = relicPlans.indexOf(r);
+          if (index >= 0 && !l.recovered?.includes(r.out)) return;
           if (
             starred
               ? !l.favourites?.includes(r.out)
@@ -461,11 +438,11 @@ export function interfaceKit(
           html += row(
             r.out,
             portions(l, r, p) * batches,
-            `${info(r.out).hint}${equipped && equipped !== r.out ? "<br>Using " + items[equipped].name + " · " + items[equipped].hint : ""}<br>${r.at ? '<em class="' + (land && near(l, p, r.at) ? "have" : "lack") + '">' + items[r.at].name + "</em> · " : ""}${needs}${upgrade ? '<br><em class="' + (installed ? "have" : "lack") + '">' + (installed ? upgrade + " fitted" : "Fit " + upgrade) + "</em>" : ""}`,
+            `${index >= 0 ? "Recovered design · " : ""}${info(r.out).hint}${equipped && equipped !== r.out ? "<br>Using " + items[equipped].name + " · " + items[equipped].hint : ""}<br>${r.at ? '<em class="' + (land && near(l, p, r.at) ? "have" : "lack") + '">' + items[r.at].name + "</em> · " : ""}${needs}${upgrade ? '<br><em class="' + (installed ? "have" : "lack") + '">' + (installed ? upgrade + " fitted" : "Fit " + upgrade) + "</em>" : ""}`,
             reason === "Owned" || reason === "Placed" || reason === "Packed"
               ? reason
               : "Make",
-            String(i),
+            index >= 0 ? "relic-" + index : String(i),
             !!reason,
           );
           html += `<div class="recipeFoot" data-pin="${r.out}"><button data-star="${r.out}" aria-pressed="${!!l.favourites?.includes(r.out)}" aria-label="Save ${items[r.out].name}">★</button><button data-track="${r.out}" aria-pressed="${r.out === l.pinned}">${r.out === l.pinned ? "Unpin" : "Pin"}</button>${missing.length ? `<details><summary>${reason || "Using crafted parts"}</summary>${missing.join("<br>")}</details>` : ""}</div>`;
@@ -502,8 +479,8 @@ export function interfaceKit(
         })
         .join("<br>")}<br>
       Avoid ${risks[region].name.toLowerCase()} or use ${risks[region].defence.toLowerCase()}. Trail incense and barkskin also protect you.
-      <h3>Below the split sun</h3>Follow the brass uphill to leave. The stair landing is safe. Listen at three carved stones in the eastern or western side room. Tap the nearest glyph in the order on the lintel. A wrong note resets the tune. Cloth can conceal another path. Walk around a grate or disarm it from the edge. Check All recipes with an offering or cinder in your pack for recovered designs. Keepers change tactics below half health. Red lines mark locked attacks. Sidestep a line, leave a circle, or time a guard. <h3>Prepare for the wilds</h3>In Craft, select Expedition to make hunting tools, armour, weapon fittings and oils. Compare impact, recovery time, range and stamina cost in Inventory. Open ✥ → Field to inspect tracks within four paces, skin remains and change the Dawn staff between fire, frost, lightning and nature. Hold Attack for a stronger cast. Use Field cast on the bank to make a short-lived ice crossing. Sleep at dusk in a bed or trail shelter. Carry one cooked game dish, one bread or produce dish and one fish dish to combine three benefits.
-      <h3>Below the arch</h3>The first steps are safe. Urns in the nave hold supplies. Read the lintel in the side chapel and sound the three stones in order. Search behind the screen for a tide chest, then look for a second passage. Approach the edge of a glowing grate to disarm it. A keeper guards the lowest hall. Retreat to the upper stairs to disengage. Check the journal for weaknesses and Craft → All recipes for designs revealed by recovered materials.<h3>Defend yourself</h3>Tap Attack (R) or hold for a heavy release. Guard then strike to bash. A held spear throws. Use ✥ (T) for the gear wheel and control options, ◎ (X) to focus and Run (Z) to switch gait. Hold Guard (C) facing an attack. An equipped roundshield fully blocks with a one-handed weapon. Otherwise bracing costs more stamina and some damage gets through. Raise guard just before contact to parry, then strike the staggered enemy for 50% extra damage. Dodge (V) in the stick direction or step back with the stick centred. Red lines mark committed attacks. Leave the circle for a sweep. Gilded beasts carry amethyst.<br>Hunters can draw in a companion after dark. A fire turns them back. When a prowler approaches, close the door and wait, or head outside to meet it.
+      <h3>Below the split sun</h3>Follow the brass uphill to leave. The stair landing is safe. Listen at three carved stones in the eastern or western side room. Tap the nearest glyph in the order on the lintel. A wrong note resets the tune. Cloth can conceal another path. Walk around a grate or disarm it from the edge. Tap the compass on a stair landing for a second dungeon. Read the lintel before aligning lights or sounding bells. Cross a pulsing grate when it dims. The far altar returns you to the stairs. See Field notes → Visited ruins for clues. Recovered designs stay in Craft after the last ingredient is spent. Keepers change tactics below half health. Red lines mark locked attacks. Sidestep a line, leave a circle, or time a guard. <h3>Prepare for the wilds</h3>In Craft, select Expedition to make hunting tools, armour, weapon fittings and oils. Compare impact, recovery time, range and stamina cost in Inventory. Open ✥ → Field to inspect tracks within four paces, skin remains and change the Dawn staff between fire, frost, lightning and nature. Hold Attack for a stronger cast. Use Field cast on the bank to make a short-lived ice crossing. Sleep at dusk in a bed or trail shelter. Carry one cooked game dish, one bread or produce dish and one fish dish to combine three benefits.
+      <h3>Below the arch</h3>The first steps are safe. Urns in the nave hold supplies. Read the lintel in the side chapel and sound the three stones in order. Search behind the screen for a tide chest, then look for a second passage. Approach the edge of a glowing grate to disarm it. A keeper guards the lowest hall. Retreat to the upper stairs to disengage. Check the journal for weaknesses and Craft → All recipes for designs revealed by recovered materials.<h3>Defend yourself</h3>Tap Attack (R) or hold for a heavy release. Guard then strike to bash. A held spear throws. Use ✥ (T) for the gear wheel and control options, ◎ (X) to focus and Run (Z) to switch gait. Hold Guard (C) facing an attack. An equipped roundshield fully blocks with a one-handed weapon. Otherwise bracing costs more stamina and some damage gets through. Raise guard just before contact to parry, then strike the staggered enemy for 50% extra damage. Dodge (V) in the stick direction or step back with the stick centred. Red lines mark committed attacks. Leave the circle for a sweep. Gilded beasts carry amethyst.<br>Hunters can draw in a companion after dark. A fire turns them back. Leave the firelight to fight a roaming keeper. When a prowler approaches, close the door and wait, or head outside to meet it.
       <h3>Living off this land</h3>
       <div class="supplies">
       <div>${icon("log")}<div><strong>${dry.name}</strong> · dry ground<br>Cut windfalls for oak and spruce. Mine green mixed seams for iron, copper and tin.</div></div>

@@ -1,3 +1,4 @@
+import { ruinsLog } from "./ruinsLog.ts";
 import { measureCost } from "./meter.ts";
 import { historical, type Niche } from "./calendar.ts";
 import { give } from "./provisions.ts";
@@ -532,14 +533,49 @@ export function atlas(
           draw();
         };
     }
-    get("indexPane").hidden = !notes.length;
+    const ruins = ruinsLog(world, data.changes);
+    get("indexPane").hidden = !notes.length && !ruins.length;
+    function district(n: number) {
+      const q = ruins[n];
+      read();
+      for (const row of subjects.children)
+        row.setAttribute(
+          "aria-pressed",
+          String((row as HTMLElement).dataset.district === q.key),
+        );
+      get("caption").textContent = q.district;
+      get("noteTitle").textContent = q.title;
+      get("sketch").setAttribute(
+        "d",
+        "M6 48h68M14 48V14l6 4 6-4v34M54 48V14l6 4 6-4v34M26 22h28M32 48V34Q40 21 48 34V48M40 5l5 7-5 6-5-6z",
+      );
+      const prose = get("prose");
+      prose.textContent = q.status;
+      for (const text of [q.clue, q.watch, q.weakness, q.prep])
+        prose.append(
+          document.createElement("br"),
+          document.createElement("br"),
+          text,
+        );
+      show.hidden = false;
+      show.onclick = () => {
+        x = q.x;
+        z = q.z;
+        spot = { x, z };
+        label.value = q.title;
+        pins.value = "";
+        folio.close();
+        draw();
+      };
+    }
     const filter = get<HTMLSelectElement>("noteFilter");
     const groups = new Set(notes.map((n) => catalogue[n.id][0]));
     filter.replaceChildren(
       new Option("All entries", ""),
+      ...(ruins.length ? [new Option("Visited ruins", "ruins")] : []),
       ...[...groups].map((name) => new Option(name, name)),
     );
-    filter.hidden = groups.size < 2;
+    filter.hidden = groups.size < 2 && !ruins.length;
     filter.onchange = () => {
       let selected: Entry | undefined;
       for (const [i, n] of [...notes].reverse().entries()) {
@@ -548,7 +584,12 @@ export function atlas(
         if (match && !selected) selected = n;
       }
       subjects.scrollTop = 0;
-      read(selected);
+      for (const row of subjects.querySelectorAll<HTMLElement>(
+        "[data-district]",
+      ))
+        row.hidden = !!filter.value && filter.value !== "ruins";
+      if (!selected && ruins.length) district(0);
+      else read(selected);
     };
     for (const entry of [...notes].reverse()) {
       const [category, title] = catalogue[entry.id];
@@ -560,7 +601,17 @@ export function atlas(
       row.append(tag, title);
       subjects.append(row);
     }
-    read(notes.at(-1));
+    ruins.forEach((q, i) => {
+      const row = document.createElement("button"),
+        tag = document.createElement("span");
+      tag.textContent = q.district;
+      row.dataset.district = q.key;
+      row.append(tag, q.title);
+      row.onclick = () => district(i);
+      subjects.append(row);
+    });
+    if (!notes.length && ruins.length) district(0);
+    else read(notes.at(-1));
     subjects.scrollTo(0, 0);
     folio.scrollTop = 0;
   };

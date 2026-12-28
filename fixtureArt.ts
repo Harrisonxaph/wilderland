@@ -588,7 +588,81 @@ export function fixtureArt(q: Piece, detail: boolean, now: number) {
           .forEach((id, i) => {
             const x = ((i % 3) - 1) * 0.32,
               y = i > 2 ? 0.24 : 0.9;
-            if (id === "relic") {
+            if (id === "votive" || id === "tideDial") {
+              b(x, y + 0.045, 0, 0.28, 0.09, 0.22, iron);
+              b(x, y + 0.21, 0, 0.055, 0.34, 0.07, gold);
+              if (id === "tideDial") {
+                s(
+                  [
+                    [x, y + 0.33, 0, 0.139, 0.139],
+                    [x, y + 0.33, 0.05, 0.139, 0.139],
+                  ],
+                  gold,
+                  12,
+                  "z",
+                );
+                b(x, y + 0.33, 0.061, 0.039, 0.22, 0.022, 0x68dae9);
+              } else
+                for (const d of [-1, 1])
+                  r(
+                    [x, y + 0.23, 0],
+                    [x + d * 0.124, y + 0.405, 0],
+                    0.031,
+                    0x7adaca,
+                    0.016,
+                  );
+            } else if (
+              id === "emberCore" ||
+              id === "mirePearl" ||
+              id === "brineGlass" ||
+              id === "starOre"
+            ) {
+              const color =
+                id === "emberCore"
+                  ? 0xff5518
+                  : id === "mirePearl"
+                    ? 0x97efa3
+                    : id === "brineGlass"
+                      ? 0x54ecff
+                      : 0xb8a7ff;
+              s(
+                [
+                  [x, y, 0, 0.121, 0.121],
+                  [x, y + 0.08, 0, 0.134, 0.134],
+                  [x, y + 0.15, 0, 0.075, 0.075],
+                ],
+                iron,
+                8,
+              );
+              s(
+                [
+                  [x, y + 0.13, 0, 0.04, 0.04],
+                  [x, y + 0.28, 0, 0.15, 0.15],
+                  [x, y + 0.43, 0, 0.081, 0.083],
+                  [x + 0.031, y + 0.51, 0, 0.012, 0.012],
+                ],
+                color,
+                6,
+              );
+              for (const d of [-1, 1])
+                r(
+                  [x, y + 0.09, 0],
+                  [x + 0.124 * d, y + 0.28, 0.04],
+                  0.027,
+                  gold,
+                  0.012,
+                );
+            } else if (id === "blackYew" || id === "sunFlax") {
+              for (const d of [-1, 0, 1])
+                r(
+                  [x, y, 0],
+                  [x + 0.1 * d, y + 0.46, 0.02],
+                  0.04,
+                  id === "sunFlax" ? flax : coal,
+                  0.015,
+                );
+              b(x, y + 0.2, 0, 0.16, 0.06, 0.09, gold);
+            } else if (id === "relic") {
               b(x, y + 0.24, 0, 0.27, 0.46, 0.12, slate);
               b(x, y + 0.28, 0.069, 0.17, 0.036, 0.03, gold);
               b(x, y + 0.2, 0.069, 0.034, 0.28, 0.03, gold);

@@ -101,6 +101,13 @@ export const sourceHint = (id: Item) => {
   return (
     (
       {
+        sunFlax: "Meadow halls · offerings and coffers",
+        blackYew: "Woodland halls · offerings and coffers",
+        starOre: "Mountain halls · offerings and coffers",
+        mirePearl: "Marsh halls · offerings and coffers",
+        brineGlass: "Coastal halls · offerings and coffers",
+        votive: "Shrines, tablets and puzzle stones",
+        emberCore: "Defeat any keeper",
         apple: "Berry bushes and orchards",
         root: "Wildflowers and gardens",
         honey: "Poppies and beehives",

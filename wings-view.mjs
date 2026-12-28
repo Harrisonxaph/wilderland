@@ -43,6 +43,10 @@ try {
     give(life, { sword: 1, mail: 1 });
     use(life, "sword");
     use(life, "mail");
+    if (id === "gate") {
+      give(life, { sunFlax: 1 });
+      give(life, { sunFlax: -1 });
+    }
     const save = { seed: 732, seen: [], changes: {}, pins: [], life, hour: 10 };
 
     const site = sites.find(
@@ -100,6 +104,28 @@ try {
         document
           .querySelector("#interact")
           .textContent.includes("Enter Amber Apiary"),
+      );
+      await page.tap("#atlas");
+      await page.tap("#notes");
+      await page.selectOption("#noteFilter", "ruins");
+      await page.tap('[data-district="wing:' + site.id + '"]');
+      assert.equal(await page.textContent("#noteTitle"), "Amber Apiary");
+      assert.match(await page.textContent("#prose"), /Chapel unsolved/);
+      await page.tap("#recall");
+      await page.tap("#closeMap");
+      await page.tap("#bag");
+      await page.tap("#tabs button:nth-child(2)");
+      await page.selectOption("#discipline", "All");
+      await page.tap('[data-star="goldenWafer"]');
+      await page.tap('[data-track="goldenWafer"]');
+      await page.tap('[data-option="starred"]');
+      assert(await page.isDisabled('[data-id="relic-0"]'));
+      assert.equal(
+        await page.getAttribute('[data-track="goldenWafer"]', "aria-pressed"),
+        "true",
+      );
+      console.log(
+        "PASS wing reload, return, district recall and pinning an exhausted design",
       );
     } else if (!isWebkit) {
       await page.screenshot({
