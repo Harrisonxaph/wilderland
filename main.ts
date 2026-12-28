@@ -893,6 +893,8 @@ const trip = voyages(
     log.save();
   },
   clearInput,
+  game,
+  hero,
 );
 const sensitivity = touchPreferences();
 log.data.life = game.life;
@@ -1041,8 +1043,12 @@ renderer.setAnimationLoop((t) => {
     !!(under.current || travel.current || depth),
   );
   if (!helm) {
-    p.x += dx * step * pace;
-    p.z += dz * step * pace;
+    const gait =
+      trip.pets.riding && !swimming && !under.current && !travel.current
+        ? 1.68
+        : 1;
+    p.x += dx * step * pace * gait;
+    p.z += dz * step * pace * gait;
   }
   // Warm the outdoor tiles near the exit, including a cold start from an interior save.
   const streamStart = performance.now();
@@ -1266,6 +1272,7 @@ renderer.setAnimationLoop((t) => {
       : s * (0.138 + 0.02 * sin(seconds * 2.7));
     elbow.rotation.z = swimming ? 0 : -s * 0.194;
     arm.rotation.x = swimming ? sin(stride) * 0.86 : s * twist * 0.77 - 0.16;
+    leg.rotation.z = 0;
     leg.rotation.x = -arm.rotation.x + (jump ? s * 0.42 : 0);
     ankle.rotation.x = 0;
     if (sailing) {
@@ -1312,6 +1319,14 @@ renderer.setAnimationLoop((t) => {
   if (!swimming && game.stance === 2) {
     body.position.y -= 0.17;
     spine.rotation.x -= 0.23;
+  }
+  if (trip.pets.riding && !swimming && !vault && !cave) {
+    body.position.y = 1.03 + 0.045 * sin(stride * 1.6);
+    for (const [i, b] of limbs.entries()) {
+      b.leg.rotation.x = 0.91;
+      b.leg.rotation.z = i ? 0.44 : -0.44;
+      b.shin.rotation.x = -1.06;
+    }
   }
   // Keep the hood clear of bites, bow targets and guarded packs.
   const overShoulder =

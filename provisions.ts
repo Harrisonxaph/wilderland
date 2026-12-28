@@ -682,6 +682,7 @@ export type PackingList = {
   element?: Element;
 };
 export type Survival = TradeState & {
+  stable?: import("./companions.ts").Stable;
   fleet?: import("./marine.ts").Fleet;
   recovered?: Item[];
   pattern?: Item;
@@ -884,6 +885,7 @@ export function restore(raw?: Survival): Survival {
           : clamp(raw[k]);
   if (Number.isSafeInteger(raw.harvests) && raw.harvests >= 0)
     life.harvests = raw.harvests;
+  if (raw.stable) life.stable = structuredClone(raw.stable);
   if (raw.fleet) life.fleet = structuredClone(raw.fleet);
   remember(life, life.bag);
   for (const piece of life.home?.pieces ?? [])
@@ -1342,6 +1344,9 @@ export function revive(l: Survival) {
   if (l.fleet)
     for (const h of Object.values(l.fleet))
       if (h.state === "underway") h.state = "anchored";
+  for (const pet of Object.values(l.stable ?? {}))
+    if (!["home", "stay"].includes(pet.order))
+      Object.assign(pet, pet.home, { order: "home" });
   delete l.gear.vessel;
   l.hp = 85;
   l.food = 54;

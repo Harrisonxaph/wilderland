@@ -118,9 +118,16 @@ export function model() {
   }
   return { shape, rod, block, tri, finish };
 }
-export function animal(wolf: boolean) {
+export function animal(wolf: boolean, domestic?: "horse" | "ewe" | "hound") {
   const { shape, rod, tri, finish } = model();
-  const fur = wolf ? 0x524f50 : 0xa65d2e,
+  const fur =
+      domestic === "ewe"
+        ? 0xe6dac4
+        : domestic === "horse"
+          ? 0xb77b46
+          : wolf
+            ? 0x524f50
+            : 0xa65d2e,
     pale = wolf ? 0xada599 : 0xe6bd80,
     shade = wolf ? 0x35323b : 0x66371e;
   const h = wolf ? 0.71 : 0.97;
@@ -220,7 +227,7 @@ export function animal(wolf: boolean) {
           [s * 0.31, h + 0.13, 0.34 - j * 0.084],
           shade,
         );
-    } else {
+    } else if (!domestic) {
       rod(
         [s * 0.11, y + 0.17, 0.61],
         [s * 0.24, y + 0.5, 0.43],
@@ -258,6 +265,37 @@ export function animal(wolf: boolean) {
     wolf ? shade : pale,
     wolf ? 0.072 : 0.022,
   );
+  if (domestic === "horse") {
+    for (let j = 0; j < 9; j++)
+      rod(
+        [0, 1.57 - j * 0.064, 0.57 - j * 0.031],
+        [0.05, 1.67 - j * 0.07, 0.37 - j * 0.052],
+        0.09,
+        shade,
+        0.04,
+      );
+    rod([0, h + 0.09, -0.54], [0, h - 0.52, -0.89], 0.13, shade, 0.065);
+    for (const a of [-1, 1])
+      rod([a * 0.25, 1.14, 0], [a * 0.25, 0.76, 0], 0.052, 0x54382b);
+    shape(
+      [
+        [0, 1.15, 0, 0.32, 0.38],
+        [0, 1.32, 0, 0.28, 0.31],
+      ],
+      0x5e3822,
+    );
+  } else if (domestic === "ewe") {
+    for (let i = -2; i <= 2; i++)
+      shape(
+        [
+          [0, 0.57, i * 0.17, 0.22, 0.17],
+          [0, 1, i * 0.17, 0.42, 0.36],
+          [0, 1.34, i * 0.17, 0.23, 0.23],
+        ],
+        i % 2 ? 0xdbceae : 0xe8dbbe,
+      );
+  } else if (domestic === "hound")
+    rod([0, 1, 0.58], [0, 1.08, 0.61], 0.215, 0x99402a);
   if (wolf)
     rod([0, h - 0.23, -1.17], [0.04, h - 0.23, -1.38], 0.072, pale, 0.012);
   return finish();

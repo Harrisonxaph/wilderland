@@ -1581,6 +1581,11 @@ export function encounters(
     depths,
     obscured: geometry.obscured,
     impact: geometry.impact,
+    companionBlock: (x: number, z: number) => geometry.blocked(x, 0, z, true),
+    assist(c: Beast) {
+      if (!herd.has(c.id) || !c.angry || !c.wolf) return;
+      hit(c, 7, "blade", false);
+    },
     strike,
     guard,
     dodge,

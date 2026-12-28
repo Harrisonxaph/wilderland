@@ -1,4 +1,5 @@
 import { unpack, survey } from "./survey.ts";
+import { validStable } from "./companions.ts";
 import { validFleet } from "./marine.ts";
 import { capacity, validPlans } from "./provisions.ts";
 import { validTrades } from "./equipment.ts";
@@ -137,6 +138,7 @@ export function readWorld(source: string): Save {
       validTrades(l) &&
         validPlans(l) &&
         validFleet(l) &&
+        validStable(l) &&
         Number.isFinite(l.energy) &&
         l.energy >= 0 &&
         l.energy <= capacity(l),

@@ -819,6 +819,9 @@ export function campaign(
       return tactics.menu.open || ui.kit.open || ui.fallen.open || home.paused;
     },
     herd: foes.herd,
+    companionBlock: foes.companionBlock,
+    assist: foes.assist,
+    obscured: foes.obscured,
     inspect: () => ({
       wet,
       risk,

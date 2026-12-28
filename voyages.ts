@@ -1,5 +1,6 @@
 import * as T from "three";
-import { model } from "./fieldArt.ts";
+import { friends, names, active, type Pet } from "./companions.ts";
+import { animal, model } from "./fieldArt.ts";
 import { hull } from "./living.ts";
 import {
   items,
@@ -124,8 +125,62 @@ export function voyages(
   scene: T.Scene,
   save: () => void,
   reset: () => void,
+  game: ReturnType<typeof import("./campaign.ts").campaign>,
+  hero: T.Group,
 ) {
   const nav = navigation(w, l, p);
+  const pets = friends(w, l, p, game.companionBlock);
+  const animals: T.Mesh[] = [],
+    skins = new Map<Pet, T.BufferGeometry>();
+  function animatePets(dt: number, t: number) {
+    pets.tick(
+      dt,
+      nav.hull?.yaw ?? hero.rotation.y,
+      inside,
+      !!nav.active,
+      game.herd.values(),
+      (c) => {
+        const a = active(l);
+        if (a && !game.obscured(a, c)) game.assist(c);
+      },
+    );
+    let count = 0;
+    if (!inside)
+      for (const a of [...Object.values(l.stable ?? {}), ...pets.wild]) {
+        if (range(p, a) > 40) continue;
+        if (!skins.has(a.kind))
+          skins.set(a.kind, animal(a.kind === "hound", a.kind));
+        const geometry = skins.get(a.kind)!;
+        if (!animals[count]) {
+          animals[count] = new T.Mesh(geometry, material);
+          animals[count].castShadow = true;
+          scene.add(animals[count]);
+        }
+        const m = animals[count++];
+        m.visible = true;
+        m.geometry = geometry;
+        const owned = l.stable?.[a.kind],
+          walking =
+            owned && active(l) === a && !nav.active && range(p, a) > 1.72;
+        const angle = owned ? owned.yaw : Math.atan2(p.x - a.x, p.z - a.z);
+        m.position.set(
+          a.x,
+          a.y +
+            0.016 * Math.sin(t * 2) +
+            (walking ? 0.09 * Math.abs(Math.sin(t * 9)) : 0),
+          a.z,
+        );
+        m.rotation.set(
+          walking ? 0.09 * Math.sin(9 * t) : 0,
+          angle,
+          owned && owned.recovery > 0 ? 1.22 : 0,
+          "YXZ",
+        );
+        if (a.kind === "horse") m.scale.set(1.36, 1.11, 1.22);
+        else m.scale.setScalar(a.kind === "hound" ? 0.9 : 0.74);
+      }
+    for (let i = count; i < animals.length; i++) animals[i].visible = false;
+  }
   const material = new T.MeshLambertMaterial({
     vertexColors: true,
     side: T.DoubleSide,
@@ -289,6 +344,88 @@ export function voyages(
           });
     }
   });
+  pages.set("Animals", () => {
+    if (inside) {
+      line("Your animals wait outside.");
+      return;
+    }
+    line(
+      "Offer food within four paces. One animal can travel with you. Others rest at home or stay where you leave them.",
+    );
+    for (const a of pets.wild) {
+      const d = Math.round(range(a, p));
+      if (d > 5)
+        line(
+          names[a.kind] +
+            " · " +
+            d +
+            " m · " +
+            (a.x > p.x ? "east" : "west") +
+            " and " +
+            (a.z > p.z ? "north" : "south"),
+        );
+      else button("Feed " + names[a.kind], () => say(pets.feed(a.kind)));
+    }
+    for (const f of Object.values(l.stable ?? {})) {
+      line(
+        f.name +
+          " · " +
+          f.order +
+          " · " +
+          Math.ceil(f.hp) +
+          " ♥ · " +
+          Math.ceil(f.food) +
+          " fed · " +
+          Math.round(range(p, f)) +
+          " m" +
+          (f.recovery ? " · resting " + Math.ceil(f.recovery) + "s" : ""),
+      );
+      const input = document.createElement("input");
+      input.value = f.name;
+      input.maxLength = 24;
+      input.setAttribute("aria-label", "Animal name");
+      panel.append(input);
+      button("Rename", () => {
+        if (input.value.trim()) f.name = input.value.trim();
+      });
+      button("Feed", () => say(pets.feed(f.kind)));
+      button("Set home here", () => {
+        if (p.y >= 0 && !nav.active && !game.companionBlock(p.x, p.z)) {
+          f.home = { x: p.x, z: p.z };
+          say("Home assigned");
+        } else say("Choose clear land near a pen or house");
+      });
+      for (const cmd of [
+        "follow",
+        "stay",
+        "home",
+        "defend",
+        "passive",
+        "ride",
+      ] as const) {
+        if (
+          (cmd === "ride" && (f.kind !== "horse" || nav.active)) ||
+          (cmd === "defend" && f.kind === "ewe")
+        )
+          continue;
+        button(
+          cmd === "ride" && f.order === "ride"
+            ? "Dismount"
+            : cmd === "home"
+              ? "Return home"
+              : cmd[0].toUpperCase() + cmd.slice(1),
+          () =>
+            say(
+              pets.order(
+                f,
+                cmd === "ride" && f.order === "ride" ? "stay" : cmd,
+              ),
+            ),
+          cmd === f.order,
+        );
+      }
+    }
+  });
   function update(
     dt: number,
     yaw: number,
@@ -301,6 +438,7 @@ export function voyages(
     clock = time;
     storm = rain;
     inside = hidden;
+    animatePets(dt, t);
     open.hidden = !l.hp;
     const key = Math.floor(p.x / 12) + "," + Math.floor(p.z / 12);
     if (last !== key) {
@@ -353,5 +491,5 @@ export function voyages(
         : "Anchored"
       : (current()?.name ?? "Journey");
   }
-  return { panel, nav, update, pages, line, button, say, current };
+  return { pets, panel, nav, update, pages, line, button, say, current };
 }
