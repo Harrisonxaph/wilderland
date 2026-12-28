@@ -880,19 +880,24 @@ export function interfaceKit(
     strike.classList.toggle("riposte", f.opening > 0);
     text(guard.querySelector("small")!, shield ? "Block" : "Guard");
     const move = w && attacks[w.pattern ?? beasts[w.species].pattern];
-    const prompt = move
-      ? move.label +
-        " · " +
-        (move.label === "Sweep"
-          ? "Back away"
-          : move.label === "Bite"
-            ? "Block or dodge"
-            : "Sidestep")
-      : f.opening > 0
-        ? "Counter now · +50%"
-        : f.recoil
-          ? "Off balance"
-          : f.alert;
+    const prompt =
+      w?.keeper === "reef" && w.pattern === "sweep"
+        ? "Claw · Cross to the unmarked side"
+        : w?.keeper === "veil" && w.pattern === "spit"
+          ? "Jet · Sidestep or thrust a spear"
+          : move
+            ? move.label +
+              " · " +
+              (move.label === "Sweep"
+                ? "Back away"
+                : move.label === "Bite"
+                  ? "Block or dodge"
+                  : "Sidestep")
+            : f.opening > 0
+              ? "Counter now · +50%"
+              : f.recoil
+                ? "Off balance"
+                : f.alert;
     telegraph.hidden = hide || !prompt;
     if (prompt) text(telegraph, prompt);
     telegraph.classList.toggle(

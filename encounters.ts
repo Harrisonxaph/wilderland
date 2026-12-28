@@ -59,6 +59,9 @@ export type Beast = Position & {
   roaming?: boolean;
   pattern?: import("./bestiary.ts").Pattern;
   sequence?: number;
+  claw?: number;
+  pool?: Position & { left: number };
+  bank?: number;
   awakened?: boolean;
   spotted?: boolean;
   grace?: number;
@@ -294,7 +297,7 @@ export function encounters(
     burst(p);
     return msg;
   }
-  function enchant(b: Beast, el: Element, charged: boolean) {
+  function enchant(p: Position, b: Beast, el: Element, charged: boolean) {
     const wet =
       !vault && (trail.state.rain > 0.55 || b.y - w.surfaceAt(b.x, b.z) < 0.32);
     if (el === "fire") {
@@ -305,6 +308,7 @@ export function encounters(
           if (
             c.wolf &&
             c !== b &&
+            accessible(p, c) &&
             distance(b, c) < 3 &&
             !geometry.obscured(b, c, true)
           ) {
@@ -321,6 +325,7 @@ export function encounters(
       )) {
         if (
           c === b ||
+          !accessible(p, c) ||
           !c.wolf ||
           distance(b, c) > (wet ? 7 : 5.5) ||
           geometry.obscured(b, c, true)
@@ -471,13 +476,17 @@ export function encounters(
     c.poise = c.keeper ? 4.2 : 2.25;
   }
   function accessible(p: Position, c: Beast) {
-    return !vault || relative(vault, p).z <= (c.keeper ? -25 : -8);
+    if (vault) return relative(vault, p).z <= (c.keeper ? -25 : -8);
+    return (
+      !c.keeper ||
+      (!near(l, p, "fire") && distance(c.home, p) < 25 && distance(p, c) < 22)
+    );
   }
   function hit(c: Beast, base: number, kind: Weakness, direct = true) {
     if (c.hp <= 0) return;
     if (c.keeper === "kiln" && kind !== "magic" && !c.exposed)
       base = Math.round(base * 0.65);
-    if (c.keeper === "reef" && kind === "arrow" && !c.exposed)
+    if (c.keeper === "reef" && kind !== "magic" && !c.exposed && !c.stagger)
       base = Math.round(base * 0.55);
     if (c.keeper === "wing" && c.windup && kind === "arrow")
       base = Math.round(base * 1.4);
@@ -492,6 +501,25 @@ export function encounters(
     )
       base = Math.round(base * 1.25);
     const counter = direct && c.exposed > 0;
+    if (c.keeper && direct && !counter && !c.stagger) {
+      // A quick string into a closed guard is less effective than a timed reply.
+      if (kind !== weak) base = Math.max(1, Math.round(base * 0.58));
+      if (
+        c.windup &&
+        c.keeper === "veil" &&
+        c.pattern === "spit" &&
+        kind === "spear" &&
+        !c.poise
+      ) {
+        stagger(c, 1.15);
+        c.exposed = 1.55;
+        notice("Veil pierced · Jet interrupted");
+      } else if (c.keeper === "kiln" && heavy && c.windup && !c.poise) {
+        stagger(c, 1.35);
+        c.exposed = 1.75;
+        notice("Plate cracked · Furnace venting");
+      } else if (c.windup && kind !== weak) base = Math.ceil(base * 0.55);
+    }
     const damage = damageFor(
       counter && l.gear.guard === "boneGuard" ? Math.round(base * 1.2) : base,
       kind,
@@ -656,7 +684,10 @@ export function encounters(
         if (!c.poise) c.exposed = 0.75;
       }
       hit(c, bash ? 9 : Math.round(stats.damage * power), stats.kind);
-      if (bash || heavy || chain === 3) {
+      if (
+        (bash || heavy || chain === 3) &&
+        (!c.keeper || c.exposed || c.stagger)
+      ) {
         if (!c.poise) stagger(c, 0.72);
         shove(c, p);
       }
@@ -664,6 +695,7 @@ export function encounters(
         for (const b of herd.values())
           if (
             b !== c &&
+            accessible(p, b) &&
             b.wolf &&
             distance(b, p) < 3.2 &&
             !geometry.obscured(p, b) &&
@@ -708,6 +740,15 @@ export function encounters(
     }
     const throwing = charged && weapon === "spear";
     const c = target(p, yaw, projectile || throwing, throwing ? 13 : 0);
+    if (
+      !c &&
+      !vault &&
+      near(l, p, "fire") &&
+      [...herd.values()].some((b) => b.keeper && distance(p, b) < 24)
+    ) {
+      notice("Leave the firelight to challenge a keeper");
+      return;
+    }
     if (c && geometry.obscured(p, c, projectile || throwing)) {
       notice(
         projectile
@@ -767,16 +808,26 @@ export function encounters(
       side = Math.abs(dx * Math.cos(c.locked) - dz * Math.sin(c.locked)),
       along = dx * Math.sin(c.locked) + dz * Math.cos(c.locked);
     if (d > attack.reach || geometry.obscured(p, c)) return;
-    if (rolling > 0) {
-      counter(c);
+    if (
+      c.keeper === "reef" &&
+      pattern === "sweep" &&
+      along * 0.5 +
+        (c.claw ?? 1) *
+          0.866 *
+          (dx * Math.cos(c.locked) - dz * Math.sin(c.locked)) <
+        0
+    )
       return;
-    }
     if (
       pattern !== "sweep" &&
       (along < 0 ||
         side > (pattern === "spit" ? 0.78 : pattern === "rush" ? 0.96 : 1.38))
     )
       return;
+    if (rolling > 0) {
+      counter(c);
+      return;
+    }
     const shield = l.gear.shield && oneHand(l.gear.weapon);
     const front =
       dx * Math.sin(facing) + dz * Math.cos(facing) >=
@@ -1040,7 +1091,7 @@ export function encounters(
           !safe &&
           !boundary &&
           !refuge &&
-          !repel &&
+          (!repel || !!k) &&
           pursuing < 2 &&
           distance(c.home, p) < leash + 3
         );
@@ -1048,6 +1099,23 @@ export function encounters(
           pursuing++;
           if (c.grace) c.angle = Math.atan2(p.x - c.x, p.z - c.z);
         }
+        if (c.pool) {
+          c.pool.left -= delta;
+          if (c.pool.left <= 0 || !c.angry) c.pool = undefined;
+          else if (
+            c.pool.left < 1.8 &&
+            distance(c.pool, p) < 1.29 &&
+            !rolling &&
+            !hurt
+          ) {
+            l.energy = Math.max(0, l.energy - 12);
+            l.hp = Math.max(0, l.hp - 8);
+            hurt = 1.1;
+            notice("Scalding brine · Leave the circle");
+            play("bite");
+          }
+        }
+        if (c.bank) c.bank = Math.max(0, c.bank - delta);
         if (!c.angry || c.stagger > 0) c.windup = 0;
         if (c.stagger > 0) continue;
         if (c.angry && (!c.grace || c.windup)) {
@@ -1065,11 +1133,17 @@ export function encounters(
                 !c.rooted &&
                 c.pattern === "rush"
               ) {
-                for (let i = 0; i < 12; i++) {
+                for (let i = 0; i < 25; i++) {
                   const x = c.x + Math.sin(c.locked) * 0.18,
                     z = c.z + Math.cos(c.locked) * 0.18;
+                  if (geometry.blocked(x, 0, z, true)) {
+                    stagger(c, 1.95);
+                    c.exposed = 2.35;
+                    notice("Antlers caught · Strike now");
+                    play("parry");
+                    break;
+                  }
                   if (
-                    geometry.blocked(x, 0, z, true) ||
                     Math.hypot(x - p.x, z - p.z) < 1.2 ||
                     Math.hypot(x - c.home.x, z - c.home.z) > leash
                   )
@@ -1079,8 +1153,39 @@ export function encounters(
               }
               if (k) {
                 c.sequence = (c.sequence ?? 0) + 1;
-                // A committed heavy swing leaves the mask exposed.
-                if (c.pattern === "sweep" || c.pattern === "rush")
+                if (c.keeper === "veil" && c.pattern === "spit" && !c.stagger) {
+                  const r = Math.min(d, attacks.spit.reach);
+                  const x = c.x + r * Math.sin(c.locked),
+                    z = c.z + r * Math.cos(c.locked);
+                  if (!geometry.blocked(x, 0, z, true))
+                    c.pool = { x, z, y: geometry.floor(x, z), left: 2.85 };
+                }
+                if (c.keeper === "kiln" && c.pattern === "sweep") {
+                  c.exposed = 1.65;
+                  c.bite = Math.max(1.75, c.bite);
+                  notice("Vents open · Strike the furnace");
+                } else if (c.keeper === "wing") {
+                  if (c.pattern !== "spit") {
+                    stagger(c, 1.06);
+                    c.exposed = 1.42;
+                    notice("Grounded · Strike the wing");
+                  }
+                  c.bank = 2;
+                } else if (c.keeper === "reef" && c.pattern === "sweep") {
+                  if (
+                    c.stagger ||
+                    d > attacks.sweep.reach ||
+                    Math.cos(
+                      Math.atan2(p.x - c.x, p.z - c.z) -
+                        c.locked -
+                        ((c.claw ?? 1) * Math.PI) / 3,
+                    ) < 0
+                  ) {
+                    c.exposed = 1.7;
+                    c.bite = Math.max(c.bite, 1.7);
+                    notice("Soft flank exposed");
+                  }
+                } else if (c.pattern === "rush")
                   c.exposed = Math.max(c.exposed, 0.86);
               }
             }
@@ -1088,9 +1193,11 @@ export function encounters(
           }
           const kind = beat(c) ?? data.pattern,
             attack = attacks[kind];
-          if (d < attack.reach - 0.23) {
+          if (d < attack.reach - 0.23 && !(c.bank && d > 1.95)) {
             c.angle = Math.atan2(p.x - c.x, p.z - c.z);
             if (c.bite <= 0 && nextTell <= 0) {
+              if (c.keeper === "reef" && kind === "sweep")
+                c.claw = -(c.claw ?? 1);
               c.pattern = kind;
               c.locked = c.angle;
               c.windup = attack.tell;
@@ -1114,7 +1221,9 @@ export function encounters(
                 z: c.home.z + radius * Math.cos(a),
               };
         if (Math.hypot(goal.x - c.x, goal.z - c.z) < 0.55) continue;
-        const yaw = Math.atan2(goal.x - c.x, goal.z - c.z);
+        const yaw =
+          Math.atan2(goal.x - c.x, goal.z - c.z) +
+          (c.bank && c.angry ? ((c.sequence ?? 0) % 2 ? 1 : -1) * 1.2 : 0);
         const stride =
           (c.angry
             ? c.keeper === "wing"
@@ -1408,7 +1517,7 @@ export function encounters(
               0.26 * 28 &&
             Math.abs(a.y - victim.y - 0.82) < 0.27;
           if (weakPoint) play("pluck");
-          if (a.element) enchant(victim, a.element, !!a.charged);
+          if (a.element) enchant(p, victim, a.element, !!a.charged);
           if (a.slow) victim.chill = 2.6;
           hit(victim, Math.round(a.damage * (weakPoint ? 1.17 : 1)), a.kind);
           if (

@@ -38,7 +38,7 @@ export const keepers = {
     colour: 0xffba54,
     first: ["rush", "rake"],
     late: ["sweep", "rush", "rush"],
-    clue: "An axe splits the grafts. Step across the furrow before the second charge.",
+    clue: "An axe splits the grafts. Bait its charge into a pillar to catch the antlers.",
   },
   kiln: {
     name: "Kiln of the Ninth Bell",
@@ -48,7 +48,7 @@ export const keepers = {
     colour: 0xff7035,
     first: ["sweep", "spit"],
     late: ["rush", "sweep", "spit"],
-    clue: "Magic finds the cracks. Its shield dulls physical blows until a sweep or charge exposes the furnace.",
+    clue: "Magic finds the cracks. Hit hard during a wind-up or wait for the vents to open after a sweep.",
   },
   veil: {
     name: "The Salt Bride",
@@ -58,7 +58,7 @@ export const keepers = {
     colour: 0x5bffe6,
     first: ["spit", "sweep"],
     late: ["spit", "spit", "rake"],
-    clue: "Sidestep the salt jets. The veils quench fire. A spear passes between them.",
+    clue: "Sidestep the salt jets. The veils quench fire. Interrupt a jet with a spear or leave the glowing salt pool.",
   },
   wing: {
     name: "Vesperwing",
@@ -68,7 +68,7 @@ export const keepers = {
     colour: 0xcdabff,
     first: ["rake", "rush"],
     late: ["spit", "rake", "rake"],
-    clue: "Watch the pale eyes on its wings. Arrows strike hardest when those wings open to attack.",
+    clue: "Watch the pale eyes on its wings. Arrows strike hardest with wings open. Close in when it lands.",
   },
   reef: {
     name: "The Walking Shoal",
@@ -78,7 +78,7 @@ export const keepers = {
     colour: 0x6be5fb,
     first: ["sweep", "rush"],
     late: ["sweep", "spit", "sweep"],
-    clue: "Blades cut the weed holding its plates. Its shell turns arrows. Step back when both claws lift.",
+    clue: "Blades cut the weed holding its plates. Its shell turns arrows. Cross to the unmarked side to expose its flank.",
   },
 } as const satisfies Record<
   string,

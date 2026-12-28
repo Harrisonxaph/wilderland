@@ -384,7 +384,9 @@ function effigy(id: Keeper, build: Builder) {
     root.rotation.y = c.angle;
     skin.emissive
       .setHex(c.flash ? 0xff906a : tint)
-      .multiplyScalar(c.flash ? 0.62 : c.awakened ? 0.17 : 0.045);
+      .multiplyScalar(
+        c.flash ? 0.62 : c.exposed ? 0.5 : c.awakened ? 0.17 : 0.045,
+      );
     flame.color.setScalar(1.6 + wind * 2 + (c.awakened ? 0.75 : 0));
     shell.position.y =
       (id === "wing" || id === "veil" ? 0.16 : 0.035) * sin(t) +
@@ -397,12 +399,18 @@ function effigy(id: Keeper, build: Builder) {
       if (id === "hart" || (id === "kiln" && i % 2))
         limb.rotation.x = gait * (i === 0 || i === 3 ? 1 : -1);
       else if (id === "wing")
-        limb.rotation.y = (i ? 1 : -1) * (0.74 * sin(t * 3) + wind);
+        limb.rotation.y =
+          (i ? 1 : -1) * (c.stagger ? 1.35 : 0.74 * sin(t * 3) + wind);
       else if (id === "veil")
         limb.rotation.z = 0.32 * sin(t + i * 1.5) + (i % 2 ? 1 : -1) * wind;
       else
         limb.rotation.x =
-          (id === "reef" ? -0.22 : -1.25) * (wind + strike * 0.42) +
+          (id === "reef"
+            ? c.pattern === "sweep" && (i % 2 ? 1 : -1) === c.claw
+              ? -1.15
+              : -0.22
+            : -1.25) *
+            (wind + strike * 0.42) +
           0.12 * sin(t + i * 2);
     });
   }
@@ -555,7 +563,15 @@ export function keeperArt(group: T.Group, build: Builder) {
       depthWrite: false,
     }),
   );
-  group.add(leak);
+  const brine = new T.Mesh(
+    new T.RingGeometry(0.13, 1.29, 36).rotateX(-Math.PI / 2),
+    new T.MeshBasicMaterial({
+      color: 0x4dffe2,
+      transparent: true,
+      depthWrite: false,
+    }),
+  );
+  group.add(leak, brine);
   return (foes: Encounters, p: Position, time: number) => {
     const { vault, seep } = foes.depths;
     leak.visible = !!(vault && seep && distance(p, seep) < 18);
@@ -565,6 +581,7 @@ export function keeperArt(group: T.Group, build: Builder) {
       leak.material.color.setHex(relics[vault.site.zone].ink);
       leak.scale.y = 0.86 + 0.16 * sin(time * 2);
     }
+    brine.visible = false;
     for (const b of bosses.values()) b.root.visible = false;
     for (const m of props.values()) m.visible = false;
     for (const c of foes.herd.values()) {
@@ -574,6 +591,13 @@ export function keeperArt(group: T.Group, build: Builder) {
         b = effigy(c.keeper, build);
         bosses.set(c.keeper, b);
         group.add(b.root);
+      }
+      if (c.pool) {
+        brine.visible = true;
+        brine.position.copy(c.pool);
+        brine.position.y += 0.09;
+        brine.material.opacity =
+          c.pool.left > 1.8 ? 0.16 + 0.12 * sin(time * 17) : 0.56;
       }
       b.root.visible = true;
       b.animate(c, time);

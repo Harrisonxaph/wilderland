@@ -841,6 +841,11 @@ export function fieldArt(
     sigil.clone(),
   );
   lane.material.opacity = 0.32;
+  const claw = new T.Mesh(
+    new T.RingGeometry(0.04, 1, 32, 1, 0, PI).rotateX(-PI / 2).rotateY(PI),
+    lane.material.clone(),
+  );
+  group.add(claw);
   const rim = new T.Mesh(bandMesh.geometry, sigil);
   const stars = model();
   for (let i = -1; i <= 1; i++)
@@ -1388,7 +1393,7 @@ export function fieldArt(
       rim.position.set(contact.x, contact.y + 0.13, contact.z);
       rim.scale.setScalar(1.65);
     }
-    lane.visible = bandMesh.visible = false;
+    claw.visible = lane.visible = bandMesh.visible = false;
     crowns.count = 0;
     for (const c of foes.herd.values()) {
       if (c.elite) {
@@ -1401,7 +1406,8 @@ export function fieldArt(
       const kind = c.pattern ?? beasts[c.species].pattern,
         attack = attacks[kind];
       const round = kind === "sweep" || kind === "bite";
-      const mark = round ? bandMesh : lane;
+      const mark =
+        c.keeper === "reef" && round ? claw : round ? bandMesh : lane;
       mark.visible = true;
       const d = round ? 0 : attack.reach / 2;
       mark.position.set(
@@ -1409,7 +1415,8 @@ export function fieldArt(
         c.y + 0.13,
         c.z + cos(c.locked) * d,
       );
-      mark.rotation.y = c.locked;
+      mark.rotation.y =
+        c.locked + (mark === claw ? ((c.claw ?? 1) * PI) / 3 : 0);
       if (round) mark.scale.setScalar(attack.reach);
       else
         mark.scale.set(
@@ -1418,7 +1425,8 @@ export function fieldArt(
           attack.reach,
         );
       mark.material.opacity =
-        (round ? 0.65 : 0.17) + 0.29 * (1 - c.windup / attack.tell);
+        (round && mark !== claw ? 0.65 : 0.17) +
+        0.29 * (1 - c.windup / attack.tell);
     }
     if (crowns.count) crowns.instanceMatrix.needsUpdate = true;
     crowns.visible = !!crowns.count;
