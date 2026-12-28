@@ -1,3 +1,4 @@
+import { archive } from "./dialArt.ts";
 import { signals, collect, happenings, type Flare } from "./happenings.ts";
 import { signs } from "./signArt.ts";
 import { charts, decipher, scraps, trace, salvage } from "./cartography.ts";
@@ -240,6 +241,7 @@ export function voyages(
         "#include <color_fragment>\nvec2 uvRock=coastPos.xy+vec2(.61,-.37)*coastPos.z;vec3 chip=texture2D(strata,uvRock*.18).rgb;diffuseColor.rgb*=clamp(.88+(chip.r-.5)*.84+(chip.g-.48)*.77,.45,1.38);",
       );
   };
+  const annals = archive(w, p, l, changes, scene, rock);
   const boats = new Map<Ship, T.Mesh>(),
     coast = new Map<string, T.Mesh>();
   let islands: Isle[] = [],
@@ -538,6 +540,7 @@ export function voyages(
       }
     }
   });
+  pages.set("Engravings", () => annals.page(line, button, say));
   function update(
     dt: number,
     yaw: number,
@@ -545,7 +548,10 @@ export function voyages(
     rain: number,
     t: number,
     hidden: boolean,
+    cave: import("./geology.ts").Site | undefined,
+    wet: number,
   ) {
+    annals.update(hidden, cave, time, wet, t);
     heading = yaw;
     clock = time;
     storm = rain;
@@ -622,6 +628,7 @@ export function voyages(
     get gale() {
       return events.some((a) => a.kind === "veil" && range(a, p) < 32);
     },
+    collide:annals.collide,
     pets,
     panel,
     nav,

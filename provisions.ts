@@ -98,6 +98,38 @@ function kit(name: string, station: Station, hint: string): Definition {
   return { name, station, icon: station, hint };
 }
 export const items = {
+  tideAmber: item(
+    "Tide amber",
+    "gem",
+    "Held in rain dials · distil for night journeys",
+  ),
+  lampSalt: item(
+    "Lamp salt",
+    "stone",
+    "A cave deposit · bake into trail bread",
+  ),
+  afterlight: meal("Afterlight cordial", "flask", 0, 3, 12, ["light", 240]),
+  saltBread: meal("Lamplighter’s loaf", "bread", 25, 0, 20, ["thrift", 145]),
+  tideLens: item(
+    "Split sun lens",
+    "gem",
+    "A lens from the first surveyors · pattern for the sun banner",
+  ),
+  tideBell: item(
+    "Silent bell",
+    "coil",
+    "A bell cast without a tongue · pattern for the vaulted cellar",
+  ),
+  tideKey: item(
+    "Ivory sounding key",
+    "bone",
+    "A depth gauge mistaken for a key · pattern for the river parapet",
+  ),
+  tideCrown: item(
+    "The boatwright’s circlet",
+    "ring",
+    "A cap of hammered copper · pattern for the watch gallery",
+  ),
   sunFlax: item(
     "Sun flax",
     "leaf",
@@ -1037,7 +1069,7 @@ export const recipes: Recipe[] = [
   make("Smithing", "waraxe", { ingot: 1, log: 1 }, "forge"),
   make("Alchemy", "wand", { quartz: 2, log: 1, leaf: 2 }, "still"),
 ];
-export const relicPlans: Recipe[] = [
+export const keeperPlans: Recipe[] = [
   {
     craft: "Cooking",
     out: "goldenWafer",
@@ -1096,6 +1128,11 @@ export const relicPlans: Recipe[] = [
   },
 ];
 
+export const fieldPlans: Recipe[] = [
+  make("Alchemy", "afterlight", { tideAmber: 1, leaf: 1 }, "still", 2),
+  make("Cooking", "saltBread", { lampSalt: 1, berry: 2 }, "fire", 3),
+];
+export const relicPlans = [...keeperPlans, ...fieldPlans];
 export const recipeBook = [...recipes, ...relicPlans];
 export function remember(l: Survival, stock: Stacks) {
   for (const plan of relicPlans) {

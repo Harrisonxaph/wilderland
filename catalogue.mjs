@@ -2,7 +2,7 @@
 import { readFileSync, writeFileSync } from "node:fs";
 import assert from "node:assert/strict";
 import { items, recipes as standard, repairCost } from "./provisions.ts";
-import { relicPlans } from "./keepers.ts";
+import { relicPlans } from "./provisions.ts";
 const recipes = [...standard, ...relicPlans];
 import { ammunition, bowStats, fittings, serviceLife } from "./equipment.ts";
 import { fixtureCost, furnishings, processes } from "./homestead.ts";

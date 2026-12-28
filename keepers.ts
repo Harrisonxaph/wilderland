@@ -132,7 +132,7 @@ export const relics = {
     risk: 8,
   },
 } as const;
-export { relicPlans } from "./provisions.ts";
+export { keeperPlans as relicPlans } from "./provisions.ts";
 export const guardianOf = (s: District): Keeper =>
   s.style === "Meridian" || s.style === "Mountains"
     ? "kiln"

@@ -1099,6 +1099,7 @@ renderer.setAnimationLoop((t) => {
       avoid(a, b, 0.22 + s * (tree ? 0.18 : 0.79));
     }
   }
+  if (!under.current) trip.collide(avoid);
   if (!under.current && !travel.current)
     moveHome(game.life.home, p, priorX, priorZ);
   if (!under.current) travel.move(p, priorX, priorZ, depth);
@@ -1501,6 +1502,8 @@ renderer.setAnimationLoop((t) => {
     rough,
     seconds,
     !!(vault || cave || depth),
+    cave,
+    front.rain,
   );
   game.animate(
     dt,
@@ -2002,6 +2005,7 @@ renderer.setAnimationLoop((t) => {
       yaw,
       hour,
       day,
+      memory: { ...renderer.info.memory },
       triangles: renderer.info.render.triangles,
       draws: renderer.info.render.calls,
       frames: frameNo,

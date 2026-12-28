@@ -1,0 +1,127 @@
+import { chromium, webkit } from "playwright-core";
+import assert from "node:assert/strict";
+import { restore, give, use } from "./provisions.ts";
+import { generate } from "./world.ts";
+import { bend } from "./geology.ts";
+import { readFileSync } from "node:fs";
+const phase = process.argv[2],
+  wk = !!process.env.WILDERLAND_WEBKIT;
+const b = wk
+  ? await webkit.launch({ executablePath: webkit.executablePath() })
+  : await chromium.launch({
+      executablePath: process.env.CHROME || "/usr/bin/chromium",
+      args: ["--enable-unsafe-swiftshader"],
+    });
+const w = generate(732),
+  cave = w.formations.nearby(80, -736, 35)[0];
+try {
+  for (const test of process.argv.slice(3)) {
+    const [id, lighting = "day", orient = "wide"] = test.split("-"),
+      portrait = orient === "tall";
+    const life = restore(),
+      save = {
+        seed: 732,
+        x: 0,
+        z: 0,
+        life,
+        seen: [],
+        pins: [],
+        changes: {},
+        hour: lighting === "night" ? 22 : 10,
+        yaw: 0,
+      };
+    if (id === "cave")
+      Object.assign(save, {
+        x: cave.x + bend(cave, 13),
+        z: cave.z - 13,
+        cave: cave.id,
+      });
+    if (id === "arch") Object.assign(save, { x: -273, z: -289 });
+    if (id === "statue") Object.assign(save, { x: -30.9, z: -42.3, yaw: 1.38 });
+    if(id==="court")Object.assign(save,{x:-377.2,z:52.8});
+    // fixtures
+    const p = await b.newPage({
+      hasTouch: true,
+      isMobile: true,
+      viewport: portrait
+        ? { width: 390, height: 760 }
+        : { width: 800, height: 418 },
+    });
+    p.setDefaultTimeout(90000);
+    let errors = [];
+    p.on("pageerror", (e) => {
+      errors.push(String(e));
+      console.log(e.message);
+    });
+    p.on("console", (m) => {
+      if (m.type() === "error") errors.push(m.text().slice(0, 600));
+    });
+    await p.addInitScript((s) => {
+      localStorage.setItem("wild.1.732", JSON.stringify(s));
+    }, save);
+    await p.goto(
+      (process.env.WILDERLAND_URL || "http://127.0.0.1:3166/") +
+        "?inspect&hour=" +
+        save.hour +
+        "&weather=" +
+        (lighting === "storm" ? "storm" : "clear"),
+    );
+    await p.waitForFunction(() => window.wilderland?.frames >= 5);
+    const first = await p.evaluate(() => [
+      performance.now(),
+      window.wilderland.frames,
+    ]);
+    const snap = async (name) =>
+      p.screenshot({
+        path: "review/depth66/" + phase + "-" + name + ".jpg",
+        quality: 90,
+      });
+    await snap(test);
+    const tap = (name) => p.getByRole("button", { name, exact: true }).tap();
+    if (id === "cave" && phase !== "before") {
+      await p.tap("#roam");
+      await tap("Engravings");
+      const text = await p.textContent("#journey");
+      for (const word of text.match(/a stalk|a crest|a burning/g) ?? [])
+        await tap(
+          word === "a stalk" ? "Reed" : word === "a crest" ? "Wave" : "Sun",
+        );
+      assert.match(await p.textContent("#journey"), /boatwright/i);
+      await tap("Resume");
+      await p.waitForFunction(() =>
+        window.wilderland.changes.some((k) => k.startsWith("annal:")),
+      );
+      await snap(test + "-open");
+    }
+    // actions
+    await p.waitForFunction((f) => window.wilderland.frames >= f + 4, first[1]);
+    let result = await p.evaluate(([start, frame]) => {
+      let q = window.wilderland;
+      return {
+        x: q.x,
+        z: q.z,
+        frames: q.frames,
+        draws: q.draws,
+        triangles: q.triangles,
+        detail: q.detailRange,
+        ...q.memory,
+        wallFPS: +(
+          (1000 * (q.frames - frame)) /
+          (performance.now() - start)
+        ).toFixed(2),
+        heap: performance.memory?.usedJSHeapSize,
+      };
+    }, first);
+    console.log(
+      phase,
+      test,
+      wk ? "WebKit" : "Chromium",
+      JSON.stringify(result),
+    );
+    assert(result.draws > 0 && result.triangles > 1000);
+    assert.deepEqual(errors, []);
+    await p.close();
+  }
+} finally {
+  await b.close();
+}

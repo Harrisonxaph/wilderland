@@ -1,4 +1,5 @@
-import { keepers, keeperHealth, relicPlans } from "./keepers.ts";
+import { relicPlans } from "./provisions.ts";
+import { keepers, keeperHealth } from "./keepers.ts";
 import { departure, restock, project } from "./expedition.ts";
 import { tool, requirementFor, yieldFor, describe } from "./activities.ts";
 import { mealBenefit } from "./provisions.ts";

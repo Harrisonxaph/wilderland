@@ -84,7 +84,7 @@ Select a tied fly in Inventory while the fly rod is equipped to catch any one of
 | Willow recurve | Shell arrows | 20 | 5 | 17 | 0.49 |
 | Willow recurve | Steel bodkins | 32 | 11 | 13 | 0.49 |
 
-## All 95 recipes
+## All 97 recipes
 
 Recovered designs appear with their rare ingredient or finished item. See the [keeper guide](PHASE6.md) for sources. Station recipes make portable equipment. Building the permanent version uses the same inputs. A plus sign in the station column indicates a fitted upgrade.
 
@@ -150,6 +150,7 @@ Recovered designs appear with their rare ingredient or finished item. See the [k
 | 1 × Forager’s pie | 1 × Copper cap, 1 × Golden root | Campfire | +43 food · +18 health · +14 stamina · Sure hands 240s |
 | 2 × Honeyed herbal tea | 1 × Wildflower honey, 1 × Wild herbs | Campfire | +16 food · +7 health · +28 stamina · Steady breath 300s |
 | 3 × Sunbread (recovered) | 1 × Sun flax, 2 × Berries | Campfire | +48 food · +18 health · +32 stamina · Well fed 420s |
+| 3 × Lamplighter’s loaf (recovered) | 1 × Lamp salt, 2 × Berries | Campfire | +25 food · +20 stamina · Well fed 145s |
 
 ## Fletching recipes
 
@@ -212,6 +213,7 @@ Recovered designs appear with their rare ingredient or finished item. See the [k
 | 1 × Dawn staff | 2 × Quartz, 1 × Timber, 2 × Wild herbs | Herbal still | Arc bolt · 29 damage · 18 m · 19 stamina · no arrows |
 | 3 × Pearl cordial (recovered) | 1 × Fen pearl, 2 × Wild herbs | Herbal still | +4 food · +14 health · +24 stamina · Sap immunity 360s |
 | 2 × Dawn draught (recovered) | 1 × Living cinder, 1 × Copper cap | Herbal still | +30 health · +40 stamina · Barkskin 300s |
+| 2 × Afterlight cordial (recovered) | 1 × Tide amber, 1 × Wild herbs | Herbal still | +3 health · +12 stamina · Lamplight 240s |
 
 ## Gathered supplies and starting items
 
@@ -219,7 +221,7 @@ Recovered designs appear with their rare ingredient or finished item. See the [k
 | --- | --- | --- |
 | Amethyst | Mountain outcrops · alchemy | Mountain elixir, Quarry draught, Amethyst loupe |
 | Ancient cast | A clay impression of an old carving · display on a shelf | — |
-| Berries | +14 food · +3 health · +8 stamina | Healing draught, Berry bait, Dace and berry bake, Poppy tea, Quarry draught, Scented fish lure, Sunbread |
+| Berries | +14 food · +3 health · +8 stamina | Healing draught, Berry bait, Dace and berry bake, Poppy tea, Quarry draught, Scented fish lure, Sunbread, Lamplighter’s loaf |
 | Bone | Arrowheads and fertiliser | — |
 | Bone guard | Counter damage +20% | — |
 | Brine glass | Salt Ward lens · fishing tackle | Prism hook |
@@ -253,6 +255,8 @@ Recovered designs appear with their rare ingredient or finished item. See the [k
 | Ice char | Mountain rivers · best by day | Smoked char |
 | Iron gloves | Save 3 stamina per block | — |
 | Iron ore | Mountain or marsh deposits · smelting | Iron bar |
+| Ivory sounding key | A depth gauge mistaken for a key · pattern for the river parapet | — |
+| Lamp salt | A cave deposit · bake into trail bread | Lamplighter’s loaf |
 | Leaf mantle | Muffle steps and scent in cover | — |
 | Living cinder | Heart of a great keeper · forge or still | Cinder edge, Dawn draught |
 | Loop snare | Briefly restrain an animal passing through | — |
@@ -270,17 +274,21 @@ Recovered designs appear with their rare ingredient or finished item. See the [k
 | Sea holly | Upper shore · salt-tolerant leaves for broth and antidote | Coastal chowder, Iris antidote |
 | Sea salt | Shore deposits · cooking | Salted fish, Smoked char, Preserving brine |
 | Shell | Low beaches · arrowheads | Shell arrows, Willow spinner |
+| Silent bell | A bell cast without a tongue · pattern for the vaulted cellar | — |
 | Silver dace | Meadow banks · best by day | Dace and berry bake |
 | Sinew | Twist into cord | — |
 | Skinning blade | Recover extra hide and parts from carcasses | — |
 | Speckled trout | Woodland pools · best in rain | Herb-wrapped trout |
 | Spine oil | Slow with arrows for 60s | — |
+| Split sun lens | A lens from the first surveyors · pattern for the sun banner | — |
 | Spruce billet | Straight mountain grain · precision bow jig | Bowyer’s jig, Steel bodkins, Fly rod, Spruce pack frame, Spruce raft |
 | Star iron | Cairnwatch ore · hammer into a quarry seal | Quarry seal |
 | Steel edge | Melee power +14%, recovery +8% | — |
 | Stone | Mine any deposit. | Campfire, Stone forge, Herbal still, Arrows, River clay, Flint flakes, Carved stone jar, Whetstone, Ash spear |
 | Stone pick | Soft ore and stone · upgrade for hard veins | — |
 | Sun flax | Hearthfield weave · field medicine and baking | Sunbread |
+| The boatwright’s circlet | A cap of hammered copper · pattern for the watch gallery | — |
+| Tide amber | Held in rain dials · distil for night journeys | Afterlight cordial |
 | Tide bass | Coastal banks · best in rain | Coastal chowder |
 | Tide cape | Light scutes reduce spit and speed swimming | — |
 | Timber | Cut trees with a hatchet. | Campfire, Workbench, Stone forge, Herbal still, Copper reel, Arrows, Shell arrows, Hunting bow, Iron bar, Iron sword, Iron hatchet, Iron pick, Copper bar, Bronze draw axe, Charcoal, Fire bow, Bronze expedition lantern, Pine torch, Reed-sail cutter, Split firewood, Ash spear, Oak roundshield, Bearded axe, Dawn staff |
@@ -292,7 +300,7 @@ Recovered designs appear with their rare ingredient or finished item. See the [k
 | Tusk hook | Strip poise from armoured creatures | — |
 | Venom | Coatings | — |
 | Water iris | Wet marshes · wild sap is poisonous for 40s | Barkskin tincture, Quarry draught |
-| Wild herbs | Wildflowers and irises · alchemy | Woodland stew, Healing draught, Sun cordial, Mountain elixir, Herb-wrapped trout, Trail incense, River clay, Starflower oil, Fish fertiliser, Preserving brine, Honeyed herbal tea, Dawn staff, Pearl cordial, Hearth braid |
+| Wild herbs | Wildflowers and irises · alchemy | Woodland stew, Healing draught, Sun cordial, Mountain elixir, Herb-wrapped trout, Trail incense, River clay, Starflower oil, Fish fertiliser, Preserving brine, Honeyed herbal tea, Dawn staff, Pearl cordial, Hearth braid, Afterlight cordial |
 | Wildflower honey | +16 food · +5 health · +18 stamina | Honeyed herbal tea |
 | Willow grip | Faster recovery, reduced impact | — |
 | Willow rod | Fish from dry land · accepts berry bait | — |
