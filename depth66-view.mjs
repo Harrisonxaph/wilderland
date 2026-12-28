@@ -38,7 +38,27 @@ try {
       });
     if (id === "arch") Object.assign(save, { x: -273, z: -289 });
     if (id === "statue") Object.assign(save, { x: -30.9, z: -42.3, yaw: 1.38 });
-    if(id==="court")Object.assign(save,{x:-377.2,z:52.8});
+    if (id === "court") Object.assign(save, { x: -377.2, z: 52.8 });
+    if (id === "seam") Object.assign(save, { x: -22.1, z: 8.4 });
+    if (id === "kit" || id === "seam") {
+      give(life, {
+        sword: 1,
+        splitGuard: 1,
+        counterGrip: 1,
+        stormEdge: 1,
+        brumeOil: 1,
+        buckler: 1,
+      });
+      for (const item of [
+        "sword",
+        "splitGuard",
+        "counterGrip",
+        "stormEdge",
+        "brumeOil",
+        "buckler",
+      ])
+        use(life, item);
+    }
     // fixtures
     const p = await b.newPage({
       hasTouch: true,
@@ -92,6 +112,15 @@ try {
         window.wilderland.changes.some((k) => k.startsWith("annal:")),
       );
       await snap(test + "-open");
+    }
+    if (id === "kit") {
+      await p.keyboard.down("r");
+      await p.waitForFunction(
+        (f) => window.wilderland.frames >= f + 5,
+        first[1],
+      );
+      await snap(test + "-ready");
+      await p.keyboard.up("r");
     }
     // actions
     await p.waitForFunction((f) => window.wilderland.frames >= f + 4, first[1]);

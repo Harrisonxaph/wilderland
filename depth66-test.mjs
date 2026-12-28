@@ -57,3 +57,93 @@ assert(l.recovered.includes("saltBread") && l.recovered.includes("afterlight"));
 console.log(
   "PASS four archive types, three seeds, ordered puzzle, night finds, recipes and reimport",
 );
+import { begin, advance, special } from "./activities.ts";
+import { physical } from "./outfit.ts";
+import { wear, bowStats } from "./equipment.ts";
+import { reforge, portions } from "./provisions.ts";
+const weather = { night: true, rain: 0.8 };
+function harvest(tag) {
+  for (let i = 0; i < 100; i++) {
+    const t = {
+      ...origin,
+      id: tag + i,
+      region: "Meadows",
+      timer: "plant",
+      label: "Field oak",
+      tag,
+    };
+    if (tag !== "water" && !special(t)) continue;
+    l.energy = 100;
+    const job = begin(t, l, origin, 0.1, weather);
+    assert(job);
+    const before = structuredClone(l.bag);
+    assert.equal(
+      advance(job, 0.02, l, { ...origin, x: 9 }, {}, true),
+      "Interrupted",
+    );
+    assert.deepEqual(l.bag, before);
+    advance(job, job.duration, l, origin, {}, true, true);
+    return;
+  }
+  assert.fail(tag);
+}
+harvest("ore");
+harvest("wood");
+harvest("herb");
+give(l, {
+  iron: 1,
+  cord: 1,
+  quartz: 1,
+  fiber: 2,
+  hide: 1,
+  root: 1,
+  berry: 2,
+  willow: 1,
+  flint: 1,
+  fishOil: 1,
+  sword: 1,
+});
+l.home = {
+  serial: 1,
+  pieces: [
+    {
+      ...origin,
+      x: 2,
+      id: 1,
+      kind: "forge",
+      mat: "timber",
+      dir: 0,
+      fitted: true,
+    },
+  ],
+};
+for (const id of ["bench", "still", "fire"])
+  l.stations[id] = { ...origin, x: 1 };
+function make(out) {
+  const r = recipeBook.find((q) => q.out === out);
+  assert(craft(l, r, origin, true), out);
+}
+assert(!reforge(l, origin, "sword"));
+make("rainsteel");
+assert.equal(l.bag.rainsteel, 3);
+harvest("ore");
+make("silverFly");
+harvest("water");
+assert(l.bag.glassfin);
+make("glassPie");
+make("stormEdge");
+make("splitGuard");
+make("counterGrip");
+make("rimeArrow");
+make("nightTonic");
+harvest("herb");
+make("brumeOil");
+assert(use(l, "brumeOil") && l.effects.rime);
+assert(physical(l, "sword").delay > 1);
+assert(bowStats("bow", "rimeArrow").damage < bowStats("bow", "arrow").damage);
+wear(l, "sword");
+assert(!reforge(l, { ...origin, x: 40 }, "sword"));
+assert(reforge(l, origin, "sword") && !l.wear && !l.bag.rainsteel);
+console.log(
+  "PASS eight trades, interruption, matched line, alloy, fitted bellows, sockets, ammunition and reforge",
+);

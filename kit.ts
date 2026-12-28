@@ -8,7 +8,7 @@ import { compare } from "./comparison.ts";
 import { rollCost } from "./outfit.ts";
 import { niches, type Niche } from "./calendar.ts";
 import { supply, order, sourceHint } from "./workshop.ts";
-import { richVein } from "./activities.ts";
+import { richVein, special } from "./activities.ts";
 import { habitats, advice, localRisk, type Exposure } from "./habitats.ts";
 import type { Zone } from "./world.ts";
 import {
@@ -1033,8 +1033,12 @@ export function interfaceKit(
               : site.label === "Water iris"
                 ? "Iris · toxic sap"
                 : richVein(site)
-                  ? "Rich " + site.label
-                  : site.label);
+                  ? "Silver · " + site.label
+                  : special(site) === "heartwood"
+                    ? "Ironbark"
+                    : special(site) === "moonleaf"
+                      ? "Sorrel · rain or night"
+                      : site.label);
       if (label !== lastTarget) {
         text(prompt, label);
         lastTarget = label;

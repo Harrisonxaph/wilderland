@@ -8,6 +8,8 @@ import { friends, names, active, type Pet } from "./companions.ts";
 import { animal, model } from "./fieldArt.ts";
 import { hull } from "./living.ts";
 import {
+  reforge,
+  stationPiece,
   items,
   type Survival,
   type Item,
@@ -540,6 +542,25 @@ export function voyages(
       }
     }
   });
+  pages.set("Workshop", () => {
+    line(
+      "Silver seams yield more with a metal pick. Bronze axes spare ironbark hearts. Harvest moon sorrel after dark or in rain. Fish with bait or a spinner when shoals are active.",
+    );
+    line(
+      "Craft recovered designs in Pack. Swap grips, guards and edges by equipping them. Use cold varnish or ember oil, one at a time.",
+    );
+    if (inside || nav.active || !stationPiece(l, p, "forge", true)) {
+      line(
+        "Fit forge bellows for an extra billet and to reforge worn equipment.",
+      );
+      return;
+    }
+    line("Reforge with one rain steel · full repair and 90s of focus");
+    for (const id of Object.keys(l.wear ?? {}) as Item[])
+      button("Reforge " + items[id].name, () =>
+        say(reforge(l, p, id) ? "Reforged · Sure hands" : "Need rain steel"),
+      );
+  });
   pages.set("Engravings", () => annals.page(line, button, say));
   function update(
     dt: number,
@@ -628,7 +649,7 @@ export function voyages(
     get gale() {
       return events.some((a) => a.kind === "veil" && range(a, p) < 32);
     },
-    collide:annals.collide,
+    collide: annals.collide,
     pets,
     panel,
     nav,

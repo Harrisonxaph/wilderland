@@ -28,26 +28,52 @@ export function rollCost(l: Survival) {
 }
 export function physical(l: Survival, id: Item | undefined) {
   const g = l.gear;
-  if (id === "wand") return { energy: g.ring2 ? -3 : 0, impact: 1, delay: 1 };
+  const clarity = l.effects?.clarity ? 2 : 0;
+  if (id === "wand")
+    return { energy: (g.ring2 ? -3 : 0) - clarity, impact: 1, delay: 1 };
   if (id === "bow" || id === "longbow" || id === "recurve")
     return {
-      energy: (g.hands === "bracer" ? -2 : 0) - (g.grip === "hornGrip" ? 3 : 0),
+      energy:
+        -clarity +
+        (g.hands === "bracer" ? -2 : 0) -
+        (g.grip === "hornGrip" ? 3 : 0),
       impact: 1,
       delay: 1,
     };
   return {
-    energy: g.grip === "oakGrip" || g.grip === "hornGrip" ? 2 : 0,
+    energy:
+      (g.edge === "stormEdge" ? 3 : 0) +
+      (g.grip === "counterGrip"
+        ? -3
+        : g.grip === "oakGrip" || g.grip === "hornGrip"
+          ? 2
+          : 0),
     impact:
+      (g.grip === "counterGrip" ? 0.89 : 1) *
       (g.edge === "steelBit" ? 1.14 : 1) *
       (g.grip === "willowGrip" ? 0.9 : g.grip === "oakGrip" ? 1.14 : 1),
     delay:
       (g.grip === "willowGrip" ? 0.83 : 1) *
-      (g.edge === "ashEdge" ? 1.12 : g.edge === "steelBit" ? 1.08 : 1),
+      (g.grip === "counterGrip" ? 0.92 : 1) *
+      (g.edge === "stormEdge"
+        ? 1.22
+        : g.edge === "ashEdge"
+          ? 1.12
+          : g.edge === "steelBit"
+            ? 1.08
+            : 1),
   };
 }
 export function guardValue(l: Survival, pattern: string) {
   const g = l.gear;
   return (
+    (g.guard === "splitGuard"
+      ? pattern === "sweep"
+        ? -2
+        : ["rake", "bite"].includes(pattern)
+          ? 4
+          : 0
+      : 0) +
     (g.head === "helm" && ["rush", "sweep"].includes(pattern) ? 3 : 0) +
     (g.legs === "greaves" && ["bite", "rake"].includes(pattern) ? 2 : 0) +
     (g.cloak === "shellCape" && pattern === "spit" ? 4 : 0)

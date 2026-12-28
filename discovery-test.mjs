@@ -52,7 +52,13 @@ for (const r of relicPlans) {
   assert(after.recovered.includes(r.out) && after.favourites.includes(r.out));
   assert.equal(project(after), r);
   const list = shopping(r, after.bag);
-  assert(list.short[Object.keys(r.inputs)[0]] && list.stations.length > 0);
+  assert(
+    list.short[
+      Object.keys(r.inputs)[0] === "rainsteel"
+        ? "argent"
+        : Object.keys(r.inputs)[0]
+    ] && list.stations.length > 0,
+  );
   assert(!validPlans({ ...after, recovered: ["log"] }));
   const legacy = restore({ ...l, recovered: undefined, bag: { ...r.inputs } });
   assert(legacy.recovered.includes(r.out));

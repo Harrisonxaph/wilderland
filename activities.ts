@@ -32,6 +32,20 @@ export function richVein(s: Target) {
   for (const c of s.id) n = (Math.imul(31, n) + c.charCodeAt(0)) | 0;
   return Math.abs(n) % 7 === 0;
 }
+// Purity and species are properties of the persistent resource site, never a reroll.
+export function special(t: Target) {
+  let h = 5381;
+  for (const c of t.id) h = Math.imul(h, 33) ^ c.charCodeAt(0);
+  if (t.tag === "ore" || t.tag === "crystal")
+    return richVein(t) ? "argent" : undefined;
+  if (
+    t.tag === "wood" &&
+    !["Windfall", "Resin tangle", "Stump"].includes(t.label) &&
+    Math.abs(h) % 9 === 0
+  )
+    return "heartwood";
+  if (t.tag === "herb" && Math.abs(h) % 5 === 0) return "moonleaf";
+}
 export function actionName(s: Target) {
   switch (s.tag) {
     case "water":
@@ -294,6 +308,20 @@ export function begin(
   const line = t.tag === "water" ? fishingPlan(t, l, weather) : undefined;
   const loot = line?.loot ?? yieldFor(t, l);
   const extra = (id: Item) => (loot[id] = (loot[id] ?? 0) + 1);
+  const grade = special(t);
+  if (grade === "argent") loot.argent = l.gear.pick === "pick" ? 1 : 2;
+  if (grade === "heartwood")
+    loot.heartwood = l.gear.axe === "bronzeAxe" ? 2 : 1;
+  if (grade === "moonleaf" && (weather.night || weather.rain > 0.25))
+    loot.moonleaf = 2;
+  if (
+    line &&
+    ((weather.night && l.gear.hook === "silverFly") ||
+      ((line.bait || id === "spinner") &&
+        ((weather.night && weather.rain > 0.25) ||
+          (line.match && roll < 0.25))))
+  )
+    extra("glassfin");
   if (l.gear.neck === "quarrySeal" && heavy) {
     if (t.tag === "wood") extra("log");
     else if (t.tag === "ore") extra("stone");

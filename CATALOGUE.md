@@ -77,14 +77,17 @@ Select a tied fly in Inventory while the fly rod is equipped to catch any one of
 | Hunting bow | Arrows | 26 | 12 | 24 | 0.76 |
 | Hunting bow | Shell arrows | 24 | 9 | 24 | 0.76 |
 | Hunting bow | Steel bodkins | 36 | 15 | 20 | 0.76 |
+| Hunting bow | Rime shafts | 21 | 12 | 21 | 0.76 |
 | Oak longbow | Arrows | 44 | 19 | 28 | 0.99 |
 | Oak longbow | Shell arrows | 42 | 16 | 28 | 0.99 |
 | Oak longbow | Steel bodkins | 54 | 22 | 24 | 0.99 |
+| Oak longbow | Rime shafts | 39 | 19 | 25 | 0.99 |
 | Willow recurve | Arrows | 22 | 8 | 17 | 0.49 |
 | Willow recurve | Shell arrows | 20 | 5 | 17 | 0.49 |
 | Willow recurve | Steel bodkins | 32 | 11 | 13 | 0.49 |
+| Willow recurve | Rime shafts | 17 | 8 | 14 | 0.49 |
 
-## All 97 recipes
+## All 106 recipes
 
 Recovered designs appear with their rare ingredient or finished item. See the [keeper guide](PHASE6.md) for sources. Station recipes make portable equipment. Building the permanent version uses the same inputs. A plus sign in the station column indicates a fitted upgrade.
 
@@ -129,6 +132,7 @@ Recovered designs appear with their rare ingredient or finished item. See the [k
 | 1 × Willow spinner | 1 × Willow stave, 1 × Bronze, 1 × Shell | Workbench | Regional catch without bait · short bite window |
 | 2 × Scented fish lure | 1 × Berries, 1 × Starflower oil | By hand | Fish lure 300s |
 | 1 × Prism hook (recovered) | 1 × Brine glass, 2 × Fibre | Workbench | An extra fish on a favourable cast but a shorter bite window. |
+| 1 × Silver shimmer (recovered) | 1 × White silver, 2 × Fibre | Workbench | At night, draw glassfin on any line, even a fly. Replaces the shore hook. |
 
 ## Cooking recipes
 
@@ -150,6 +154,7 @@ Recovered designs appear with their rare ingredient or finished item. See the [k
 | 1 × Forager’s pie | 1 × Copper cap, 1 × Golden root | Campfire | +43 food · +18 health · +14 stamina · Sure hands 240s |
 | 2 × Honeyed herbal tea | 1 × Wildflower honey, 1 × Wild herbs | Campfire | +16 food · +7 health · +28 stamina · Steady breath 300s |
 | 3 × Sunbread (recovered) | 1 × Sun flax, 2 × Berries | Campfire | +48 food · +18 health · +32 stamina · Well fed 420s |
+| 2 × Glassfin pasty (recovered) | 1 × Glassfin, 1 × Golden root | Campfire | +33 food · +6 health · +10 stamina · Steady breath 180s |
 | 3 × Lamplighter’s loaf (recovered) | 1 × Lamp salt, 2 × Berries | Campfire | +25 food · +20 stamina · Well fed 145s |
 
 ## Fletching recipes
@@ -169,6 +174,8 @@ Recovered designs appear with their rare ingredient or finished item. See the [k
 | 1 × Walking staff | 1 × Willow stave | Workbench | Quicker travel over open ground |
 | 1 × Climbing harness | 1 × Waxed lashings, 1 × Iron bar | Workbench | Quicker uphill strides and cheaper jumps |
 | 1 × Yew horn grip (recovered) | 1 × Buried yew, 1 × Waxed lashings | Workbench | Bows and thrown spears cost 3 less stamina. Quick melee hits cost 2 more. |
+| 1 × Ironbark haft (recovered) | 1 × Ironbark heart, 1 × Waxed lashings | Workbench | Melee · lighter recovery, lower impact, saves three stamina |
+| 12 × Rime shafts (recovered) | 1 × Moon sorrel, 1 × Willow stave, 1 × Flint flakes | Workbench | Slows prey for a short time · less damage and range |
 
 ## Smithing recipes
 
@@ -195,6 +202,9 @@ Recovered designs appear with their rare ingredient or finished item. See the [k
 | 1 × Bearded axe | 1 × Iron bar, 1 × Timber | Stone forge | Heavy swing · 42 damage · 2.85 m · 21 stamina · staggers |
 | 1 × Quarry seal (recovered) | 1 × Star iron, 1 × Iron bar | Stone forge | Extra stone and logs when mining and felling. Dodge costs 3 more. |
 | 1 × Cinder edge (recovered) | 1 × Living cinder, 1 × Iron bar | Stone forge | 25% more melee impact against keepers. Slower swings against all enemies. |
+| 2 × Rain steel (recovered) | 1 × White silver, 1 × Iron ore | Stone forge | White silver fused with iron. Fitted bellows yield an extra billet. |
+| 1 × Galvanic edge (recovered) | 1 × Rain steel, 1 × Tide amber, 1 × Quartz | Stone forge | Heavy melee carries lightning. Slower swings and three more stamina. |
+| 1 × Petal guard (recovered) | 1 × Rain steel, 1 × Hide | Stone forge | Protects against rakes and bites at the expense of sweep protection |
 
 ## Alchemy recipes
 
@@ -213,6 +223,8 @@ Recovered designs appear with their rare ingredient or finished item. See the [k
 | 1 × Dawn staff | 2 × Quartz, 1 × Timber, 2 × Wild herbs | Herbal still | Arc bolt · 29 damage · 18 m · 19 stamina · no arrows |
 | 3 × Pearl cordial (recovered) | 1 × Fen pearl, 2 × Wild herbs | Herbal still | +4 food · +14 health · +24 stamina · Sap immunity 360s |
 | 2 × Dawn draught (recovered) | 1 × Living cinder, 1 × Copper cap | Herbal still | +30 health · +40 stamina · Barkskin 300s |
+| 2 × Reed infusion (recovered) | 1 × Moon sorrel, 2 × Berries | Herbal still | +15 stamina · Clarity · cheaper casts and shots 150s |
+| 2 × Chill varnish (recovered) | 1 × Moon sorrel, 1 × Fish oil | Herbal still | Slows on melee contact for 85s · replaces ember oil |
 | 2 × Afterlight cordial (recovered) | 1 × Tide amber, 1 × Wild herbs | Herbal still | +3 health · +12 stamina · Lamplight 240s |
 
 ## Gathered supplies and starting items
@@ -221,7 +233,7 @@ Recovered designs appear with their rare ingredient or finished item. See the [k
 | --- | --- | --- |
 | Amethyst | Mountain outcrops · alchemy | Mountain elixir, Quarry draught, Amethyst loupe |
 | Ancient cast | A clay impression of an old carving · display on a shelf | — |
-| Berries | +14 food · +3 health · +8 stamina | Healing draught, Berry bait, Dace and berry bake, Poppy tea, Quarry draught, Scented fish lure, Sunbread, Lamplighter’s loaf |
+| Berries | +14 food · +3 health · +8 stamina | Healing draught, Berry bait, Dace and berry bake, Poppy tea, Quarry draught, Scented fish lure, Sunbread, Reed infusion, Lamplighter’s loaf |
 | Bone | Arrowheads and fertiliser | — |
 | Bone guard | Counter damage +20% | — |
 | Brine glass | Salt Ward lens · fishing tackle | Prism hook |
@@ -238,33 +250,36 @@ Recovered designs appear with their rare ingredient or finished item. See the [k
 | Far glass | Zoom to inspect the landscape | — |
 | Feather | Fletching | — |
 | Fen pearl | Reed Court shrine offering · distilled resistance | Pearl cordial |
-| Fibre | Cattails, sedge and woodland bark. | Workbench, Hide mantle, Copper reel, Hunting bow, Oak longbow, Bowyer’s jig, Willow recurve, Fire bow, Fly rod, Waxed lashings, Waterproof satchel, Traveller’s bedroll, Ash spear, Oak roundshield, Prism hook |
+| Fibre | Cattails, sedge and woodland bark. | Workbench, Hide mantle, Copper reel, Hunting bow, Oak longbow, Bowyer’s jig, Willow recurve, Fire bow, Fly rod, Waxed lashings, Waterproof satchel, Traveller’s bedroll, Ash spear, Oak roundshield, Prism hook, Silver shimmer |
 | Field poppy | Sunny meadows · a warming infusion | Poppy tea, Frost ward |
 | Flint hatchet | Common trees · 4 timber | — |
 | Flint knife | Quick strikes · 14 damage | — |
 | Fur | Warm clothes | — |
 | Gale ring | Sprint with less effort | — |
 | Game meat | Hunt deer or wolves · cook first | Roast game |
-| Golden root | +12 food · +2 health · +12 stamina | Orchard hotpot, Forager’s pie |
+| Glassfin | An extra catch with bait or a spinner on rainy nights or in a shoal’s favoured conditions. | Glassfin pasty |
+| Golden root | +12 food · +2 health · +12 stamina | Orchard hotpot, Forager’s pie, Glassfin pasty |
 | Golden saxifrage | Mountain slopes · frost resistance | Frost ward |
 | Herbal bandage | +16 health | — |
-| Hide | Hunt or cure barkcloth on a drying rack · tailoring | Hide mantle, Oak longbow, Iron brigandine, Bronze scale coat, Forge bellows |
+| Hide | Hunt or cure barkcloth on a drying rack · tailoring | Hide mantle, Oak longbow, Iron brigandine, Bronze scale coat, Forge bellows, Petal guard |
 | Hide bracers | Bow shots cost 2 less stamina | — |
 | Honey morel | Moist woodland · bait and barkskin | Berry bait, Barkskin tincture |
 | Horn | Horn fittings | — |
 | Ice char | Mountain rivers · best by day | Smoked char |
 | Iron gloves | Save 3 stamina per block | — |
-| Iron ore | Mountain or marsh deposits · smelting | Iron bar |
+| Iron ore | Mountain or marsh deposits · smelting | Iron bar, Rain steel |
+| Ironbark heart | Pale bracket fungi mark this rare dense timber. A bronze axe saves a second heart. | Ironbark haft |
 | Ivory sounding key | A depth gauge mistaken for a key · pattern for the river parapet | — |
 | Lamp salt | A cave deposit · bake into trail bread | Lamplighter’s loaf |
 | Leaf mantle | Muffle steps and scent in cover | — |
 | Living cinder | Heart of a great keeper · forge or still | Cinder edge, Dawn draught |
 | Loop snare | Briefly restrain an animal passing through | — |
+| Moon sorrel | Cut pale shoots at night or in rain. Used in cold infusions. | Rime shafts, Reed infusion, Chill varnish |
 | Oak grip | Stronger impact, +2 stamina per swing | — |
 | Oak heartwood | Tough hardwood · woodland oak and field oak | Oak longbow, Bronze pick, Forge bellows, Reed-sail cutter, Oak fishing boat |
 | Orchard apple | +16 food · +3 health · +24 stamina | Orchard hotpot |
 | Pine resin | Shore pine or woodland fir · seal arrows and armour | Bronze scale coat, Willow recurve, Barkskin tincture, Trail incense, Waxed lashings, Starflower oil, Pine torch, Fishing waders, Quartz diving mask, Waterproof satchel, Oak fishing boat |
-| Quartz | Meadow deposits · alchemy | Herbal still, Sun cordial, Copper condenser, Frost ward, Quartz diving mask, Amethyst loupe, Dawn staff |
+| Quartz | Meadow deposits · alchemy | Herbal still, Sun cordial, Copper condenser, Frost ward, Quartz diving mask, Amethyst loupe, Dawn staff, Galvanic edge |
 | Quartz signet | Reduce Dawn staff costs by 3 | — |
 | Reed call | Bring grazing animals closer | — |
 | Reed eel | Marsh banks · best at night | Reed eel skewers |
@@ -288,7 +303,7 @@ Recovered designs appear with their rare ingredient or finished item. See the [k
 | Stone pick | Soft ore and stone · upgrade for hard veins | — |
 | Sun flax | Hearthfield weave · field medicine and baking | Sunbread |
 | The boatwright’s circlet | A cap of hammered copper · pattern for the watch gallery | — |
-| Tide amber | Held in rain dials · distil for night journeys | Afterlight cordial |
+| Tide amber | Held in rain dials · distil for night journeys | Galvanic edge, Afterlight cordial |
 | Tide bass | Coastal banks · best in rain | Coastal chowder |
 | Tide cape | Light scutes reduce spit and speed swimming | — |
 | Timber | Cut trees with a hatchet. | Campfire, Workbench, Stone forge, Herbal still, Copper reel, Arrows, Shell arrows, Hunting bow, Iron bar, Iron sword, Iron hatchet, Iron pick, Copper bar, Bronze draw axe, Charcoal, Fire bow, Bronze expedition lantern, Pine torch, Reed-sail cutter, Split firewood, Ash spear, Oak roundshield, Bearded axe, Dawn staff |
@@ -300,11 +315,12 @@ Recovered designs appear with their rare ingredient or finished item. See the [k
 | Tusk hook | Strip poise from armoured creatures | — |
 | Venom | Coatings | — |
 | Water iris | Wet marshes · wild sap is poisonous for 40s | Barkskin tincture, Quarry draught |
+| White silver | Mine silver seams. Metal picks separate more pure flakes. | Rain steel, Silver shimmer |
 | Wild herbs | Wildflowers and irises · alchemy | Woodland stew, Healing draught, Sun cordial, Mountain elixir, Herb-wrapped trout, Trail incense, River clay, Starflower oil, Fish fertiliser, Preserving brine, Honeyed herbal tea, Dawn staff, Pearl cordial, Hearth braid, Afterlight cordial |
 | Wildflower honey | +16 food · +5 health · +18 stamina | Honeyed herbal tea |
 | Willow grip | Faster recovery, reduced impact | — |
 | Willow rod | Fish from dry land · accepts berry bait | — |
-| Willow stave | Flexible marsh wood · tackle and recurve limbs | Willow spinner, Willow recurve, Willow picking basket, Walking staff, Reed-sail cutter |
+| Willow stave | Flexible marsh wood · tackle and recurve limbs | Willow spinner, Willow recurve, Willow picking basket, Walking staff, Reed-sail cutter, Rime shafts |
 | Winter cape | Warm fur and horn clasp | — |
 
 ## Additional buildings and furnishings

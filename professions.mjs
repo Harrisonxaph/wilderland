@@ -450,7 +450,7 @@ for (const weapon of ["bow", "longbow", "recurve"])
   for (const ammo of ammunition) {
     const l = restore();
     equip(l, weapon);
-    give(l, { arrow: 2, shellArrow: 2, bodkin: 2 });
+    give(l, Object.fromEntries(ammunition.map((k) => [k, 2])));
     assert(use(l, ammo));
     assert.equal(quiver(l), ammo);
     assert.deepEqual(roundtrip(l), l);
@@ -597,5 +597,5 @@ for (const g of [
   g.dispose();
 }
 console.log(
-  "Tool tradeoffs, repair, nine bow and arrow combinations, bites, five fisheries, native cultivation, temporary effects and save checks passed",
+  "Tool tradeoffs, repair, twelve bow and arrow combinations, bites, five fisheries, native cultivation, temporary effects and save checks passed",
 );

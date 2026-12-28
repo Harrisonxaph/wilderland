@@ -101,6 +101,12 @@ export const sourceHint = (id: Item) => {
   return (
     (
       {
+        argent: "Mine a silver seam · metal picks recover two flakes",
+        heartwood: "Chop pale-banded ironbark",
+        moonleaf: "Harvest moon sorrel at night or in rain",
+        glassfin: "Cast with silver shimmer at night",
+        lampSalt: "Read the dials in caves and citadels",
+        tideAmber: "Engravings at statues and arches",
         sunFlax: "Meadow halls · offerings and coffers",
         blackYew: "Woodland halls · offerings and coffers",
         starOre: "Mountain halls · offerings and coffers",

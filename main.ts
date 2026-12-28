@@ -1,3 +1,4 @@
+import { seams } from "./seamArt.ts";
 import { voyages } from "./voyages.ts";
 import { touchPreferences } from "./controls.ts";
 import { settlementWeather } from "./settlementWeather.ts";
@@ -500,6 +501,7 @@ const patchGroups = (Object.keys(varieties) as Variety[]).map((kind) => {
   );
   return { kind, mesh, group: coverBatch(mesh, solid ? 0 : 0.15, true) };
 });
+const rebuildSeams = seams(scene);
 let resources: ReturnType<typeof resourceWindow> | undefined;
 const groundBatches = [
   ...patchGroups.map((s) => s.group),
@@ -534,6 +536,7 @@ function refreshMeadow() {
     field.patches = field.patches.filter((q) => keep(q.point));
   }
   resources = resourceWindow(obstacles, field, 8 * mx, 8 * mz);
+  rebuildSeams(resources.nearby(p, 22, log.data.changes), fieldNodes);
   landscape.rebuild(p, fieldNodes, resources.patches);
   const showPatches = resources.patches.concat(
     field.sprouts.filter((q) => !occupies(home, q.point[0], q.point[2], 0.1)),

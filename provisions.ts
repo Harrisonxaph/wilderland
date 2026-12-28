@@ -98,6 +98,66 @@ function kit(name: string, station: Station, hint: string): Definition {
   return { name, station, icon: station, hint };
 }
 export const items = {
+  argent: item(
+    "White silver",
+    "stone",
+    "Mine silver seams. Metal picks separate more pure flakes.",
+  ),
+  heartwood: item(
+    "Ironbark heart",
+    "log",
+    "Pale bracket fungi mark this rare dense timber. A bronze axe saves a second heart.",
+  ),
+  moonleaf: item(
+    "Moon sorrel",
+    "leaf",
+    "Cut pale shoots at night or in rain. Used in cold infusions.",
+  ),
+  glassfin: item(
+    "Glassfin",
+    "fish",
+    "An extra catch with bait or a spinner on rainy nights or in a shoal’s favoured conditions.",
+  ),
+  rainsteel: item(
+    "Rain steel",
+    "ingot",
+    "White silver fused with iron. Fitted bellows yield an extra billet.",
+  ),
+  counterGrip: item(
+    "Ironbark haft",
+    "log",
+    "Melee · lighter recovery, lower impact, saves three stamina",
+    "grip",
+  ),
+  stormEdge: item(
+    "Galvanic edge",
+    "gem",
+    "Heavy melee carries lightning. Slower swings and three more stamina.",
+    "edge",
+  ),
+  splitGuard: item(
+    "Petal guard",
+    "shield",
+    "Protects against rakes and bites at the expense of sweep protection",
+    "guard",
+  ),
+  rimeArrow: item(
+    "Rime shafts",
+    "arrow",
+    "Slows prey for a short time · less damage and range",
+  ),
+  brumeOil: {
+    ...meal("Chill varnish", "flask", 0, 0, 0, ["rime", 85]),
+    hint: "Slows on melee contact for 85s · replaces ember oil",
+  },
+  glassPie: meal("Glassfin pasty", "fish", 33, 6, 10, ["endurance", 180]),
+  nightTonic: meal("Reed infusion", "flask", 0, 0, 15, ["clarity", 150]),
+  silverFly: item(
+    "Silver shimmer",
+    "coil",
+    "At night, draw glassfin on any line, even a fly. Replaces the shore hook.",
+    "hook",
+  ),
   tideAmber: item(
     "Tide amber",
     "gem",
@@ -1129,6 +1189,26 @@ export const keeperPlans: Recipe[] = [
 ];
 
 export const fieldPlans: Recipe[] = [
+  make("Smithing", "rainsteel", { argent: 1, iron: 1 }, "forge", 2),
+  make(
+    "Smithing",
+    "stormEdge",
+    { rainsteel: 1, tideAmber: 1, quartz: 1 },
+    "forge",
+  ),
+  make("Smithing", "splitGuard", { rainsteel: 1, hide: 1 }, "forge"),
+  make("Fletching", "counterGrip", { heartwood: 1, cord: 1 }, "bench"),
+  make(
+    "Fletching",
+    "rimeArrow",
+    { moonleaf: 1, willow: 1, flint: 1 },
+    "bench",
+    12,
+  ),
+  make("Fishing", "silverFly", { argent: 1, fiber: 2 }, "bench"),
+  make("Cooking", "glassPie", { glassfin: 1, root: 1 }, "fire", 2),
+  make("Alchemy", "nightTonic", { moonleaf: 1, berry: 2 }, "still", 2),
+  make("Alchemy", "brumeOil", { moonleaf: 1, fishOil: 1 }, "still", 2),
   make("Alchemy", "afterlight", { tideAmber: 1, leaf: 1 }, "still", 2),
   make("Cooking", "saltBread", { lampSalt: 1, berry: 2 }, "fire", 3),
 ];
@@ -1164,6 +1244,21 @@ export function fit(l: Survival, id: Item, p: Position, land: boolean) {
   if (!q) return false;
   give(l, { [id]: -1 });
   q.fitted = true;
+  return true;
+}
+// Reuse wear and the fitted forge. Only an owned worn piece can be reforged.
+export function reforge(l: Survival, p: Position, id: Item) {
+  if (
+    !l.bag[id] ||
+    !l.wear?.[id] ||
+    !l.bag.rainsteel ||
+    !stationPiece(l, p, "forge", true)
+  )
+    return false;
+  give(l, { rainsteel: -1 });
+  delete l.wear[id];
+  if (!Object.keys(l.wear).length) delete l.wear;
+  grant(l, "focus", 90);
   return true;
 }
 export function repairCost(id: Item): Item {
@@ -1222,7 +1317,8 @@ export function requirement(
   return "";
 }
 export const portions = (l: Survival, r: Recipe, p: Position) =>
-  r.amount *
+  (r.amount +
+    (r.out === "rainsteel" && stationPiece(l, p, "forge", true) ? 1 : 0)) *
   (l.gear.cook === "pot" && ["stew", "chowder"].includes(r.out) ? 2 : 1);
 export function craft(l: Survival, r: Recipe, p: Position, land: boolean) {
   if (requirement(l, r, p, land)) return false;
@@ -1285,6 +1381,10 @@ export function use(l: Survival, id: Item) {
   ))
     return false;
   give(l, { [id]: -1 });
+  if (boon && l.effects) {
+    if (boon[0] === "emberOil") delete l.effects.rime;
+    if (boon[0] === "rime") delete l.effects.emberOil;
+  }
   if (boon) grant(l, ...boon);
   if (mealBuff) grant(l, ...mealBuff);
   l.food = clamp(l.food + food);

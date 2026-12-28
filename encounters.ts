@@ -707,7 +707,7 @@ export function encounters(
         damage: Math.round((bow ? shot.damage : stats.damage) * power),
         element: magic ? (l.element ?? "fire") : undefined,
         charged: heavy,
-        slow: bow && !!l.effects?.spineOil,
+        slow: bow && (!!l.effects?.spineOil || ammo === "rimeArrow"),
         returnable: bow ? ammo : undefined,
         aimed: bow && heavy && !!c && Math.abs(Math.sin(angle - facing)) < 0.14,
         kind: throwSpear ? "spear" : bow ? "arrow" : "magic",
@@ -729,6 +729,9 @@ export function encounters(
         return;
       const worn = wear(l, weapon);
       const bash = guarded && l.gear.shield && oneHand(weapon);
+      if (!bash && l.effects?.rime) c.chill = 2;
+      if (!bash && heavy && l.gear.edge === "stormEdge")
+        enchant(p, c, "lightning", false);
       if (l.effects?.emberOil) {
         c.burn = 2;
         c.pulse = 1;

@@ -3,11 +3,18 @@
 import type { Item, Survival } from "./provisions.ts";
 export const ranged = (id: Item | undefined) =>
   id === "bow" || id === "longbow" || id === "recurve";
-export const ammunition = ["arrow", "shellArrow", "bodkin"] as const;
+export const ammunition = [
+  "arrow",
+  "shellArrow",
+  "bodkin",
+  "rimeArrow",
+] as const;
 export type Ammo = (typeof ammunition)[number];
 export const flies = ["dace", "trout", "char", "eel", "bass"] as const;
 export type Fly = (typeof flies)[number];
 export const effects = {
+  clarity: "Clarity · cheaper casts and shots",
+  rime: "Chill varnish",
   savoury: "Game · recovery",
   fresh: "Greens · stamina",
   sea: "Catch · footing",
@@ -83,10 +90,18 @@ export function bowStats(id: Item | undefined, ammo: Ammo | undefined) {
         ? [22, 8, 0.49, 17]
         : [26, 12, 0.76, 24];
   return {
-    damage: damage + (ammo === "bodkin" ? 10 : ammo === "shellArrow" ? -2 : 0),
+    damage:
+      damage +
+      (ammo === "rimeArrow"
+        ? -5
+        : ammo === "bodkin"
+          ? 10
+          : ammo === "shellArrow"
+            ? -2
+            : 0),
     energy: energy + (ammo === "bodkin" ? 3 : ammo === "shellArrow" ? -3 : 0),
     delay,
-    range: range - (ammo === "bodkin" ? 4 : 0),
+    range: range - (ammo === "rimeArrow" ? 3 : ammo === "bodkin" ? 4 : 0),
   };
 }
 export function grant(l: Survival, key: Effect, seconds: number) {

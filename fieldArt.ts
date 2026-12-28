@@ -567,6 +567,9 @@ export function backQuiver() {
   return finish();
 }
 export function implement(id: Item) {
+  return fittedTool(id);
+}
+function fittedTool(id: Item, load?: Survival) {
   const { rod, block, shape, finish } = model();
   const metal = id.startsWith("bronze")
     ? 0xc88641
@@ -760,6 +763,31 @@ export function implement(id: Item) {
           id === "longbow" ? brass : band,
         );
   }
+  if (load && oneHand(id)) {
+    const g = load.gear;
+    if (g.grip === "counterGrip")
+      for (let i = 0; i < 5; i++)
+        rod(
+          [0, -0.16 + i * 0.042, 0],
+          [0, -0.13 + i * 0.042, 0],
+          0.057,
+          i % 2 ? 0xe1b75c : 0x93452a,
+        );
+    if (g.guard === "splitGuard")
+      for (const a of [-1, 1])
+        rod([0, 0.08, 0], [0, 0.21, 0.21 * a], 0.052, 0x73b6c7, 0.009);
+    if (g.edge === "stormEdge" || load.effects?.rime) {
+      const hue = load.effects?.rime ? 0x8dfcff : 0xe0a2ff;
+      for (const a of [-1, 1])
+        for (let j = 0; j < 5; j++)
+          rod(
+            [a * 0.034, 0.16 + j * 0.043, 0],
+            [a * 0.034, 0.191 + j * 0.043, 0.04 * (j % 2 ? 1 : -1)],
+            0.019,
+            hue,
+          );
+    }
+  }
   if (id.startsWith("steel")) {
     for (let i = 0; i < 3; i++)
       rod([0, 0.33 + 0.072 * i, 0], [0, 0.363 + 0.072 * i, 0], 0.052, brass);
@@ -817,6 +845,7 @@ export function fieldArt(
     return { mat, coverage };
   }
   const camp = new Map<Station, { m: T.Mesh; coverage: { value: number } }>();
+  let socket = "";
   const gear = new Map<Item, T.Mesh>();
   const shield = new T.Mesh(implement("buckler"), ground);
   offhand.add(shield);
@@ -1217,9 +1246,23 @@ export function fieldArt(
       0,
     );
     quiver.visible = ranged(l.gear.weapon) && !!loadedAmmo(l);
+    const next = [
+      l.gear.grip,
+      l.gear.guard,
+      l.gear.edge,
+      !!l.effects?.rime,
+    ].join("/");
+    if (socket !== next) {
+      socket = next;
+      for (const m of gear.values()) {
+        m.removeFromParent();
+        m.geometry.dispose();
+      }
+      gear.clear();
+    }
     for (const [id, m] of gear) m.visible = id === held;
     if (held && !gear.has(held)) {
-      const m = new T.Mesh(implement(held), ground);
+      const m = new T.Mesh(fittedTool(held, l), ground);
       gear.set(held, m);
       hand.add(m);
       m.position.set(0, -0.294, 0);
