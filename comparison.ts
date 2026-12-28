@@ -1,5 +1,5 @@
 import { physical } from "./outfit.ts";
-import { arm, attacks, beasts, type Species } from "./bestiary.ts";
+import { affinity, arm, attacks, beasts, type Species } from "./bestiary.ts";
 import { bowStats, quiver } from "./equipment.ts";
 import { parts } from "./hunt.ts";
 import { items, info, type Item, type Survival } from "./provisions.ts";
@@ -58,6 +58,12 @@ export function notes(id: Species) {
     tell +
     ". Weak to " +
     b.weak +
+    (affinity[id]
+      ? ". Magic · weak to " +
+        affinity[id]![0] +
+        ", resists " +
+        affinity[id]![1]
+      : "") +
     ". Yields " +
     items[b.material].name +
     " and " +

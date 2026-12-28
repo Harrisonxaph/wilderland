@@ -458,19 +458,30 @@ export function campaign(
     held = false;
     if (foes.dodge()) job = undefined;
   }
+  let blockTouch = -1,
+    weaponTouch = -1;
   const unblock = () => foes.guard(false);
   ui.guard.onpointerdown = (e) => {
+    if (blockTouch !== -1) return;
+    blockTouch = e.pointerId;
     ui.guard.setPointerCapture(e.pointerId);
     defend();
   };
   ui.guard.onlostpointercapture =
     ui.guard.onpointercancel =
     ui.guard.onpointerup =
-      unblock;
+      (e: PointerEvent) => {
+        if (e.pointerId === blockTouch) {
+          blockTouch = -1;
+          unblock();
+        }
+      };
   ui.dodge.onpointerdown = evade;
   ui.action.onclick = interact;
   ui.cycle.onclick = cycle;
   ui.strike.onpointerdown = (e) => {
+    if (weaponTouch !== -1) return;
+    weaponTouch = e.pointerId;
     ui.strike.setPointerCapture(e.pointerId);
     held = true;
     draw = 0.001;
@@ -480,8 +491,17 @@ export function campaign(
     held = false;
     draw = 0;
   }
-  ui.strike.onpointerup = loose;
-  ui.strike.onlostpointercapture = ui.strike.onpointercancel = () => {
+  ui.strike.onpointerup = (e) => {
+    if (e.pointerId === weaponTouch) {
+      weaponTouch = -1;
+      loose();
+    }
+  };
+  ui.strike.onlostpointercapture = ui.strike.onpointercancel = (
+    e: PointerEvent,
+  ) => {
+    if (e.pointerId !== weaponTouch) return;
+    weaponTouch = -1;
     held = false;
     draw = 0;
   };
@@ -803,6 +823,8 @@ export function campaign(
       return foes.guarding;
     },
     release() {
+      blockTouch = weaponTouch = -1;
+      draw = 0;
       unblock();
       buffer = 0;
       held = false;
@@ -814,7 +836,15 @@ export function campaign(
       if (job) return fishing(job.target) ? "Fishing" : "Gathering";
       for (const id of ["fire", "bench", "still", "forge"] as const)
         if (near(life, p, id)) return "Camp";
-      return env?.swimming ? "Swimming" : env?.cave ? "Caves" : "Travel";
+      return env?.afloat
+        ? "Sailing"
+        : env?.vault
+          ? "Dungeon"
+          : env?.swimming
+            ? "Swimming"
+            : env?.cave
+              ? "Caves"
+              : "Travel";
     },
     get noise() {
       return foes.trail.state.rustle > 2.6 ? 12 : foes.trail.state.noise;

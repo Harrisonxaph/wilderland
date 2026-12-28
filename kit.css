@@ -1498,3 +1498,33 @@ body.siting > :not(canvas):not(#kit) {
     padding: 4px 10px;
   }
 }
+
+/* Keep the route back to play within reach while scrolling cargo or animals. */
+#journey {
+  overscroll-behavior: contain;
+  max-height: min(88dvh, calc(100dvh - env(safe-area-inset-top) - env(safe-area-inset-bottom) - 12px));
+  padding: 0 12px 14px;
+}
+.journeyBar {
+  position: sticky;
+  top: 0;
+  z-index: 2;
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  padding: 5px 0;
+  background: #173638;
+  border-bottom: 1px solid #d4bf8b66;
+}
+#journey .journeyBar h2 { flex: 1; margin: 0; font-size: 19px; }
+#journey .journeyBar button { padding: 5px 8px; }
+#journey input, #kit input[type="search"] { font-size: 16px; }
+#kit .topline { gap: 5px; }
+#kit .topline button { padding: 6px 9px; min-height: 44px; }
+#kit .topline #shut { flex: 0 0 44px; }
+#kit .topline h2 { font-size: 21px; }
+@media(max-width:370px) {
+  #journey .journeyBar h2 { display:none; }
+  #kit .topline { padding-inline: 8px; }
+}
+#kit :focus-visible, #journey :focus-visible, #builder :focus-visible { outline: 2px solid var(--gold); outline-offset: -3px; }

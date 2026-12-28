@@ -271,6 +271,7 @@ export function voyages(
   open.id = "roam";
   open.textContent = "Journey";
   panel.id = "journey";
+  panel.setAttribute("aria-label", "Journey");
   document.body.append(open, panel);
   let tab = "Sail",
     message = "";
@@ -286,6 +287,7 @@ export function voyages(
     el.textContent = label;
     el.dataset.act = String(actions.push(fn) - 1);
     el.classList.toggle("chosen", active);
+    if (pages.has(label)) el.setAttribute("aria-pressed", String(active));
     panel.append(el);
   }
   function say(msg: string) {
@@ -298,6 +300,18 @@ export function voyages(
     title.textContent = "Journey";
     panel.append(title);
     button("Resume", () => panel.close());
+    for (const [label, id] of [
+      ["Pack", "bag"],
+      ["Map", "atlas"],
+    ])
+      button(label, () => {
+        panel.close();
+        document.getElementById(id)?.click();
+      });
+    const bar = document.createElement("div");
+    bar.className = "journeyBar";
+    bar.append(...Array.from(panel.children));
+    panel.append(bar);
     for (const name of pages.keys())
       button(
         name,
@@ -308,7 +322,10 @@ export function voyages(
         },
         tab === name,
       );
-    if (message) line(message);
+    if (message) {
+      line(message);
+      panel.lastElementChild?.setAttribute("role", "status");
+    }
     pages.get(tab)!();
   }
   panel.onclick = (e) => {
@@ -324,6 +341,7 @@ export function voyages(
   open.onclick = () => {
     reset();
     message = "";
+    if (nav.active) tab = "Sail";
     paint();
     panel.showModal();
     panel.scrollTop = 0;
@@ -411,11 +429,15 @@ export function voyages(
         });
       if (h.state === "packed" || d > 4) continue;
       line("Cargo · " + load(h) + "/" + ships[k].slots);
-      for (const id of Object.keys(h.hold) as Item[])
+      for (const id of (Object.keys(h.hold) as Item[]).sort((a, b) =>
+        items[a].name.localeCompare(items[b].name),
+      ))
         button("Take " + items[id].name + " ×" + h.hold[id], () =>
           hold(l, k, id, -h.hold[id]!, p),
         );
-      for (const id of Object.keys(l.bag) as Item[])
+      for (const id of (Object.keys(l.bag) as Item[]).sort((a, b) =>
+        items[a].name.localeCompare(items[b].name),
+      ))
         if (transferable(id))
           button("Stow " + items[id].name + " ×" + l.bag[id], () => {
             if (!hold(l, k, id, 1, p)) say("Hold full");

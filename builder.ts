@@ -104,7 +104,7 @@ export function builder(
  <button id="material">Timber</button><button id="buildExit">Done</button>
  </div>
  <div id="buildBottom"><div id="quote"><b id="bill"></b><span id="advice" role="status"></span></div>
- <div class="buildTools"><button id="removeMode">Salvage</button><button id="rotatePiece">↻ Turn</button><button id="buildNow">Place</button></div></div>
+ <div class="buildTools"><button id="removeMode">Salvage</button><button id="rotatePiece" aria-describedby="bill">↻ Turn</button><button id="buildNow">Place</button></div></div>
  </dialog>
  <dialog id="house" aria-labelledby="houseTitle"><div class="houseBar"><h2 id="houseTitle"></h2><button id="houseExit" aria-label="Close">×</button></div>
  <div id="houseList"></div><p id="houseNote" role="status"></p></dialog>`,
@@ -212,8 +212,10 @@ export function builder(
     turn.textContent = remove ? "Next" : "↻ Turn";
     turn.disabled = remove && candidates.length < 2;
     go.disabled = !!warning;
+    go.setAttribute("aria-describedby", "bill advice");
     go.textContent = moving ? "Move" : remove ? "Remove" : "Place";
     salvage.disabled = !!moving;
+    salvage.setAttribute("aria-pressed", String(remove));
     salvage.textContent = remove ? "Build" : "Salvage";
     selector.disabled = remove || !!moving;
     panel.dataset.x = String(q.x);

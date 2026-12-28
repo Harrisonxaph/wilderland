@@ -667,16 +667,19 @@ onkeyup = (e) => {
   if (e.code === "KeyC") game.unblock();
   if (e.code === "KeyR") game.loose();
 };
-const stick = el("#stick");
+const stick = el("#stick"),
+  knob = stick.querySelector("i")!;
+let centerX = 0,
+  centerY = 0;
 function move(e: PointerEvent) {
   if (e.pointerId === walk) {
-    const b = stick.getBoundingClientRect(),
-      x = e.clientX - b.left - b.width / 2,
-      y = e.clientY - b.top - b.height / 2,
-      k = max(32, hypot(x, y));
-    u = x / k;
-    v = y / k;
-    el("i").style.transform = "translate(" + u * 27 + "px," + v * 27 + "px)";
+    const x = e.clientX - centerX,
+      y = e.clientY - centerY,
+      d = hypot(x, y);
+    const scale = d < 3 ? 0 : Math.min(1, (d - 3) / 29) / d;
+    u = x * scale;
+    v = y * scale;
+    knob.style.transform = "translate(" + u * 27 + "px," + v * 27 + "px)";
   } else if (e.pointerId === look) {
     const factor = sensitivity(game.aiming || game.glass || !!game.focus);
     yaw += (e.clientX - lx) * 0.006 * factor;
@@ -690,11 +693,16 @@ function move(e: PointerEvent) {
   }
 }
 stick.onpointerdown = (e) => {
+  if (walk !== -1) return;
+  const b = stick.getBoundingClientRect();
+  centerX = b.left + b.width / 2;
+  centerY = b.top + b.height / 2;
   walk = e.pointerId;
   stick.setPointerCapture(walk);
   move(e);
 };
 renderer.domElement.onpointerdown = (e) => {
+  if (look !== -1) return;
   look = e.pointerId;
   lx = e.clientX;
   ly = e.clientY;
@@ -705,7 +713,7 @@ function release(e: PointerEvent) {
   if (e.pointerId === walk) {
     walk = -1;
     u = v = 0;
-    el("i").style.transform = "";
+    knob.style.transform = "";
   }
   if (e.pointerId === look) look = -1;
   if (e.pointerId === divePointer) {
@@ -714,13 +722,14 @@ function release(e: PointerEvent) {
   }
 }
 onpointerup = onpointercancel = release;
+stick.onlostpointercapture = renderer.domElement.onlostpointercapture = release;
 function clearInput() {
   game.release();
   keys.clear();
   walk = look = divePointer = -1;
   vertical = nudge = 0;
   u = v = 0;
-  el("i").style.transform = "";
+  knob.style.transform = "";
 }
 onblur = clearInput;
 menu.addEventListener("close", clearInput);
