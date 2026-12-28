@@ -1,0 +1,282 @@
+Selected output from local production checks. Each heading identifies the run.
+Linux containers, Node 24, Playwright with Chromium / WebKit.
+Long objects and incidental console output omitted. Timings here include concurrent work.
+
+
+Core chain
+PASS 24 streaming handovers, 49 reused geometries and byte-identical return including water, caves and normals
+PASS culled forest, complete shadow suffix and camera rotation
+PASS 60 repeated dungeon crossings, two live interior geometries, both released on departure
+PASS 120 greatblade poses, maximum simulated grip spacing error in metres 3.885780586188048e-16
+PASS 16 ccfd599 save fixtures, version 1 export stability, invalid keys, oversized and incompatible files
+PASS 108 recipes, 28 patterns including alternatives, 76 parts, 61 fixtures, 20 workshop processes, 10 repairable items
+PASS 732 Echo vault → silver and ironbark → Tide cleaver with Galvanic edge → Bell watchtower → Briarback 65 to 0 HP, survivor 100 HP, export and reimport
+PASS four archive types, three seeds, ordered puzzle, night finds, recipes and reimport
+PASS eight trades, interruption, matched line, alloy, fitted bellows, sockets, ammunition and reforge
+PASS archive designs, twelve-piece court, tower support, pollination, press, preservation, cold storage and backup
+PASS two fighting styles, ten elemental pairings, weight tradeoff, mesh positions and seeded Moon-marked territory
+PASS sampled silver and heartwood nodes 31 {"Mountains":[256,54],"Woodland":[18,309],"Meadows":[45,63],"Marshlands":[8,15],"Coastlands":[9,12]}
+PASS sampled silver and heartwood nodes -505 {"Woodland":[24,270],"Mountains":[246,49],"Meadows":[46,43],"Coastlands":[14,10],"Marshlands":[4,20]}
+PASS sampled silver and heartwood nodes 732 {"Woodland":[20,304],"Meadows":[48,41],"Mountains":[193,55],"Coastlands":[20,9],"Marshlands":[17,24]}
+PASS press range, counterweight reset, display isolation, atomic auto-parts and immediate design recall
+PASS 1492 event windows, all seven families, cooldowns, cap and expiry
+PASS crafted cutter, fed hound, sailed to Lantern Cave recovered treasure, salvaged event, returned to shore and restored 11.61
+PASS distinct fragments, chart squares, reachable inscriptions, caches and reimport 264
+PASS three pet species, food, one active, commands, boat transition, blocked recovery, injury, save and death
+PASS three hulls, shore collision, cargo, repairs, death, recall and 37 islands
+PASS 6.4 exported foundation, raft migration, day and map continuity
+PASS independent vessel fatigue, carry after restore and northerly wind
+100 km 325113 cells 168477 packed characters
+PASS 5.6 invalid saves, negative coordinates, recovery and stale tabs
+PASS 5.11 melee migration, hazard grace, station reach, carcasses, map limits and invalid write
+PASS 5.13 pattern tracking, shortages, auto parts, atomic debit, restock limits, escaped labels and angler notes
+PASS 5.14 shelter diagnostics and stable first and second sightings
+PASS continuous starter trip 732 108 m, gathered wood and ore, crafted fire, returned, restored
+PASS continuous starter trip 31 120 m, gathered wood and ore, crafted fire, returned, restored
+PASS continuous starter trip -505 84 m, gathered wood and ore, crafted fire, returned, restored
+Tool tradeoffs, repair, twelve bow and arrow combinations, bites, five fisheries, native cultivation, temporary effects and save checks passed
+732 Meadows  87 recipes + 28 expeditions 98 meals in 2 h 87 harvests · camp -0 -0 bank -84 -100
+732 Coastlands  87 recipes + 28 expeditions 98 meals in 2 h 87 harvests · camp 16 0 bank -144 -122
+Five habitat penalties, weather-safe health and healing, remedies, shelter, timed protection and save checks passed
+Linked storage, batch recipes, atomic rollback, selections and version 1 transfer passed
+All specialist processes, irrigation, fertiliser, orchard, apiary, comfort and weather-safe effects passed
+Field repairs and portable versus hearth cooking passed
+Seasons, rain-dependent mushrooms and single stump timers passed
+Joined rooms, snapped heights, door clearance and structural restore checks passed
+Starter tools, first cabin and full salvage passed in both materials
+Save repair, real seed harvests, interrupted work, fishing, cooking, station packing and regeneration passed
+87 recipe transactions, equipment, stacks, exposure, insulation, hunger, rescue passed
+Melee and projectile hits, terrain props, evasion, wolf bites, stag flight, fire, armour, cooldown and loot passed
+17 field meshes passed [
+Site selection, grouping, old and new world transfers, invalid data, quota and recovery passed
+Blocked shots, melee, ridge and harvested trunk checks, wolf detour, armour and quiver passed
+P95-driven reduction, stable recovery, pixel cap and report grouping passed
+Attack windows, impact geometry, energy, damage, deflection, parry, step and single counters passed
+Temperaments, pursuit, pack limits, retreat, patrol warning, recovery, saved cooldown and elite loot passed
+Seeded biome survey and streaming limits passed { hostiles: 931, elite: 53, species: 17, regions: 5, max: 9 }
+PASS 5.7 elite sight, stealth loot, cooldown, distance, snare streaming and restore
+PASS bait, sneak around moving guard, open pack with no damage 15.1 s
+PASS 5.12 alert blocks loot, search interrupted, stagger and defeated routes
+PASS layouts, collision, guard homes, traps, puzzle, persistence and 6 local materials per floor { sites: 71, yards: 98, chants: 6, materials: 5 }
+PASS roaming candidates on dry ground 83 of 289 wilderness regions
+PASS hart warning, dodge, stage change, damage, loot and safe return. Visible encounter meshes / triangles 14 3570
+PASS kiln warning, dodge, stage change, damage, loot and safe return. Visible encounter meshes / triangles 14 3260
+PASS veil warning, dodge, stage change, damage, loot and safe return. Visible encounter meshes / triangles 14 3448
+PASS wing warning, dodge, stage change, damage, loot and safe return. Visible encounter meshes / triangles 5 1372
+PASS reef warning, dodge, stage change, damage, loot and safe return. Visible encounter meshes / triangles 5 1136
+PASS eight recovered designs, equipment choices and export/import
+PASS resource bonuses and hook timing tradeoff
+PASS scene isolation, guard expiry, occupancy protection and dial warning
+PASS kiln vent, jet interruption, delayed brine and antler collision
+PASS four-element firelight boundary, grounding and alternate claws
+PASS exhausted designs, pins, old inventories, district log, trap timing, preparations, displays and shell lure
+PASS 5.1 combos, bash, throw, focus and charged hits
+PASS 5.2 stalking, flight, tracks, snare and skinning
+PASS 5.3 equipment, costs, four staff elements and backup validation
+PASS 5.4 gate, elevation, shelter, early warning, trap, taming, practice, camp return and meals
+PASS 5.5 storage transaction, gear comparison and species tips
+PASS 5.3 temporary ice, torchlight and crop watering
+PASS periodic damage preserves counter
+PASS 5.9 kits, missing gear, relocation, batches, meals and sprint recovery
+Eight-seed environment survey passed {
+Relic cover, camp precedence, animal clearance and blocked casts passed
+First sightings, immersion, cave interiors, notes and backup validation passed 131
+384 ankle and knee targets, water culling passed
+Dive, hover, seabed, shore and rise passed with 160 camera samples
+40,000 shade texels stable after recentering, sun reversal and tree removal passed
+Wake placement, turn, fixed capacity and decay passed
+256 camera-to-screen samples, orientation changes, resolution drops and pixel cap passed
+Live FPS, weighted average, worst window, P95 and bounded history passed
+Landforms and natural storm cycles on eight seeds, shelter, wildlife motion and 1,250 budget samples passed
+Trace sites, footing, solid bases, deterministic meshes and eviction passed {
+New patches, identity after streaming and expiry, 3D resource queries passed {
+Touch dive, underwater motion, depth reload, upward drag and touch rise passed
+
+Chromium touch chain
+PASS 5.5 28 touch layouts, both hands, landscape and portrait
+PASS departure summary, saved pattern and pinned shortcut
+PASS 5.1 touch, equipment wheel and left-hand geometry
+PASS 5.5 production camp, element attunement, filtering and making a snare
+PASS rolling recovery, invalid source preserved, secondary checkpoint
+PASS controls move, persist, rotate and reset 156.0.8078.79
+Portrait touch entry, journal, landing coordinates, resume, rotation and touch exit passed 14 44879
+page.waitForFunction: Timeout 12000ms exceeded.
+
+Separate Chromium sentry rerun
+PASS seeded touch approach, unwounded guard, reward and cooldown on reload Unseen · 2 Oak heartwood · 2 bandages · 6 arrows
+
+WebKit touch chain
+PASS 5.5 28 touch layouts, both hands, landscape and portrait
+PASS departure summary, saved pattern and pinned shortcut
+PASS 5.1 touch, equipment wheel and left-hand geometry
+PASS 5.5 production camp, element attunement, filtering and making a snare
+PASS rolling recovery, invalid source preserved, secondary checkpoint
+PASS controls move, persist, rotate and reset 27.2
+
+All five wings
+gate -6,1 { x: -0, z: -4.5 } [ [ 'oak', false, 0 ], [ 'hart', false, 0 ] ] 19 49452 [ 'depths' ]
+PASS wing reload, return, district recall and pinning an exhausted design
+root -6,-2 { x: 0, z: -8.400000000000006 } [ [ 'oak', false, 0 ], [ 'hart', false, 0 ], [ 'oak', false, 0 ] ] 17 49086 [ 'depths' ]
+flue -2,-4 { x: 0, z: -8.399999999999977 } [ [ 'cairn', false, 0 ], [ 'kiln', false, 0 ], [ 'flint', false, 0 ] ] 17 34544 [ 'depths' ]
+bell -3,4 { x: -0, z: -8.399999999999977 } [ [ 'briar', false, 0 ], [ 'hart', false, 0 ] ] 17 39896 [ 'depths' ]
+orbit -2,2 { x: 0, z: -8.399999999999977 } [ [ 'briar', false, 0 ], [ 'kiln', false, 0 ], [ 'ember', false, 0 ] ] 17 45443 [ 'depths' ]
+
+Keeper checks
+hart -7,2 { x: -0.8199999999999932, z: -30 } [ [ 'briar', false, 0 ], [ 'hart', true, 0 ] ] 13 45147 [ 'echo-hart', 'depths' ]
+hart -7,2 { x: -0.8199999999999932, z: -30 } [ [ 'briar', false, 0 ], [ 'hart', true, 1.08 ] ] 15 45151 [ 'echo-hart', 'depths' ]
+kiln -7,-2 { x: -0.82000000000005, z: -30 } [ [ 'cairn', false, 0 ], [ 'kiln', true, 0 ], [ 'flint', false, 0 ] ] 13 37280 [ 'echo-kiln', 'depths' ]
+kiln -7,-2 { x: -0.82000000000005, z: -30 } [
+veil -5,5 { x: -0.82000000000005, z: -30 } [ [ 'bog', false, 0 ], [ 'veil', true, 0 ], [ 'fen', false, 0 ] ] 13 49390 [ 'echo-veil', 'depths' ]
+veil -5,5 { x: -0.82000000000005, z: -30 } [ [ 'bog', false, 0 ], [ 'veil', true, 1.24 ], [ 'fen', false, 0 ] ] 15 49394 [ 'echo-veil', 'depths' ]
+coffer -7,2 { x: -26.930000000000007, z: -6.360000000000014 } [ [ 'briar', false, 0 ], [ 'hart', false, 0 ] ] 6 44181 [ 'depths', 'hidden' ]
+coffer -7,2 { x: -26.930000000000007, z: -6.360000000000014 } [ [ 'briar', false, 0 ], [ 'hart', false, 0 ] ] 7 44669 [ 'depths', 'hidden', 'echo-coffer' ]
+PASS recovered designs, journal and coffer reload
+wing null null [
+wing null null [
+reef null null [
+reef null null [
+
+WebKit graphics rerun
+Stride oak submissions before and after turning 0 3
+
+Chromium combat views
+Touch check Briar {"hp":100,"energy":86.535,"weapon":"spear","guard":false,"roll":0,"shots":0,"frames":53,"triangles":116543,"draws":76,"seen":[["briar",false,0],["reed",false,0],["wolf",false,0],["clover",false,0],["reef",false,0],["reef",false,0],["clover",false,0],["briar",false,0],["briar",false,0]]}
+Touch check Dawn {"hp":93,"energy":81,"weapon":"wand","guard":false,"roll":0,"shots":0,"frames":30,"triangles":126171,"draws":71,"seen":[["fen",false,0],["foam",false,0],["stag",false,0],["fen",false,0],["fallow",false,0],["stag",false,0]]}
+Touch check Gilded {"hp":86,"energy":79,"weapon":"waraxe","guard":false,"roll":0,"shots":0,"frames":34,"triangles":70819,"draws":48,"seen":[["reef",true,0],["foam",false,0],["briar",false,0],["foam",false,0]]}
+Touch check Cairn {"hp":100,"energy":100,"weapon":"bow","guard":false,"roll":0,"shots":0,"frames":14,"triangles":117476,"draws":71,"seen":[["cairn",false,0.2350000000000005],["snow",false,0],["cairn",false,0],["snow",false,0],["flint",false,0],["snow",false,0],["snow",false,0],["snow",false,0],["cairn",false,0]]}
+
+Two contacts
+PASS movement retained through second finger attack, 22 knee and spine samples
+
+Passage corrected single seed
+d 102 568.2 208.0 { geometries: 82, textures: 16 } 120
+s 160 577.1 247.6 { geometries: 87, textures: 16 } 119
+a 303 517.8 255.4 { geometries: 93, textures: 16 } 118
+w 386 513.1 218.8 { geometries: 96, textures: 16 } 117
+d 458 568.8 210.4 { geometries: 93, textures: 16 } 114
+s 516 578.8 247.3 { geometries: 94, textures: 16 } 112
+a 692 517.8 253.5 { geometries: 95, textures: 16 } 109
+w 756 512.5 218.9 { geometries: 98, textures: 16 } 107
+Stopped {
+  x: 512.4819189882465,
+  z: 217.83914285364654,
+  yaw: -12.564614840997255,
+  hp: 107,
+  state: 'underway',
+  hold: {},
+  cool: 0,
+  wear: 81.14216246711366
+}
+Restored true {
+  x: 512.4819189882465,
+  z: 217.83914285364654,
+  yaw: -12.564614840997255,
+  hp: 107,
+  state: 'underway',
+  hold: {},
+  cool: 0,
+  wear: 81.14216246711366
+}
+PASS two coastal circuits, retained cutter and passenger {
+  seconds: 167,
+  fps: 4.52,
+  early: 4.23,
+  late: 4.37,
+  lowSeconds: 167,
+  typicalP95ms: 399,
+  worstP95ms: 3230,
+  over50ms: 757,
+  over100ms: 685,
+  triangles: 96333,
+  draws: 62,
+  geometries: 98,
+  textures: 16,
+  streamMs: 321,
+  renderMs: 1004,
+  mirrorMs: 1402,
+  entitiesMs: 203,
+  cpuMs: 2923,
+  saveMs: 35
+}
+
+living wk
+PASS cargo, passenger, anchored reload, disembark
+PASS journal, event, map, on-foot search and persistent claim
+PASS hound
+PASS saddle
+wreck [-419,271,true,60,93262,{"hound":{"kind":"hound","x":-418.6123170300828,"y":0.37735432291850385,"z":271.4013750301603,"home":{"x":516.4592031501234,"y":0.7933314430953118,"z":271.3626023456454},"order":"follow","hp":100,"food":99.97855000000001,"recovery":0,"name":"Ash hound","yaw":2.971592653589793
+
+living cr
+PASS cargo, passenger, anchored reload, disembark
+PASS journal, event, map, on-foot search and persistent claim
+PASS hound
+PASS saddle
+wreck [-419,271,true,60,93262,{"hound":{"kind":"hound","x":-418.6123170300828,"y":0.3535931794597929,"z":271.4013750301603,"home":{"x":516.4592031501234,"y":0.7933314430953118,"z":271.3626023456454},"order":"follow","hp":100,"food":99.97855000000001,"recovery":0,"name":"Ash hound","yaw":2.971592653589793,
+
+depth66 wk
+PASS four archive types, three seeds, ordered puzzle, night finds, recipes and reimport
+PASS eight trades, interruption, matched line, alloy, fitted bellows, sockets, ammunition and reforge
+PASS archive designs, twelve-piece court, tower support, pollination, press, preservation, cold storage and backup
+PASS two fighting styles, ten elemental pairings, weight tradeoff, mesh positions and seeded Moon-marked territory
+PASS sampled silver and heartwood nodes 31 {"Mountains":[256,54],"Woodland":[18,309],"Meadows":[45,63],"Marshlands":[8,15],"Coastlands":[9,12]}
+PASS sampled silver and heartwood nodes -505 {"Woodland":[24,270],"Mountains":[246,49],"Meadows":[46,43],"Coastlands":[14,10],"Marshlands":[4,20]}
+PASS sampled silver and heartwood nodes 732 {"Woodland":[20,304],"Meadows":[48,41],"Mountains":[193,55],"Coastlands":[20,9],"Marshlands":[17,24]}
+PASS press range, counterweight reset, display isolation, atomic auto-parts and immediate design recall
+PASS 732 Echo vault → silver and ironbark → Tide cleaver with Galvanic edge → Bell watchtower → Briarback 65 to 0 HP, survivor 100 HP, export and reimport
+trial work-day-tall WebKit {"x":0,"z":0,"frames":12,"draws":50,"triangles":76571,"detail":31,"geometries":72,"textures":16,"wallFPS":1.86}
+trial cave WebKit {"x":82.47287188893439,"z":-749,"frames":11,"draws":7,"triangles":21864,"detail":24,"geometries":9,"textures":7,"wallFPS":1.19}
+trial kit WebKit {"x":0,"z":0,"frames":11,"draws":64,"triangles":121230,"detail":24,"geometries":82,"textures":16,"wallFPS":3.48}
+trial village WebKit {"x":-62,"z":-52,"frames":9,"draws":75,"triangles":143243,"detail":24,"geometries":94,"textures":16,"wallFPS":2.19}
+trial duel WebKit {"x":-214.2250890922654,"z":91.72134816380357,"frames":19,"draws":89,"triangles":146271,"detail":24,"geometries":90,"textures":16,"wallFPS":3.44}
+PASS 732 Echo vault → silver and ironbark → Tide cleaver with Galvanic edge → Bell watchtower → Briarback 65 to 0 HP, survivor 100 HP, export and reimport
+sample trial venture WebKit {"n":36,"fps":2.43,"p95ms":850,"range":[24],"geometries":[90,92],"draws":[68,90],"triangles":[141107,201670]}
+trial venture WebKit {"x":-64,"z":-53.603250000000024,"frames":56,"draws":70,"triangles":138967,"detail":24,"geometries":92,"textures":16,"wallFPS":2.09}
+PASS 732 Echo vault → silver and ironbark → Tide cleaver with Galvanic edge → Bell watchtower → Briarback 65 to 0 HP, survivor 100 HP, export and reimport
+sample trial venture-night WebKit {"n":36,"fps":3.05,"p95ms":523,"range":[24],"geometries":[92,92],"draws":[71,91],"triangles":[138873,196998]}
+trial venture-night WebKit {"x":-64,"z":-53.603250000000024,"frames":55,"draws":90,"triangles":196960,"detail":24,"geometries":92,"textures":16,"wallFPS":2.58}
+PASS 732 Echo vault → silver and ironbark → Tide cleaver with Galvanic edge → Bell watchtower → Briarback 65 to 0 HP, survivor 100 HP, export and reimport
+sample trial venture-storm-tall WebKit {"n":36,"fps":2.68,"p95ms":629,"range":[24],"geometries":[75,77],"draws":[51,72],"triangles":[95885,156762]}
+trial venture-storm-tall WebKit {"x":-64,"z":-53.603250000000024,"frames":56,"draws":52,"triangles":91433,"detail":24,"geometries":77,"textures":16,"wallFPS":2.85}
+
+depth66 cr
+PASS four archive types, three seeds, ordered puzzle, night finds, recipes and reimport
+PASS eight trades, interruption, matched line, alloy, fitted bellows, sockets, ammunition and reforge
+PASS archive designs, twelve-piece court, tower support, pollination, press, preservation, cold storage and backup
+PASS two fighting styles, ten elemental pairings, weight tradeoff, mesh positions and seeded Moon-marked territory
+PASS sampled silver and heartwood nodes 31 {"Mountains":[256,54],"Woodland":[18,309],"Meadows":[45,63],"Marshlands":[8,15],"Coastlands":[9,12]}
+PASS sampled silver and heartwood nodes -505 {"Woodland":[24,270],"Mountains":[246,49],"Meadows":[46,43],"Coastlands":[14,10],"Marshlands":[4,20]}
+PASS sampled silver and heartwood nodes 732 {"Woodland":[20,304],"Meadows":[48,41],"Mountains":[193,55],"Coastlands":[20,9],"Marshlands":[17,24]}
+PASS press range, counterweight reset, display isolation, atomic auto-parts and immediate design recall
+PASS 732 Echo vault → silver and ironbark → Tide cleaver with Galvanic edge → Bell watchtower → Briarback 65 to 0 HP, survivor 100 HP, export and reimport
+trial work-day-tall Chromium {"x":0,"z":0,"frames":29,"draws":47,"triangles":74472,"detail":24,"geometries":72,"textures":16,"wallFPS":2.58,"heap":46525930}
+trial cave Chromium {"x":82.47287188893439,"z":-749,"frames":38,"draws":7,"triangles":21880,"detail":24,"geometries":9,"textures":7,"wallFPS":4.61,"heap":43888893}
+trial kit Chromium {"x":0,"z":0,"frames":26,"draws":65,"triangles":118240,"detail":24,"geometries":83,"textures":16,"wallFPS":3.54,"heap":44769038}
+trial village Chromium {"x":-62,"z":-52,"frames":16,"draws":97,"triangles":194707,"detail":24,"geometries":94,"textures":16,"wallFPS":1.6,"heap":62789336}
+trial duel Chromium {"x":-214.2250890922654,"z":91.72134816380357,"frames":42,"draws":70,"triangles":113567,"detail":24,"geometries":92,"textures":16,"wallFPS":2.24,"heap":57798102}
+PASS 732 Echo vault → silver and ironbark → Tide cleaver with Galvanic edge → Bell watchtower → Briarback 65 to 0 HP, survivor 100 HP, export and reimport
+sample trial venture Chromium {"n":36,"fps":1.39,"p95ms":1187,"range":[24],"geometries":[90,92],"draws":[68,90],"triangles":[138707,201870]}
+trial venture Chromium {"x":-64,"z":-53.603250000000024,"frames":85,"draws":90,"triangles":196872,"detail":24,"geometries":92,"textures":16,"wallFPS":1.27,"heap":41959645}
+PASS 732 Echo vault → silver and ironbark → Tide cleaver with Galvanic edge → Bell watchtower → Briarback 65 to 0 HP, survivor 100 HP, export and reimport
+sample trial venture-night Chromium {"n":36,"fps":1.22,"p95ms":1551,"range":[24],"geometries":[92,92],"draws":[68,91],"triangles":[138645,197318]}
+trial venture-night Chromium {"x":-64,"z":-53.603250000000024,"frames":85,"draws":89,"triangles":196688,"detail":24,"geometries":92,"textures":16,"wallFPS":1.28,"heap":44842762}
+PASS 732 Echo vault → silver and ironbark → Tide cleaver with Galvanic edge → Bell watchtower → Briarback 65 to 0 HP, survivor 100 HP, export and reimport
+sample trial venture-storm-tall Chromium {"n":36,"fps":1.52,"p95ms":1052,"range":[24],"geometries":[75,77],"draws":[51,72],"triangles":[91373,156644]}
+trial venture-storm-tall Chromium {"x":-64,"z":-53.603250000000024,"frames":85,"draws":71,"triangles":149218,"detail":24,"geometries":77,"textures":16,"wallFPS":1.61,"heap":42280025}
+
+release wk
+PASS fresh browser harvest, mine, walk home, craft, place, menus, rotate and reload {
+PASS WebKit interrupted input, checkpoint and resume, real GL extension recovery: true
+
+release cr
+PASS fresh browser harvest, mine, walk home, craft, place, menus, rotate and reload {
+PASS Chromium with lifecycle freeze interrupted input, checkpoint and resume, real GL extension recovery: true
+
+Extended routes and additional export analysis after core suite
+PASS continuous starter trip 732 126 m, gathered wood and ore, crafted fire and spear, returned, built foundation, restored. Enemies defeated 0 100
+PASS continuous starter trip 31 158 m, gathered wood and ore, crafted fire and spear, returned, built foundation, restored. Enemies defeated 1 100
+PASS continuous starter trip -505 100 m, gathered wood and ore, crafted fire and spear, returned, built foundation, restored. Enemies defeated 1 90.31799999999896
+PASS 24 streaming handovers, 49 reused geometries and byte-identical return including water, caves and normals
+PASS culled forest, complete shadow suffix and camera rotation
+PASS 60 repeated dungeon crossings, two live interior geometries, both released on departure
+PASS 120 greatblade poses, maximum simulated grip spacing error in metres 3.885780586188048e-16
+PASS duration weighted exported report summary

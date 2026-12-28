@@ -389,7 +389,7 @@ try {
       assert(state.waterTriangles < state.wetTriangles);
     if (state.visibleWater)
       assert(state.reflection.renders > 0 && state.reflection.triangles > 0);
-    if (region === "Meadows") assert(state.oak > 0);
+    if (region === "Meadows" && name !== "Stride") assert(state.oak > 0, name);
     if (region === "Marshlands") assert(state.willow > 0);
     assert(
       state.triangles >
@@ -488,6 +488,24 @@ try {
       wetTriangles: state.wetTriangles,
       reflection: state.reflection,
     });
+    if (name === "Stride") {
+      // In this north-facing run the closest oaks are to the south at
+      // z=18–22. Turn after measuring the gait and original frame. A loaded
+      // oak must be submitted when it comes into view, even at range 24.
+      await page.keyboard.up("d");
+      await page.mouse.move(205, 240);
+      await page.mouse.down();
+      await page.mouse.move(730, 240);
+      await page.mouse.up();
+      await page.waitForFunction(() => Math.cos(window.wilderland.yaw) < -0.95);
+      const turned = await page.evaluate(() => window.wilderland.oak);
+      assert(turned > 0, "No nearby oak after turning south");
+      console.log(
+        "Stride oak submissions before and after turning",
+        state.oak,
+        turned,
+      );
+    }
     console.log(results.at(-1));
     await page.close();
   }
