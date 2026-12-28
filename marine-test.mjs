@@ -136,3 +136,31 @@ console.log(
     "PASS 6.4 exported foundation, raft migration, day and map continuity",
   );
 }
+{
+  const sea = { ...w, floorAt: () => -8, surfaceAt: () => 0 },
+    p = { x: 0, z: 0 },
+    l = restore(),
+    n = navigation(sea, l, p);
+  give(l, { raft: 1, boat: 1 });
+  assert(n.board("raft", 0));
+  for (let i = 0; i < 200; i++) n.step(0, -1, 0, 0.04, 1, 0);
+  const distance = -p.z;
+  assert(distance > 30 && Math.abs(n.hull.wear - distance) < 1e-6);
+  n.leave();
+  assert(n.board("boat", 0));
+  n.step(0, -1, 0, 0.04, 1, 0);
+  assert(n.hull.wear < 1);
+  n.leave();
+  const copy = restore(JSON.parse(JSON.stringify(l)));
+  const next = navigation(sea, copy, p);
+  assert(next.board("raft", 0));
+  for (let i = 0; i < 340; i++) next.step(0, -1, 0, 0.04, 1, 0);
+  assert.equal(next.hull.hp, ships.raft.hp - 1);
+  assert(next.hull.wear > 3 && next.hull.wear < 15);
+  next.hull.wear = 90;
+  assert(!validFleet(copy));
+  assert(Math.cos(wind({ hash: (i) => (i ? 0.01 : 0.99) }, 1.5)) > 0.999);
+  console.log(
+    "PASS independent vessel fatigue, carry after restore and northerly wind",
+  );
+}

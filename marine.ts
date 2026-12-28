@@ -23,6 +23,8 @@ export type Hull = Point & {
   hold: Stacks;
   state: "packed" | "anchored" | "moored" | "underway";
   reef?: boolean;
+  wear?: number; // weighted metres accumulated towards the next point of damage
+  cool?: number; // active seconds of collision grace
 };
 export type Fleet = Partial<Record<Ship, Hull>>;
 export function validFleet(l: Survival) {
@@ -39,6 +41,10 @@ export function validFleet(l: Survival) {
       Number.isInteger(h.hp) &&
       h.hp >= 0 &&
       h.hp <= ships[k].hp &&
+      (h.wear === undefined ||
+        (Number.isFinite(h.wear) && h.wear >= 0 && h.wear < 90)) &&
+      (h.cool === undefined ||
+        (Number.isFinite(h.cool) && h.cool >= 0 && h.cool <= 2)) &&
       ["packed", "anchored", "moored", "underway"].includes(h.state) &&
       (h.reef === undefined || typeof h.reef === "boolean") &&
       h.hold &&
@@ -98,12 +104,13 @@ export function wind(w: World, time: number) {
   const a = time / 3,
     i = Math.floor(a),
     f = a - i;
-  return 6.283 * (w.hash(i, 951) * (1 - f) + w.hash(i + 1, 951) * f);
+  // Interpolate across north without swinging the sail through a headwind.
+  const start = w.hash(i, 951),
+    delta = w.hash(i + 1, 951) - start;
+  return 2 * Math.PI * ((1 + start + (delta - Math.round(delta)) * f) % 1);
 }
 export function navigation(w: World, l: Survival, p: Point) {
   let speed = 0,
-    wear = 0,
-    cool = 0,
     aboard: Ship | undefined;
   function afloat(x: number, z: number) {
     return w.floorAt(x, z) < -1 && w.surfaceAt(x, z) < 0.2;
@@ -211,27 +218,25 @@ export function navigation(w: World, l: Survival, p: Point) {
     speed += (goal - speed) * Math.min(1, dt * (input ? 2.6 : 5));
     const x = p.x - Math.sin(h.yaw) * speed * dt,
       z = p.z - Math.cos(h.yaw) * speed * dt;
-    cool = Math.max(0, cool - dt);
+    h.cool = Math.max(0, (h.cool ?? 0) - dt);
     if (
       !afloat(x, z) ||
       local(l.home, x, z).some(
         (a) => a.kind === "dock" && range(a, { x, z }) < 1.45,
       )
     ) {
-      if (speed > 3.6 && !cool) {
+      if (speed > 3.6 && !h.cool) {
         h.hp = Math.max(0, h.hp - 6);
-        cool = 2;
+        h.cool = 2;
       }
       speed = 0;
     } else {
       p.x = h.x = x;
       p.z = h.z = z;
     }
-    wear += speed * dt * (1 + rain * (canvas ? 4 : 1));
-    if (wear >= 90) {
-      h.hp = Math.max(0, h.hp - 1);
-      wear = 0;
-    }
+    const wear = (h.wear ?? 0) + speed * dt * (1 + rain * (canvas ? 4 : 1));
+    h.hp = Math.max(0, h.hp - Math.floor(wear / 90));
+    h.wear = wear % 90;
     return true;
   }
   return {
