@@ -258,6 +258,7 @@ leaf.onBeforeCompile = (shader) => {
     shader.fragmentShader.replace(
       "#include <color_fragment>",
       `#include <color_fragment>
+ if(gl_FragCoord.w>.58)discard;
  float umber=seasons.y*smoothstep(.04,.31,diffuseColor.g);
  diffuseColor.rgb=mix(diffuseColor.rgb,diffuseColor.g*vec3(2.4,.74,.12),umber*.91);
  diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.48,.57,.65),seasons.z*.34);

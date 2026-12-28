@@ -1,5 +1,6 @@
 import {
   furnishings,
+  heritage,
   fixture,
   fixtureCost,
   stores,
@@ -45,6 +46,7 @@ export const parts = {
 export type Part = keyof typeof parts;
 export type Material = "timber" | "stone";
 export const crops = {
+  moonleaf: { name: "Moon sorrel", minutes: 5, yield: 3 },
   apple: { name: "Orchard apple", minutes: 6, yield: 4 },
   root: { name: "Golden root", minutes: 4, yield: 4 },
   berry: { name: "Berries", minutes: 5, yield: 4 },
@@ -305,11 +307,11 @@ export function footprint(q: Piece): Box {
   } else if (["palisade", "spikes", "gate", "tripwire", "trench"].includes(k)) {
     w = 2;
     d = 0.38;
-  } else if (k === "tower") {
+  } else if (k === "tower" || k === "gallery") {
     w = 2;
     d = 4;
   } else if (
-    ["berm", "bivvy", "pen", "platform"].includes(k) ||
+    ["berm", "bivvy", "pen", "platform", "balcony", "cellar"].includes(k) ||
     k === "path" ||
     k === "glass"
   ) {
@@ -391,6 +393,26 @@ export function obstructs(
   for (const q of local(h, x, z)) {
     if (q === ignore || !inside(q, p, 5)) continue;
     const k = q.kind;
+    if (k === "gallery" || k === "balcony" || k === "parapet") {
+      const along = (x - q.x) * dx[q.dir] + (z - q.z) * dz[q.dir];
+      const across = Math.abs((x - q.x) * dz[q.dir] - (z - q.z) * dx[q.dir]);
+      const span = k === "balcony" ? 1 : 2;
+      const bridge = k === "parapet",
+        pad = feet ? 0.22 : 0.04;
+      const side =
+        Math.abs(across - 0.86) < 0.1 + pad &&
+        Math.abs(along) < span + pad &&
+        (bridge || along >= span * 0.18 - pad);
+      const end =
+        !bridge &&
+        Math.abs(along - (span - 0.1)) < 0.08 + pad &&
+        across < 0.93 + pad;
+      if (
+        (side || end) &&
+        (feet || y - q.y < (bridge ? 0.78 : k === "gallery" ? 3.18 : 1.85))
+      )
+        return true;
+    }
     if (
       walkable(k) ||
       k === "plot" ||
@@ -462,14 +484,14 @@ export function surface(
     if (q.kind === "bed" && contains(footprint(q), { x, z }))
       level = Math.max(level, q.y + 0.65);
     if (
-      (q.kind === "tower" || q.kind === "platform" || q.kind === "berm") &&
+      ["tower", "gallery", "balcony", "platform", "berm"].includes(q.kind) &&
       contains(footprint(q), { x, z })
     ) {
       const along = (x - q.x) * dx[q.dir] + (z - q.z) * dz[q.dir];
       const rise =
-        q.kind === "tower"
+        q.kind === "tower" || q.kind === "gallery"
           ? Math.min(2.25, (along + 2) * 0.95)
-          : q.kind === "platform"
+          : q.kind === "platform" || q.kind === "balcony"
             ? Math.min(0.95, (along + 1) * 0.96)
             : 0.5 * (1 - Math.abs(along));
       level = Math.max(level, q.y + rise);
@@ -585,6 +607,12 @@ export function plan(
   if (stores(k)) q.store = {};
   if (passive(k)) q.since = Date.now();
   const fail = (reason: string) => ({ piece: q, reason, price });
+  const planId = fixture(k) ? heritage[k] : undefined;
+  if (planId !== undefined && !changes["annal:" + planId])
+    return fail(
+      "Read the brass dial · " +
+        ["old landmark", "ruined district", "stone arch", "cave"][planId],
+    );
   const list = local(h, q.x, q.z);
   const centers = list
     .filter((r) => r.kind === "foundation")
@@ -630,7 +658,7 @@ export function plan(
     !structural(k) &&
     !farming(k) &&
     !crossing(k) &&
-    !["path", "trap", "channel", "orchard", "well"].includes(k);
+    !["path", "trap", "channel", "orchard", "well", "cellar"].includes(k);
   if (
     onDeck &&
     (Math.abs(q.x - deck.x) + b.a > 1.92 || Math.abs(q.z - deck.z) + b.b > 2.01)
@@ -893,7 +921,16 @@ export const movable = (q: Piece) =>
   !structural(q.kind) &&
   !station(q.kind) &&
   !q.crop &&
-  !["gate", "palisade", "tower", "bridge", "pier", "trap"].includes(q.kind);
+  ![
+    "gate",
+    "palisade",
+    "tower",
+    "gallery",
+    "bridge",
+    "parapet",
+    "pier",
+    "trap",
+  ].includes(q.kind);
 export function relocate(
   source: Piece,
   commit: boolean,

@@ -1,3 +1,4 @@
+import { court } from "./court66.mjs";
 import { chromium, webkit } from "playwright-core";
 import assert from "node:assert/strict";
 import { restore, give, use } from "./provisions.ts";
@@ -58,6 +59,33 @@ try {
         "buckler",
       ])
         use(life, item);
+    }
+    if (["village", "cellar", "stairs"].includes(id)) {
+      const state = court(w, -62, -60);
+      assert(!state.reason);
+      Object.assign(save, state, { x: -62, z: -52 });
+      if (id === "cellar") Object.assign(save, { x: -59, z: -56 });
+      if (id === "stairs")
+        Object.assign(save, { x: -63, z: -64, yaw: Math.PI });
+      if (phase.startsWith("prior")) save.life = life;
+    }
+    if (id === "bridge") {
+      Object.assign(save, { x: 3.2, z: -27 });
+      life.home = {
+        serial: 1,
+        pieces: [
+          {
+            id: 1,
+            kind: "parapet",
+            dir: 0,
+            mat: "timber",
+            x: 2,
+            z: -31,
+            y: 1.0476915184760356,
+            drop: 1.1538939961145902,
+          },
+        ],
+      };
     }
     // fixtures
     const p = await b.newPage({

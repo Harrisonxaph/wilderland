@@ -45,6 +45,7 @@ Select a tied fly in Inventory while the fly rod is equipped to catch any one of
 
 | Plant one | Real minutes | Base yield | One extra in |
 | --- | --- | --- | --- |
+| Moon sorrel | 5 | 3 | — |
 | Orchard apple | 6 | 4 | Woodland |
 | Golden root | 4 | 4 | Meadows |
 | Berries | 5 | 4 | — |
@@ -233,6 +234,7 @@ Recovered designs appear with their rare ingredient or finished item. See the [k
 | --- | --- | --- |
 | Amethyst | Mountain outcrops · alchemy | Mountain elixir, Quarry draught, Amethyst loupe |
 | Ancient cast | A clay impression of an old carving · display on a shelf | — |
+| Beeswax | Render honeycomb at a press · seals preserves and lamps | — |
 | Berries | +14 food · +3 health · +8 stamina | Healing draught, Berry bait, Dace and berry bake, Poppy tea, Quarry draught, Scented fish lure, Sunbread, Reed infusion, Lamplighter’s loaf |
 | Bone | Arrowheads and fertiliser | — |
 | Bone guard | Counter damage +20% | — |
@@ -240,6 +242,7 @@ Recovered designs appear with their rare ingredient or finished item. See the [k
 | Broken votive | Sunken shrine offering · bind at a bench | Hearth braid |
 | Bronze greaves | Reduce bite and rake damage, heavier rolls | — |
 | Buried yew | Yewfold wood · laminated bow grip | Yew horn grip |
+| Cellar preserves | +42 food · +6 health · Well fed 165s | — |
 | Claw | Weapon fittings | — |
 | Claw guard | Extend parry by 80 ms | — |
 | Cloth leggings | Lightweight, easier dodging | — |
@@ -260,6 +263,7 @@ Recovered designs appear with their rare ingredient or finished item. See the [k
 | Glassfin | An extra catch with bait or a spinner on rainy nights or in a shoal’s favoured conditions. | Glassfin pasty |
 | Golden root | +12 food · +2 health · +12 stamina | Orchard hotpot, Forager’s pie, Glassfin pasty |
 | Golden saxifrage | Mountain slopes · frost resistance | Frost ward |
+| Heather mead | +12 food · +27 stamina · Well rested 125s | — |
 | Herbal bandage | +16 health | — |
 | Hide | Hunt or cure barkcloth on a drying rack · tailoring | Hide mantle, Oak longbow, Iron brigandine, Bronze scale coat, Forge bellows, Petal guard |
 | Hide bracers | Bow shots cost 2 less stamina | — |
@@ -286,6 +290,7 @@ Recovered designs appear with their rare ingredient or finished item. See the [k
 | Ridge helm | Reduce charge and sweep damage, heavier rolls | — |
 | River fish | Reel in a bite from the bank. | Grilled fish, Salted fish, Fish oil, Fish fertiliser, Sealed trail crock |
 | Scutes | Armoured panels | — |
+| Sea glaze | Kiln-fired glass for banners and lanterns | — |
 | Sea holly | Upper shore · salt-tolerant leaves for broth and antidote | Coastal chowder, Iris antidote |
 | Sea salt | Shore deposits · cooking | Salted fish, Smoked char, Preserving brine |
 | Shell | Low beaches · arrowheads | Shell arrows, Willow spinner |
@@ -378,15 +383,28 @@ Recovered designs appear with their rare ingredient or finished item. See the [k
 | Trophy mount | 2 × Timber, 1 × Bone |
 | Grazing pen | 4 × Timber, 1 × Waxed lashings |
 | Trail shelter | 2 × Timber, 1 × Hide, 1 × Waxed lashings |
+| Sun banner | 1 × Sea glaze, 2 × Fibre, 1 × Timber |
+| Vaulted root cellar | 5 × Stone, 2 × Timber, 2 × River clay |
+| River parapet bridge | 4 × Stone, 2 × Timber, 1 × Ironbark heart |
+| Bell watchtower | 2 × Ironbark heart, 5 × Timber, 1 × Waxed lashings |
+| Ironbark balcony | 1 × Ironbark heart, 2 × Timber |
+| Counterweight defence | 2 × Stone, 1 × Rain steel, 1 × Waxed lashings |
+| Amber lantern | 1 × Sea glaze, 1 × Beeswax, 1 × Copper bar |
+| Honey press | 2 × Timber, 1 × Bronze |
+| Surveyor’s cabinet | 1 × Sea glaze, 2 × Oak heartwood |
+| Carved settle | 2 × Timber, 1 × Fibre |
 
 ## Specialist processes
 
 | Workplace | Action | Materials | Result |
 | --- | --- | --- | --- |
+| Vaulted root cellar | Seal orchard fruit | 2 × Orchard apple, 1 × Beeswax | 3 × Cellar preserves |
+| Honey press | Render beeswax | 1 × Wildflower honey | 3 × Beeswax |
 | Healing table | Wrap bandages | 1 × Wild herbs, 1 × Fibre | 2 × Herbal bandage |
 | Healing table | Make poultice | 1 × Wildflower honey, 1 × Wild herbs | 1 × Healing draught |
 | Arrow chest | Cut a sheaf | 1 × Timber, 1 × Flint flakes | 10 × Arrows |
 | Apothecary cabinet | Press antidote | 1 × Water iris, 1 × Wildflower honey | 2 × Iris antidote |
+| Potter’s kiln | Fire sea glaze | 1 × Quartz, 1 × River clay | 3 × Sea glaze |
 | Potter’s kiln | Fire stoneware | 2 × River clay | 4 × Stoneware crock |
 | Potter’s kiln | Char timber | 2 × Timber | 7 × Charcoal |
 | Smokehouse | Smoke the catch | 1 × River fish, 1 × Split firewood | 1 × Salted fish |
@@ -394,6 +412,7 @@ Recovered designs appear with their rare ingredient or finished item. See the [k
 | Drying rack | Dry provisions | 1 × River fish, 1 × Wild herbs | 1 × Salted fish |
 | Drying rack | Cure barkcloth | 3 × Fibre, 1 × Pine resin | 2 × Hide |
 | Drying rack | Dry planting stock | 2 × Wild herbs | 4 × Fibre |
+| Brewing table | Brew heather mead | 1 × Moon sorrel, 1 × Orchard apple, 1 × Wildflower honey | 3 × Heather mead |
 | Brewing table | Press fragrant oil | 1 × Fish oil, 1 × Wild herbs | 4 × Starflower oil |
 | Brewing table | Steep a pot | 1 × Wildflower honey, 1 × Wild herbs | 3 × Honeyed herbal tea |
 | Sawmill | Saw straight planks | 1 × Spruce billet | 4 × Timber |

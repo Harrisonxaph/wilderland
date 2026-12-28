@@ -17,6 +17,7 @@ import { begin, advance } from "./activities.ts";
 import { readWorld, exportWorld } from "./backups.ts";
 import {
   fixtureCost,
+  heritage,
   furnishings,
   processes,
   processStock,
@@ -183,7 +184,9 @@ for (const kind of Object.keys(furnishings)) {
     const result = build(
       state,
       w,
-      {},
+      heritage[kind] === undefined
+        ? {}
+        : { ["annal:" + heritage[kind]]: Number.MAX_SAFE_INTEGER },
       nodes,
       hero,
       { x, z },

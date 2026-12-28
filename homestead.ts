@@ -52,9 +52,35 @@ export const furnishings = {
   trophy: "Trophy mount",
   pen: "Grazing pen",
   bivvy: "Trail shelter",
+  sunBanner: "Sun banner",
+  cellar: "Vaulted root cellar",
+  parapet: "River parapet bridge",
+  gallery: "Bell watchtower",
+  balcony: "Ironbark balcony",
+  ward: "Counterweight defence",
+  sconce: "Amber lantern",
+  press: "Honey press",
+  reliquary: "Surveyor’s cabinet",
+  settle: "Carved settle",
 };
 export type Fixture = keyof typeof furnishings;
+export const heritage: Partial<Record<Fixture, number>> = {
+  sunBanner: 0,
+  cellar: 1,
+  parapet: 2,
+  gallery: 3,
+};
 export const fixtureCost: Record<Fixture, Stacks> = {
+  sunBanner: { glaze: 1, fiber: 2, log: 1 },
+  cellar: { stone: 5, log: 2, clay: 2 },
+  parapet: { stone: 4, log: 2, heartwood: 1 },
+  gallery: { heartwood: 2, log: 5, cord: 1 },
+  balcony: { heartwood: 1, log: 2 },
+  ward: { stone: 2, rainsteel: 1, cord: 1 },
+  sconce: { glaze: 1, wax: 1, copperBar: 1 },
+  press: { log: 2, bronze: 1 },
+  reliquary: { glaze: 1, oakHeart: 2 },
+  settle: { log: 2, fiber: 1 },
   palisade: { log: 5, fiber: 1 },
   gate: { log: 4, ingot: 1 },
   tower: { log: 8, cord: 2 },
@@ -111,6 +137,8 @@ export const fixture = (k: string): k is Fixture =>
   Object.hasOwn(furnishings, k);
 export const stores = (k: string) =>
   [
+    "cellar",
+    "reliquary",
     "ammoBox",
     "cabinet",
     "trophy",
@@ -120,7 +148,8 @@ export const stores = (k: string) =>
     "barrel",
     "jar",
   ].includes(k);
-export const crossing = (k: string) => k === "dock" || k === "bridge";
+export const crossing = (k: string) =>
+  k === "dock" || k === "bridge" || k === "parapet";
 export const walkable = (k: string) =>
   crossing(k) ||
   [
@@ -128,6 +157,8 @@ export const walkable = (k: string) =>
     "trench",
     "tripwire",
     "bivvy",
+    "gallery",
+    "balcony",
     "platform",
     "tower",
     "path",
@@ -141,6 +172,15 @@ export const walkable = (k: string) =>
 export const farming = (k: string) => ["glass", "plot"].includes(k);
 export const passive = (k: string) => ["orchard", "hive", "trap"].includes(k);
 export const lessons: Partial<Record<Fixture, string>> = {
+  gallery: "Take the stairs to the covered watch deck.",
+  balcony: "An elevated terrace. Line up the steps with a path.",
+  ward: "A sprung counterweight interrupts a charging foe. Needs six seconds to reset.",
+  cellar:
+    "Cool storage and wax-sealed preserves. Open the vault through the storage panel.",
+  press:
+    "Render wax. Place within four paces of a still for an extra dose of infusion or varnish.",
+  sunBanner: "Ancient gold thread woven from a statue rubbing.",
+  reliquary: "Store an old artefact to display the surveyors’ seal.",
   palisade: "Blocks passage and shots.",
   gate: "Open to pass through.",
   tower: "Climb the rear steps to shoot over a fence.",
@@ -183,6 +223,14 @@ export const lessons: Partial<Record<Fixture, string>> = {
 };
 export type Process = { need: Stacks; out: Stacks; name: string };
 export const processes: Partial<Record<Fixture, Process[]>> = {
+  cellar: [
+    {
+      name: "Seal orchard fruit",
+      need: { apple: 2, wax: 1 },
+      out: { confit: 3 },
+    },
+  ],
+  press: [{ name: "Render beeswax", need: { honey: 1 }, out: { wax: 3 } }],
   aid: [
     { need: { leaf: 1, fiber: 1 }, out: { bandage: 2 }, name: "Wrap bandages" },
     { need: { honey: 1, leaf: 1 }, out: { tonic: 1 }, name: "Make poultice" },
@@ -198,6 +246,7 @@ export const processes: Partial<Record<Fixture, Process[]>> = {
     },
   ],
   kiln: [
+    { name: "Fire sea glaze", need: { quartz: 1, clay: 1 }, out: { glaze: 3 } },
     { name: "Fire stoneware", need: { clay: 2 }, out: { pottery: 4 } },
     { name: "Char timber", need: { log: 2 }, out: { charcoal: 7 } },
   ],
@@ -215,6 +264,11 @@ export const processes: Partial<Record<Fixture, Process[]>> = {
     { name: "Dry planting stock", need: { leaf: 2 }, out: { fiber: 4 } },
   ],
   brewer: [
+    {
+      name: "Brew heather mead",
+      need: { moonleaf: 1, apple: 1, honey: 1 },
+      out: { cider: 3 },
+    },
     {
       name: "Press fragrant oil",
       need: { fishOil: 1, leaf: 1 },
@@ -273,6 +327,9 @@ export function comfort(list: Piece[], p: Position) {
       "seat",
       "rug",
       "lamp",
+      "settle",
+      "sunBanner",
+      "sconce",
       "vase",
       "trophy",
       "chart",
@@ -297,7 +354,15 @@ export function produce(q: Piece, list: Piece[], now = Date.now()) {
   const seconds = fruit ? 240 : bee ? 180 : 120;
   return {
     item,
-    quantity: (fruit ? 3 : 1) + Number(bonus),
+    quantity:
+      (fruit ? 3 : 1) +
+      Number(bonus) +
+      Number(
+        (fruit || bee) &&
+          neighbours(list, q).some(
+            (r) => r.kind === (bee ? "orchard" : "hive"),
+          ),
+      ),
     wait: Math.max(0, Math.ceil(seconds - (now - (q.since ?? 0)) / 1000)),
   } as const;
 }

@@ -147,3 +147,45 @@ assert(reforge(l, origin, "sword") && !l.wear && !l.bag.rainsteel);
 console.log(
   "PASS eight trades, interruption, matched line, alloy, fitted bellows, sockets, ammunition and reforge",
 );
+import { court } from "./court66.mjs";
+import { processStock, processes, produce, fixtureCost } from "./homestead.ts";
+import { build, validHome, transfer, surface } from "./settlement.ts";
+const estate = court(w, -62, -60);
+assert(!estate.reason && validHome(estate.life.home));
+assert.deepEqual(reload(estate.life).life.home, estate.life.home);
+const cellar = estate.life.home.pieces.find((q) => q.kind === "cellar");
+assert(surface(estate.life.home, -64, -59, 0) > cellar.y + 1.8);
+const before = restore();
+give(before, fixtureCost.cellar);
+assert.match(
+  build(
+    before,
+    w,
+    {},
+    [],
+    { x: -62, z: -56, y: cellar.y },
+    cellar,
+    "cellar",
+    "timber",
+    0,
+  ).reason,
+  /dial/,
+);
+const fruit = { kind: "orchard", ...origin },
+  apiary = { kind: "hive", ...origin };
+assert(produce(fruit, [apiary]).quantity > produce(fruit, []).quantity);
+assert(produce(apiary, [fruit]).quantity > produce(apiary, []).quantity);
+give(estate.life, { apple: 2, honey: 1 });
+assert(!processStock(estate.life, processes.cellar[0]));
+assert(processStock(estate.life, processes.press[0]));
+assert(processStock(estate.life, processes.cellar[0]));
+assert(transfer(estate.life, cellar, "confit", 3));
+assert.equal(
+  reload(estate.life).life.home.pieces.find((q) => q.kind === "cellar").store
+    .confit,
+  3,
+);
+assert(!transfer(estate.life, cellar, "confit", -4));
+console.log(
+  "PASS archive designs, twelve-piece court, tower support, pollination, press, preservation, cold storage and backup",
+);

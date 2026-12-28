@@ -47,7 +47,189 @@ export function fixtureArt(q: Piece, detail: boolean, now: number) {
     );
     b(0, y - 0.06, 0, 1.35, 0.13, 1.35, beam);
   };
-  if (k === "gate" || k === "palisade") {
+  const jade = 0x215255,
+    trim = 0xe2af53;
+  if (k === "sunBanner" || k === "sconce") {
+    const flag = k === "sunBanner",
+      h = flag ? 3.2 : 1.62;
+    s(
+      [
+        [0, -0.25, 0, 0.3, 0.3],
+        [0, 0.23, 0, 0.26, 0.26],
+        [0, 0.45, 0, 0.13, 0.13],
+      ],
+      slate,
+      n,
+    );
+    r([0, 0.1, 0], [0, h, 0], 0.078, beam);
+    for (const y of [0.46, 0.65, h - 0.31, h - 0.1])
+      b(0, y, 0, 0.19, 0.062, 0.19, trim);
+    if (flag) {
+      r([-0.66, h, 0], [0.66, h, 0], 0.056, gold);
+      for (let j = -4; j <= 4; j++) {
+        const u = j * 0.125,
+          v = 0.09 + 0.05 * Math.sin(j * 1.1),
+          height = 1.68 - Math.abs(j) * 0.12;
+        b(
+          u,
+          h - 0.06 - height / 2,
+          v,
+          0.13,
+          height,
+          0.038,
+          Math.abs(j) === 4 ? gold : jade,
+        );
+        b(u, h - 0.08 - height, v, 0.13, 0.066, 0.05, trim);
+        b(
+          u,
+          h - 0.68,
+          v + 0.03,
+          0.12,
+          Math.abs(j) === 3 ? 0.085 : Math.max(0.04, 0.63 - 0.16 * Math.abs(j)),
+          0.044,
+          gold,
+        );
+      }
+      s(
+        [
+          [0, h, 0, 0.12, 0.12],
+          [0, h + 0.26, 0, 0.01, 0.01],
+        ],
+        gold,
+        6,
+      );
+    } else {
+      s(
+        [
+          [0, h - 0.57, 0, 0.15, 0.15],
+          [0, h - 0.38, 0, 0.245, 0.245],
+          [0, h, 0, 0.15, 0.15],
+        ],
+        0xffbe58,
+        6,
+      );
+      for (let j = 0; j < 6; j++) {
+        const x = 0.22 * Math.cos((j * Math.PI) / 3),
+          z = 0.22 * Math.sin((j * Math.PI) / 3);
+        r([x, h - 0.55, z], [x, h, z], 0.022, iron);
+      }
+      s(
+        [
+          [0, h, 0, 0.34, 0.34],
+          [0, h + 0.29, 0, 0.04, 0.04],
+        ],
+        jade,
+        6,
+      );
+    }
+  } else if (k === "cellar") {
+    // Partly buried barrel vault with a timber hatch and turf roof.
+    b(0, 0.34, 0, 1.79, 1.18, 1.68, slate);
+    s(
+      [
+        [0, -0.19, 0, 1, 1],
+        [0, 0.92, 0, 0.99, 0.92],
+        [0, 1.34, 0, 0.65, 0.83],
+        [0, 1.45, 0, 0.16, 0.69],
+      ],
+      0x566638,
+      9,
+    );
+    for (let j = -3; j <= 3; j++)
+      b(
+        0.136 * j,
+        0.32,
+        0.932,
+        0.132,
+        1.12 - j * j * 0.031,
+        0.09,
+        j % 2 ? beam : oak,
+      );
+    for (let j = -5; j <= 5; j++) {
+      const a = j * 0.292;
+      r(
+        [0.61 * Math.sin(a - 0.14), 0.51 + 0.59 * Math.cos(a - 0.14), 0.96],
+        [0.61 * Math.sin(a + 0.14), 0.51 + 0.59 * Math.cos(a + 0.14), 0.96],
+        0.148,
+        j % 2 ? 0xa69c87 : 0x878477,
+        0.148,
+        5,
+      );
+    }
+    for (const x of [-0.62, 0.62]) b(x, 0.21, 0.94, 0.27, 0.68, 0.24, slate);
+    for (const y of [0.14, 0.48]) b(0, y, 0.997, 1, 0.07, 0.04, iron);
+    pot(0.19, 0.29, 1.016, 0.073, trim);
+  } else if (k === "ward") {
+    panel(0.18);
+    for (const x of [-0.44, 0.44]) {
+      b(x, 0.69, 0, 0.16, 1.63, 0.15, beam);
+      r([x, 0.2, 0.37], [x, 1.16, 0], 0.064, iron);
+    }
+    r([-0.6, 1.35, 0], [0.6, 1.35, 0], 0.07, trim);
+    for (let j = -2; j <= 2; j++)
+      r([0.2 * j, 0.46, 0], [0.2 * j, 0.75, 0.61], 0.072, iron, 0.006);
+    r([0, 0.2, 0], [0, 1.38, 0], 0.049, flax);
+    s(
+      [
+        [0, 0.6, 0, 0.15, 0.15],
+        [0, 0.97, 0, 0.3, 0.3],
+        [0, 1.1, 0, 0.12, 0.12],
+      ],
+      slate,
+      6,
+    );
+  } else if (k === "press" || k === "settle" || k === "reliquary") {
+    const h = k === "settle" ? 0.47 : 0.84;
+    legs(h);
+    panel(h);
+    if (k === "press") {
+      for (const x of [-0.48, 0.48]) b(x, 1.2, 0, 0.09, 0.9, 0.16, oak);
+      pot(0, h, 0.18, 0.26);
+      b(0, 1.64, 0, 1.17, 0.14, 0.18, beam);
+      r([0, 1.29, 0], [0, 1.91, 0], 0.073, iron);
+      for (let i = 0; i < 5; i++)
+        b(0, 1.38 + 0.088 * i, 0, 0.18, 0.036, 0.18, gold);
+      r([-0.41, 1.89, 0], [0.41, 1.89, 0], 0.048, pine);
+    } else {
+      for (let i = -4; i <= 4; i++)
+        b(
+          i * 0.14,
+          h + 0.38,
+          -0.42,
+          0.13,
+          0.86 - Math.abs(i) * 0.057,
+          0.1,
+          i % 2 ? jade : beam,
+        );
+      b(0, h + 0.8, -0.42, 1.31, 0.072, 0.13, trim);
+      if (k === "settle") {
+        b(0, 0.58, 0, 1.1, 0.17, 0.78, brick);
+        for (const x of [-0.57, 0.57]) b(x, 0.78, 0, 0.12, 0.16, 0.9, oak);
+      } else {
+        for (const x of [-0.52, 0.52]) b(x, 1.26, 0, 0.11, 0.88, 0.89, oak);
+        panel(1.75);
+        pot(-0.31, h, 0.1, 0.13, trim);
+        if (
+          q.store &&
+          ["tideLens", "tideKey", "tideCrown", "tideBell"].some(
+            (id) => q.store![id as keyof typeof q.store],
+          )
+        ) {
+          for (let i = 0; i < 12; i++) {
+            let a = (i * Math.PI) / 6;
+            r(
+              [0.12 + 0.227 * Math.cos(a), 1.24 + 0.227 * Math.sin(a), 0.18],
+              [0.12 + 0.303 * Math.cos(a), 1.24 + 0.303 * Math.sin(a), 0.18],
+              0.057,
+              trim,
+              0.01,
+            );
+          }
+          pot(0.12, h, 0.12, 0.157, jade);
+        }
+      }
+    }
+  } else if (k === "gate" || k === "palisade") {
     for (let i = -4; i <= 4; i++) {
       if (q.open && Math.abs(i) < 4) continue;
       const x = i * 0.219,
@@ -69,8 +251,13 @@ export function fixtureArt(q: Piece, detail: boolean, now: number) {
         b(0, y, 0.108, 2, 0.13, 0.064, k === "gate" ? iron : pine);
     if (k === "gate" && !q.open)
       r([-0.87, 0.43, 0.113], [0.87, 2.12, 0.113], 0.07, iron);
-  } else if (k === "tower" || k === "platform") {
-    const hi = k === "tower",
+  } else if (
+    k === "gallery" ||
+    k === "balcony" ||
+    k === "tower" ||
+    k === "platform"
+  ) {
+    const hi = k === "tower" || k === "gallery",
       h = hi ? 2.25 : 0.95,
       d = hi ? 2 : 1;
     const steps = hi ? 11 : 5;
@@ -102,6 +289,29 @@ export function fixtureArt(q: Piece, detail: boolean, now: number) {
         pine,
       );
     b(0, h + 0.65, d - 0.1, 1.76, 0.115, 0.15, oak);
+    if (k === "gallery" || k === "balcony") {
+      for (let i = -4; i <= 4; i++)
+        b(i * 0.19, h + 0.32, d - 0.11, 0.073, 0.69, 0.09, i % 2 ? jade : trim);
+      for (const x of [-0.84, 0.84])
+        for (const z of [0.21 * d, d - 0.1]) {
+          b(x, h + 1, z, 0.16, 0.3, 0.16, trim);
+          if (hi) b(x, h + 1.19, z, 0.13, 2.44, 0.13, jade);
+        }
+      if (hi) {
+        for (let i = 0; i < 3; i++)
+          s(
+            [
+              [0, 4.57 + i * 0.29, 1.06, 1.61 - 0.37 * i, 1.56 - 0.37 * i],
+              [0, 5.23 + i * 0.29, 1.06, 0.32, 0.29],
+            ],
+            i === 1 ? 0x964128 : jade,
+            4,
+          );
+        r([0, 5.38, 1.06], [0, 6.21, 1.06], 0.12, trim, 0.007);
+        for (const x of [-0.88, 0.88]) b(x, 4.53, 1, 0.16, 0.17, 2.15, trim);
+        pot(0, 4.16, 1.06, 0.19, gold);
+      }
+    }
   } else if (k === "spikes" || k === "tripwire") {
     for (let j = -3; j <= 3; j++) {
       if (k === "tripwire" && Math.abs(j) < 3) continue;
@@ -202,6 +412,18 @@ export function fixtureArt(q: Piece, detail: boolean, now: number) {
                 : flax,
           n,
         );
+        if (k === "stand" && q.shown) {
+          s(
+            [
+              [0, 1.45, 0, 0.245, 0.24],
+              [0, 1.65, 0, 0.204, 0.218],
+              [0, 1.77, 0, 0.03, 0.03],
+            ],
+            q.shown === "mail" ? iron : jade,
+            n,
+          );
+          b(0, 1.48, 0.18, 0.33, 0.056, 0.093, trim);
+        }
         if (k === "dummy") pot(0, 1.46, 0, 0.18, flax);
         for (const y of [0.86, 1.28])
           b(0, y, 0.2, 0.53, 0.058, 0.063, k === "stand" ? gold : brick);
@@ -307,6 +529,19 @@ export function fixtureArt(q: Piece, detail: boolean, now: number) {
         if (detail)
           for (const y of [0.23, 0.34, 0.45])
             b(x, y, z, 0.202, 0.065, 0.202, flax);
+      }
+      if (k === "parapet") {
+        for (let j = -4; j <= 4; j++)
+          b(
+            x,
+            0.28,
+            j * 0.44,
+            0.19,
+            j % 2 ? 0.58 : 0.81,
+            0.427,
+            j % 2 ? slate : 0x897b69,
+          );
+        b(x, 0.58, 0, 0.25, 0.088, 4, trim);
       }
       if (k === "bridge") r([x, 0.44, -1.82], [x, 0.44, 1.82], 0.05, pine);
     }

@@ -92,7 +92,8 @@ export function builder(
    ["Storage and signs", 20, 27],
    ["Travel and fishing", 27, 31],
    ["Defences", 31, 41],
-   ["Camp and practice", 41, Object.keys(furnishings).length],
+   ["Camp and practice", 41, 51],
+   ["Old designs and improvements", 51, Object.keys(furnishings).length],
  ]
    .map(
      ([name, a, b]) =>
@@ -388,7 +389,11 @@ export function builder(
     if (q.store) {
       const from = deposit ? l.bag : q.store;
       html = `<div class="transferBar"><button data-mode="in" aria-pressed="${deposit}">Store</button><button data-mode="out" aria-pressed="${!deposit}">Take</button><button data-bulk>${deposit ? "Store all" : "Take all"}</button></div>`;
-      const ids = (Object.keys(from) as Item[]).filter(transferable);
+      if (deposit)
+        html += "<button data-bulk data-match>Store matching stacks</button>";
+      const ids = (Object.keys(from) as Item[])
+        .filter(transferable)
+        .sort((a, b) => items[a].name.localeCompare(items[b].name));
       if (!ids.length)
         html += `<p>${deposit ? "No supplies to store. Gear and portable stations stay in your pack." : "This chest is empty."}</p>`;
       for (const id of ids) {
@@ -650,6 +655,7 @@ export function builder(
       for (const id of Object.keys(from) as Item[])
         if (
           transferable(id) &&
+          (!b.hasAttribute("data-match") || !!q.store[id]) &&
           transfer(l, q, id, (deposit ? 1 : -1) * from[id]!)
         )
           moved++;

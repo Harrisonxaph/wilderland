@@ -385,19 +385,21 @@ export function structure(q: Piece, detail = true, now = Date.now()) {
                   [end[0], end[1], end[2], 0.081, 0.081],
                   [end[0], end[1] + 0.09, end[2], 0.017, 0.017],
                 ],
-                q.crop === "iris"
-                  ? 0x7046dd
-                  : q.crop === "poppy"
-                    ? 0xe44621
-                    : q.crop === "holly"
-                      ? 0x69adc2
-                      : q.crop === "frostleaf"
-                        ? 0xf6b519
-                        : q.crop === "berry"
-                          ? 0xb22d36
-                          : q.crop === "leaf"
-                            ? 0xae8ee0
-                            : flax,
+                q.crop === "moonleaf"
+                  ? 0xa898ff
+                  : q.crop === "iris"
+                    ? 0x7046dd
+                    : q.crop === "poppy"
+                      ? 0xe44621
+                      : q.crop === "holly"
+                        ? 0x69adc2
+                        : q.crop === "frostleaf"
+                          ? 0xf6b519
+                          : q.crop === "berry"
+                            ? 0xb22d36
+                            : q.crop === "leaf"
+                              ? 0xae8ee0
+                              : flax,
                 5,
               );
           }
@@ -486,6 +488,7 @@ export function settlementView(
       if (
         q.kind !== "fire" &&
         q.kind !== "lamp" &&
+        q.kind !== "sconce" &&
         q.kind !== "hearth" &&
         q.kind !== "forge"
       )

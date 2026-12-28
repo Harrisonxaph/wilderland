@@ -111,6 +111,11 @@ export function groundMaterial(
         "#include <normal_fragment_begin>",
         "float faceDirection=1.; vec3 normal=normalize(vNormal);",
       );
+    if (kind !== "stone")
+      s.fragmentShader = s.fragmentShader.replace(
+        "#include <color_fragment>",
+        "#include <color_fragment>\nif(gl_FragCoord.w>1.25)discard;",
+      );
     const sway =
       kind === "stone"
         ? ""

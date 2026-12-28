@@ -98,6 +98,14 @@ function kit(name: string, station: Station, hint: string): Definition {
   return { name, station, icon: station, hint };
 }
 export const items = {
+  glaze: item("Sea glaze", "gem", "Kiln-fired glass for banners and lanterns"),
+  cider: meal("Heather mead", "flask", 12, 0, 27, ["rested", 125]),
+  confit: meal("Cellar preserves", "apple", 42, 6, 0, ["thrift", 165]),
+  wax: item(
+    "Beeswax",
+    "honey",
+    "Render honeycomb at a press · seals preserves and lamps",
+  ),
   argent: item(
     "White silver",
     "stone",
@@ -1317,7 +1325,23 @@ export function requirement(
   return "";
 }
 export const portions = (l: Survival, r: Recipe, p: Position) =>
-  (r.amount +
+  ((["brumeOil", "nightTonic"].includes(r.out) &&
+  local(l.home, p.x, p.z).some(
+    (q) =>
+      q.kind === "press" &&
+      distance(p, q) <= 4 &&
+      reachable(l.home, p, q, 4) &&
+      local(l.home, p.x, p.z).some(
+        (a) =>
+          a.kind === "still" &&
+          distance(q, a) <= 4 &&
+          distance(p, a) <= 4 &&
+          reachable(l.home, p, a, 4),
+      ),
+  )
+    ? 1
+    : 0) +
+    r.amount +
     (r.out === "rainsteel" && stationPiece(l, p, "forge", true) ? 1 : 0)) *
   (l.gear.cook === "pot" && ["stew", "chowder"].includes(r.out) ? 2 : 1);
 export function craft(l: Survival, r: Recipe, p: Position, land: boolean) {

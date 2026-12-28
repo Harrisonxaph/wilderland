@@ -89,9 +89,10 @@ export function defences(l: Survival, sound: () => void) {
         if (
           !wait &&
           d < 1.62 &&
-          (q.kind === "spikes" || q.kind === "tripwire")
+          (q.kind === "spikes" || q.kind === "tripwire" || q.kind === "ward")
         ) {
-          c.stagger = q.kind === "spikes" ? 0.96 : 1.8;
+          c.stagger =
+            q.kind === "ward" ? 2.25 : q.kind === "spikes" ? 0.96 : 1.8;
           c.exposed = c.stagger;
           c.windup = 0;
           if (q.kind === "spikes") c.hp = Math.max(1, c.hp - 7);
