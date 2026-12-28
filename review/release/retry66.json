@@ -1,0 +1,160 @@
+[
+  {
+    "id": "stairs",
+    "engine": "WebKit",
+    "boot": 3000,
+    "region": "Woodland",
+    "n": 60,
+    "fps": 9.59,
+    "first": 9.95,
+    "last": 9.26,
+    "p95": 157,
+    "over50": 60,
+    "draws": [
+      70,
+      77,
+      92
+    ],
+    "triangles": [
+      162212,
+      182126,
+      222442
+    ],
+    "geometry": [
+      93,
+      93,
+      93
+    ],
+    "textures": 16,
+    "detail": [
+      24
+    ],
+    "ratio": [
+      0.7
+    ],
+    "moved": 0,
+    "sailing": false,
+    "depth": 0,
+    "vault": null,
+    "contacts": 9
+  },
+  {
+    "id": "night",
+    "engine": "WebKit",
+    "boot": 3347,
+    "region": "Woodland",
+    "n": 60,
+    "fps": 10.63,
+    "first": 10.52,
+    "last": 10.73,
+    "p95": 145,
+    "over50": 57,
+    "draws": [
+      53,
+      61,
+      77
+    ],
+    "triangles": [
+      110779,
+      130546,
+      170021
+    ],
+    "geometry": [
+      78,
+      78,
+      78
+    ],
+    "textures": 16,
+    "detail": [
+      24
+    ],
+    "ratio": [
+      0.7
+    ],
+    "moved": 0,
+    "sailing": false,
+    "depth": 0,
+    "vault": null,
+    "contacts": 9
+  },
+  {
+    "id": "rain",
+    "engine": "WebKit",
+    "boot": 2578,
+    "region": "Coastlands",
+    "n": 60,
+    "fps": 12.92,
+    "first": 12.61,
+    "last": 13.25,
+    "p95": 119,
+    "over50": 57,
+    "draws": [
+      65,
+      69,
+      76
+    ],
+    "triangles": [
+      122450,
+      129494,
+      143582
+    ],
+    "geometry": [
+      92,
+      92,
+      92
+    ],
+    "textures": 16,
+    "detail": [
+      24
+    ],
+    "ratio": [
+      0.7
+    ],
+    "moved": 0,
+    "sailing": false,
+    "depth": 0,
+    "vault": null,
+    "contacts": 9
+  },
+  {
+    "id": "duel",
+    "engine": "WebKit",
+    "boot": 2758,
+    "region": "Meadows",
+    "n": 60,
+    "fps": 8.74,
+    "first": 6.8,
+    "last": 12.24,
+    "p95": 224,
+    "over50": 58,
+    "draws": [
+      74,
+      83,
+      96
+    ],
+    "triangles": [
+      122467,
+      138250,
+      164963
+    ],
+    "geometry": [
+      93,
+      93,
+      93
+    ],
+    "textures": 16,
+    "detail": [
+      31,
+      24
+    ],
+    "ratio": [
+      0.8,
+      0.7
+    ],
+    "moved": 0,
+    "sailing": false,
+    "depth": 0,
+    "vault": null,
+    "contacts": 9
+  }
+]

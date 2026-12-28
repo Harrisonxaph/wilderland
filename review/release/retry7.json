@@ -1,0 +1,190 @@
+[
+  {
+    "id": "stairs",
+    "engine": "WebKit",
+    "boot": 3675,
+    "region": "Woodland",
+    "n": 60,
+    "fps": 9.56,
+    "first": 9.89,
+    "last": 9.25,
+    "p95": 152,
+    "over50": 58,
+    "draws": [
+      66,
+      73,
+      88
+    ],
+    "triangles": [
+      145346,
+      165273,
+      205576
+    ],
+    "geometry": [
+      93,
+      93,
+      93
+    ],
+    "textures": 16,
+    "detail": [
+      24
+    ],
+    "ratio": [
+      0.7
+    ],
+    "moved": 0,
+    "sailing": false,
+    "depth": 0,
+    "vault": null,
+    "contacts": 9,
+    "stage": {
+      "streamMs": 0,
+      "saveMs": 0,
+      "renderMs": 212,
+      "entitiesMs": 1,
+      "mirrorMs": 0,
+      "cpuMs": 215
+    }
+  },
+  {
+    "id": "night",
+    "engine": "WebKit",
+    "boot": 3050,
+    "region": "Woodland",
+    "n": 60,
+    "fps": 12.81,
+    "first": 12.43,
+    "last": 13.2,
+    "p95": 141,
+    "over50": 49,
+    "draws": [
+      50,
+      58,
+      74
+    ],
+    "triangles": [
+      86855,
+      106624,
+      146097
+    ],
+    "geometry": [
+      77,
+      77,
+      77
+    ],
+    "textures": 16,
+    "detail": [
+      24
+    ],
+    "ratio": [
+      0.7
+    ],
+    "moved": 0,
+    "sailing": false,
+    "depth": 0,
+    "vault": null,
+    "contacts": 9,
+    "stage": {
+      "streamMs": 1,
+      "saveMs": 1,
+      "renderMs": 88,
+      "entitiesMs": 2,
+      "mirrorMs": 15,
+      "cpuMs": 94
+    }
+  },
+  {
+    "id": "rain",
+    "engine": "WebKit",
+    "boot": 3657,
+    "region": "Coastlands",
+    "n": 60,
+    "fps": 9.62,
+    "first": 9.9,
+    "last": 9.34,
+    "p95": 178,
+    "over50": 60,
+    "draws": [
+      63,
+      67,
+      74
+    ],
+    "triangles": [
+      118246,
+      125290,
+      139378
+    ],
+    "geometry": [
+      91,
+      91,
+      91
+    ],
+    "textures": 16,
+    "detail": [
+      24
+    ],
+    "ratio": [
+      0.7
+    ],
+    "moved": 0,
+    "sailing": false,
+    "depth": 0,
+    "vault": null,
+    "contacts": 9,
+    "stage": {
+      "streamMs": 0,
+      "saveMs": 0,
+      "renderMs": 48,
+      "entitiesMs": 1,
+      "mirrorMs": 0,
+      "cpuMs": 52
+    }
+  },
+  {
+    "id": "duel",
+    "engine": "WebKit",
+    "boot": 2937,
+    "region": "Meadows",
+    "n": 60,
+    "fps": 9,
+    "first": 7.65,
+    "last": 10.93,
+    "p95": 200,
+    "over50": 59,
+    "draws": [
+      71,
+      79,
+      92
+    ],
+    "triangles": [
+      113479,
+      126967,
+      147183
+    ],
+    "geometry": [
+      92,
+      92,
+      92
+    ],
+    "textures": 16,
+    "detail": [
+      24
+    ],
+    "ratio": [
+      0.7
+    ],
+    "moved": 0,
+    "sailing": false,
+    "depth": 0,
+    "vault": null,
+    "contacts": 9,
+    "stage": {
+      "streamMs": 0,
+      "saveMs": 0,
+      "renderMs": 59,
+      "entitiesMs": 1,
+      "mirrorMs": 12,
+      "cpuMs": 73
+    }
+  }
+]

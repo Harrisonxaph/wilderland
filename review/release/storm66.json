@@ -1,0 +1,43 @@
+[
+  {
+    "id": "rain",
+    "engine": "WebKit",
+    "boot": 3884,
+    "region": "Coastlands",
+    "n": 180,
+    "fps": 13.79,
+    "first": 14.06,
+    "last": 13.54,
+    "p95": 106,
+    "over50": 172,
+    "draws": [
+      65,
+      69,
+      83
+    ],
+    "triangles": [
+      122450,
+      129717,
+      151298
+    ],
+    "geometry": [
+      92,
+      92,
+      92
+    ],
+    "textures": 16,
+    "detail": [
+      31,
+      24
+    ],
+    "ratio": [
+      0.8,
+      0.7
+    ],
+    "moved": 0,
+    "sailing": false,
+    "depth": 0,
+    "vault": null,
+    "contacts": 9
+  }
+]
