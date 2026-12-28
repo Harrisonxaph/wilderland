@@ -148,6 +148,17 @@ export function groundMaterial(
  vec2 offset=origin-walker.xz;
  float dist=length(offset);
  ${sway}
+ ${
+   kind === "grass" || kind === "fern" || kind === "flower"
+     ? `
+ // Lower stems only in the narrow strip from the player to the camera.
+ vec2 viewPath=cameraPosition.xz-walker.xz;
+ float screenT=clamp(dot(offset,viewPath)/max(.001,dot(viewPath,viewPath)),0.,1.);
+ vec2 lateral=offset-screenT*viewPath;
+ transformed.y*=1.-.74*(1.-smoothstep(.05,.70,dot(lateral,lateral)))*smoothstep(.0,.18,screenT);
+ `
+     : ""
+ }
  transformed*=1.-smoothstep(reach*.70,reach,dist);`,
       );
   };

@@ -103,7 +103,7 @@ export function depthView(w: World, scene: T.Scene, ground: T.Texture) {
       float sky=smoothstep(-8.,4.,q.z);
       vec3 light=vec3(.20,.29,.45)+vec3(1.,.46,.17)*fire*pulse+vec3(.31,.77,.78)*(.87*halo+sky);
       vec2 breakAbove=vec2(b.x-.31*q.y+1.3,b.z+16.-.42*q.y);
-      light+=vec3(.41,.70,.87)*exp(-.124*dot(breakAbove,breakAbove));
+      light+=vec3(.47,.74,.87)*exp(-.124*dot(breakAbove,breakAbove))*(.85+.3*chips.g);
       float shaft=length(vec2(q.x-16.+.16*q.y,q.z+14.));
       light+=vec3(.66,.97,.99)*exp(-shaft*shaft*.35);
       // Shallow channels in the eastern spillway have an uninterrupted stone walking edge.

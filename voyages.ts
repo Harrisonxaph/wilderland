@@ -244,6 +244,19 @@ export function voyages(
       );
   };
   const annals = archive(w, p, l, changes, scene, rock);
+  const sailTime = { value: 0 },
+    canvas = material.clone();
+  canvas.onBeforeCompile = (s) => {
+    s.uniforms.sailTime = sailTime;
+    s.vertexShader =
+      "uniform float sailTime;\n" +
+      s.vertexShader.replace(
+        "#include <begin_vertex>",
+        `#include <begin_vertex>
+    float hem=smoothstep(1.41,2.2,position.y)*(1.-smoothstep(2.94,3.71,position.y));
+    transformed.z+=.059*hem*sin(position.y*3.65+sailTime*3.1+position.x*1.9)*smoothstep(.7,.86,-position.z);`,
+      );
+  };
   const hulls = new Map<string, T.BufferGeometry>();
   const boats = new Map<Ship, T.Mesh>(),
     coast = new Map<string, T.Mesh>();
@@ -608,6 +621,7 @@ export function voyages(
           coast.set(s.id, m);
         }
     }
+    sailTime.value = t;
     for (const k of kinds) {
       const h = l.fleet?.[k];
       let m = boats.get(k);
@@ -622,6 +636,7 @@ export function voyages(
           scene.add(m);
         } else m.geometry = hulls.get(key)!;
 
+        m.material = sail ? canvas : material;
         m.userData.sail = sail;
         boats.set(k, m);
       }

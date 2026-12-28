@@ -87,3 +87,25 @@ assert.equal(disposed, 2);
 console.log(
   "PASS 60 repeated dungeon crossings, two live interior geometries, both released on departure",
 );
+import { longGrip } from "./grip.ts";
+const hands = [1, -1].map((s) => {
+  const arm = new T.Bone(),
+    elbow = new T.Bone();
+  arm.position.set(s * 0.35, 0.24, 0);
+  elbow.position.y = -0.32;
+  arm.add(elbow);
+  return { arm, elbow, s };
+});
+let worst = 0;
+for (let i = 0; i < 120; i++) {
+  longGrip(...hands, Math.max(0, 1 - i / 40), Math.sin((Math.PI * i) / 120));
+  const [a, b] = hands.map((h) =>
+    h.elbow.localToWorld(new T.Vector3(0, -0.294, 0)),
+  );
+  worst = Math.max(worst, Math.abs(a.distanceTo(b) - 0.317));
+}
+assert(worst < 0.003, worst);
+console.log(
+  "PASS 120 greatblade poses, maximum simulated grip spacing error in metres",
+  worst,
+);

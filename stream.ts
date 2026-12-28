@@ -129,7 +129,9 @@ export function stream(
           diffuseColor.rgb*=mix(vec3(1.),vec3(.51,1.04,1.19),lit)* (1.-.84*occlusion);
         }
         float grassCover=(1.-max(weights.x,weights.y))*smoothstep(.06,.68,landPoint.y);
-diffuseColor.rgb*=mix(vec3(1.),vec3(1.45,.78,.62),seasons.y*grassCover);
+diffuseColor.rgb*=mix(vec3(1.),vec3(1.38,.78,.61),seasons.y*grassCover);
+diffuseColor.rgb*=1.+grassCover*.19*(broad.g-.5);
+diffuseColor.rgb+=vec3(.026,.014,.004)*weights.y*smoothstep(.54,.83,fine.g);
 float frost=(.26+.66*smoothstep(3.,16.,landPoint.y))*smoothstep(.06,.68,landPoint.y)*seasons.z;
 diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.69,.78,.88)*snow,frost*drift);
 float wet=1.-smoothstep(.0,.48,landPoint.y+.35*(fine.b-.55));

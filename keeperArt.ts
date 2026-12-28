@@ -385,7 +385,15 @@ function effigy(id: Keeper, build: Builder) {
     skin.emissive
       .setHex(c.flash ? 0xff906a : tint)
       .multiplyScalar(
-        c.flash ? 0.62 : c.exposed ? 0.5 : c.awakened ? 0.17 : 0.045,
+        c.flash
+          ? 0.62
+          : c.exposed
+            ? 0.5
+            : c.windup > 0
+              ? 0.27 + 0.09 * Math.sin(time * 9)
+              : c.awakened
+                ? 0.17
+                : 0.045,
       );
     flame.color.setScalar(1.6 + wind * 2 + (c.awakened ? 0.75 : 0));
     shell.position.y =

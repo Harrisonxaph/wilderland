@@ -194,7 +194,7 @@ varying float depth;
 varying vec3 channel, swellData;
 uniform vec4 weather;
 uniform float time,light,confidence,runoff;
-uniform vec3 h,sunDir,moonDir,swimmer;
+uniform vec3 h,sunDir,moonDir,swimmer,keel;
 uniform sampler2D ripples,lake;
 uniform vec4 rings[5],pools;
 uniform mat4 mirrorVP;
@@ -251,13 +251,19 @@ void main(){
  edge*=1.-stream;
  vec3 body=mix(vec3(.004,.069,.119),vec3(.024,.319,.267),exp(-max(depth,0.)*.63));
  float daylight=.063+light;
- float visibility=(.27+.63*fres)*(1.-.41*shallows);
+ float visibility=(.28+.65*fres)*(1.-.41*shallows);
  vec3 col=mix(body*daylight*(.89+.24*swell.g),mix(h*.74,reflected,edge),visibility);
  col+=mix(vec3(.38,.49,.79),vec3(2.,1.53,.81),light)*flash;
  // Break advancing shoreline foam into cells instead of a continuous stripe.
  float band=depth+.076*sin(dot(q,vec2(.24,.45))-time*1.95)*(1.-stream)+.23*slope.y+.095*(swell.r-.5)+.045*sin(time*1.73+swell.g*2.7);
  float lace=(1.-smoothstep(.012,.091,abs(band-.072)))*(.17+.85*chop.b+.36*swell.b);
  lace+=.56*(1.-smoothstep(.0,.095,abs(band-.21)))*chop.b*swell.g;
+ if(keel.z>.01){
+   float aft=dot(local,keel.xy);
+   float across=abs(dot(local,vec2(keel.y,-keel.x)));
+   float dist=abs(across-.56-.32*aft+.13*(chop.r-.5));
+   lace+=keel.z*(1.-smoothstep(.025,.26,dist))*smoothstep(-.92,.47,aft)*(1.-smoothstep(1.,6.,aft))*(.24+.78*chop.b);
+ }
  lace+=froth+smoothstep(.118,.18,slope.y)*chop.b*.63;
  // Breaking wave fronts move from deeper water up the beach.
  float front=fract(.72*depth+time*.29+.08*(chop.g-.5)+.12*swell.r);
@@ -271,7 +277,7 @@ void main(){
    float strings=smoothstep(.61,.83,riffle.r*.65+riffle.b*.35+.09*sin(run.x*24.+run.y*1.7));
    lace+=stream*(.24*strings+.25*chop.b*(1.-smoothstep(.04,.45,depth)));
    float plunge=1.-smoothstep(.0,.64,slopeUp);
-   lace+=stream*(.14*riffle.b+.07*streak)+rapids*(.15+.41*streak+.28*swell.b)*(1.-.77*plunge);
+   lace+=stream*(.16*riffle.b+.09*streak+.08*strings*plunge)+rapids*(.15+.41*streak+.28*swell.b)*(1.-.77*plunge);
    col=mix(col,daylight*vec3(.045,.36,.33),stream*(.23+.46*streak));
    float turquoise=1.-smoothstep(4.,15.,distance(pools.xy,q));
    col=mix(col,vec3(.001,.39,.39)*(.23+.81*light)*(.72+.42*swell.g),.76*turquoise);

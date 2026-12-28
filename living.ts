@@ -10,7 +10,7 @@ import type { Beast } from "./encounters.ts";
 import type { Patch } from "./resources.ts";
 const { sin, cos, hypot } = Math;
 export function hull(boat: boolean, sail = false) {
-  const { block, shape, rod, finish } = model();
+  const { block, shape, rod, tri, finish } = model();
   const oak = 0xae6839,
     dark = 0x5b3826;
   if (boat) {
@@ -29,6 +29,15 @@ export function hull(boat: boolean, sail = false) {
     for (const z of [-0.87, 0.01, 0.88])
       block(0, 0.27, z, 1.43, 0.106, 0.23, 0xcb9059);
     for (const x of [-1, 1]) {
+      block(
+        x * 0.46,
+        0.264,
+        0.14,
+        0.403,
+        0.095,
+        2.31,
+        x === 1 ? 0x9a5735 : 0x985133,
+      );
       rod([x * 0.83, 0.24, 0.34], [x * 0.048, 0.58, -1.68], 0.026, 0xe5cc8d);
       rod([x * 0.16, 0.73, -0.37], [x * 1.52, -0.088, 0.38], 0.039, oak);
       rod([x * 1.52, -0.088, 0.38], [x * 1.88, -0.28, 0.6], 0.11, dark);
@@ -55,19 +64,36 @@ export function hull(boat: boolean, sail = false) {
       rod([0, 3.63, -0.66], [side * 0.78, 0.31, 0.43], 0.017, 0xd1b982);
       block(side * 0.63, 0.45, 0.86, 0.16, 0.22, 0.55, dark);
     }
-    for (let j = 0; j < 10; j++) {
-      const r = j * 0.1;
-      const a = 0.95 - r * 0.84;
-      block(
-        0.12,
-        1.42 + j * 0.23,
-        -0.71 - Math.sin(r * Math.PI) * 0.29,
-        2 * a,
-        0.235,
-        0.056,
-        j === 2 || j === 7 ? 0x963f31 : 0xedd6a0,
-      );
+    // Shared seams, sewn border and central copper sun on a bowed canvas.
+    function cloth(x: number, r: number): [number, number, number] {
+      return [
+        0.1 + x * (1.04 - 0.9 * r),
+        1.415 + r * 2.29,
+        -0.73 - 0.33 * Math.sin(r * Math.PI) * (1 - 0.61 * x * x),
+      ];
     }
+    for (let i = 0; i < 10; i++)
+      for (let j = 0; j < 10; j++) {
+        const x = i * 0.2 - 1,
+          t = j / 10;
+        const a = cloth(x, t),
+          b = cloth(x + 0.2, t),
+          c = cloth(x + 0.2, t + 0.1),
+          d = cloth(x, t + 0.1);
+        const sun = Math.hypot((x + 0.1) * 0.63, t + 0.05 - 0.45) < 0.16;
+        const shade = sun
+          ? 0xdc8f2c
+          : i === 0 || i === 9 || j === 1 || j === 8
+            ? 0x922f25
+            : i % 2
+              ? 0xf2dca6
+              : 0xe9cd94;
+        tri(a, b, c, shade);
+        tri(a, c, d, shade);
+        if (i === 0 || i === 9)
+          rod(i === 0 ? a : b, i === 0 ? d : c, 0.014, 0x6b4834, 0.014, 4);
+      }
+    rod([0, 3.89, -0.66], [0.1, 3.71, -0.73], 0.023, oak);
     rod([-0.96, 1.39, -0.72], [1.18, 1.39, -0.72], 0.045, oak);
   }
   return finish();
@@ -408,8 +434,9 @@ export function living(
     } else if (!inside && day < 0.89) {
       const source = local(life.home, p.x, p.z).find(
         (q) =>
-          ["lamp", "hearth", "beacon", "fire"].includes(q.kind) &&
-          hypot(q.x - p.x, q.z - p.z) < 7,
+          ["lamp", "hearth", "beacon", "fire", "sconce", "forge"].includes(
+            q.kind,
+          ) && hypot(q.x - p.x, q.z - p.z) < 7,
       );
       if (source) {
         lights.position.set(source.x, source.y + 1.34, source.z);

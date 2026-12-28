@@ -88,19 +88,22 @@ export function weatherFX(w: World) {
     "position",
     new T.Float32BufferAttribute(coords, 3),
   );
+  const snow = { value: 0 };
   const rain = new T.LineSegments(
     precipitation,
     new T.ShaderMaterial({
-      uniforms: { time, weather: state },
+      uniforms: { time, weather: state, snow },
       transparent: true,
       depthWrite: false,
-      vertexShader: `uniform float time;uniform vec4 weather;varying float opacity;
+      vertexShader: `uniform float time,snow;uniform vec4 weather;varying float opacity;
   void main(){
    float k=mod(float(gl_VertexID),2.);
    vec3 speed=vec3(2.+weather.z*2.,-16.-4.*position.x,1.4);
-   vec3 r=mod((position-.5)*vec3(20.,15.,20.)+speed*time-cameraPosition+vec3(10.,7.5,10.),vec3(20.,15.,20.))-vec3(10.,7.5,10.);
-   vec4 eye=viewMatrix*vec4(cameraPosition+r-k*speed*.026,1.);
-   opacity=(.56-.39*k)*smoothstep(1.,3.,-eye.z)*(1.-smoothstep(6.,10.,length(r)))*weather.z;
+   float flake=smoothstep(position.z*.9,position.z*.9+.10,snow);
+   vec3 drift=vec3(.75,-1.-position.x, .3)*time+vec3(.48*sin(time*1.6+position.x*80.),0.,.36*cos(time+position.y*42.));
+   vec3 r=mod((position-.5)*vec3(20.,15.,20.)+mix(speed*time,drift,flake)-cameraPosition+vec3(10.,7.5,10.),vec3(20.,15.,20.))-vec3(10.,7.5,10.);
+   vec4 eye=viewMatrix*vec4(cameraPosition+r-k*mix(speed*.026,vec3(.013,-.045,.004),flake),1.);
+   opacity=mix(.56-.39*k,.96,flake)*smoothstep(1.,3.,-eye.z)*(1.-smoothstep(6.,10.,length(r)))*weather.z;
    gl_Position=projectionMatrix*eye;
   }`,
       fragmentShader: `varying float opacity;
@@ -175,7 +178,9 @@ export function weatherFX(w: World) {
     eye: T.Vector3,
     covered: boolean,
     compact: boolean,
+    frozen = 0,
   ) {
+    snow.value = frozen;
     state.value.set(f.cloud, f.mist, f.rain, f.flash);
     time.value = f.seconds % 9600;
     strikeDir.value.set(Math.sin(f.angle), -Math.cos(f.angle));

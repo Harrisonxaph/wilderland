@@ -221,11 +221,12 @@ export function friends(
       else Object.assign(f, { x: p.x, z: p.z, y: p.y, yaw: yaw + Math.PI });
     }
     if (ship && f) {
-      const side = f.kind === "horse" ? -0.96 : 0.84;
+      const side = f.kind === "horse" ? -0.46 : 0.45,
+        stern = f.kind === "horse" ? 0.16 : 0.33;
       Object.assign(f, {
-        x: p.x + Math.sin(yaw) * side,
-        z: p.z + Math.cos(yaw) * side,
-        y: 0.3,
+        x: p.x + Math.sin(yaw) * stern + Math.cos(yaw) * side,
+        z: p.z + Math.cos(yaw) * stern - Math.sin(yaw) * side,
+        y: p.y,
         yaw: yaw + Math.PI,
       });
     }

@@ -8,6 +8,7 @@ import { specimens, recordEcho } from "./observations.ts";
 import { living } from "./living.ts";
 import { calendar, niches } from "./calendar.ts";
 import {
+  obstructs,
   heldNodes,
   moveHome,
   occupies,
@@ -217,6 +218,7 @@ const water = new T.Mesh(
       ripples: { value: ripples },
       rings: { value: wake.rings },
       swimmer: { value: new T.Vector3() },
+      keel: { value: new T.Vector3() },
       pools: {
         value: new T.Vector4(
           plunge.x,
@@ -1195,7 +1197,8 @@ renderer.setAnimationLoop((t) => {
   body.rotation.x =
     swimming && !sailing ? -0.72 - prone * (0.72 + 0.24 * verticalSpeed) : 0;
   p.y -= depth;
-  if (sailing) p.y = 0.22;
+  if (sailing)
+    p.y = (trip.nav.active === "raft" ? 0.244 : 0.36) + 0.042 * sin(t * 0.002);
   const here = landscape.locate(p, detailRange < 32, !!cave || !!vault);
 
   body.position.z = -sin(body.rotation.x) * prone;
@@ -1234,7 +1237,20 @@ renderer.setAnimationLoop((t) => {
   terrain.contact.value.copy(p);
   if (!vault) horizon.follow(p.x, p.z);
   const atSurface = !submerged && groundY < surface - 0.07 && !jump;
-  wake.update(p.x, p.z, atSurface, speed, dt);
+  const underway = sailing ? Math.min(1, trip.nav.speed / 5) : speed;
+  const stern = sailing ? 1.19 : 0;
+  wake.update(
+    p.x + stern * sin(hero.rotation.y),
+    p.z + stern * cos(hero.rotation.y),
+    atSurface,
+    underway,
+    dt,
+  );
+  water.material.uniforms.keel.value.set(
+    sin(hero.rotation.y),
+    cos(hero.rotation.y),
+    sailing ? underway : 0,
+  );
   water.material.uniforms.swimmer.value.set(p.x, atSurface ? 1 : 0, p.z);
   const velocity =
     dt && speed ? min(5, hypot(p.x - priorX, p.z - priorZ) / dt) : 0;
@@ -1270,7 +1286,7 @@ renderer.setAnimationLoop((t) => {
           ? 0x8adb78
           : 0xffffff,
   );
-  const grounded = !swimming && !jump;
+  const grounded = !swimming && !jump && !sailing;
   const contacts = grounded
     ? limbs.map(({ s }) =>
         foothold(p.x, p.z, hero.rotation.y, s, stride, velocity, floorAt),
@@ -1286,6 +1302,7 @@ renderer.setAnimationLoop((t) => {
       0.08,
     );
   for (const [index, { arm, leg, shin, elbow, ankle, s }] of limbs.entries()) {
+    arm.rotation.y = elbow.rotation.y = 0;
     elbow.rotation.x =
       0.36 + speed * (0.19 + 0.18 * cos(stride) * s) + (swimming ? 0.52 : 0);
     shin.rotation.x = -Math.max(0, s * cos(stride)) * 0.8 * speed - jump * 0.5;
@@ -1298,11 +1315,15 @@ renderer.setAnimationLoop((t) => {
     leg.rotation.x = -arm.rotation.x + (jump ? s * 0.42 : 0);
     ankle.rotation.x = 0;
     if (sailing) {
+      body.position.y = 0;
       leg.rotation.x = 0.39;
       shin.rotation.x = -0.67;
       arm.rotation.z = s * 0.48;
       elbow.rotation.x = 0.61;
-      arm.rotation.x = 0.47 + 0.35 * speed * sin(stride);
+      const rowing = trip.nav.active !== "cutter" || trip.nav.hull?.reef;
+      arm.rotation.x = 0.47 + (rowing ? 0.34 : 0.065) * underway * sin(stride);
+      spine.rotation.z = 0.55 * (0.03 + rough * 0.035) * sin(seconds * 1.75);
+      elbow.rotation.z = -s * 0.13;
     }
     if (swimming && prone > 0) {
       const phase = stride + (s > 0 ? Math.PI : 0);
@@ -1424,6 +1445,25 @@ renderer.setAnimationLoop((t) => {
       vz = camera.position.z - p.z,
       length2 = vx * vx + vz * vz;
     let limit = 1;
+    if (game.life.home?.pieces.length) {
+      // Sweep towards the desired boom end. Rails and door jambs are
+      // narrower than a terrain sample. Use the same volumes as projectiles.
+      for (let i = 5; i <= 40; i++) {
+        const u = i / 40;
+        if (
+          obstructs(
+            game.life.home,
+            p.x + u * vx,
+            p.y + 1.6 + u * (camera.position.y - p.y - 1.6),
+            p.z + u * vz,
+            false,
+          )
+        ) {
+          limit = Math.max(0.29, u - 0.055);
+          break;
+        }
+      }
+    }
     for (const node of nearby) {
       if (!node.tree || log.data.changes[node.id]) continue;
       const dx = node.x - p.x,
@@ -1691,6 +1731,7 @@ renderer.setAnimationLoop((t) => {
     camera.position,
     !!cave || submerged || game.sheltered,
     compact,
+    T.MathUtils.smoothstep(p.y + year.winter * 13, 16, 29),
   );
   sky.material.uniforms.aurora.value = front.aurora;
   const flash = cave || submerged ? 0 : front.flash;
