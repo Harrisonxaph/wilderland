@@ -157,6 +157,10 @@ float wet=1.-smoothstep(.0,.48,landPoint.y+.35*(fine.b-.55));
       `,
         );
   };
+  // Recycle only tiles leaving this same fixed window. Restore the index
+  // before cutting cave mouths and clear flow so rivers cannot follow a tile.
+  const grid = new T.PlaneGeometry(size, size, 24, 24).rotateX(-Math.PI / 2);
+  const heights = new Float64Array(27 * 27);
   let current = "";
   function load(x: number, z: number) {
     const id = Math.floor(x / size) + "," + Math.floor(z / size);
@@ -171,25 +175,34 @@ float wet=1.-smoothstep(.0,.48,landPoint.y+.35*(fine.b-.55));
       )
         neighborhood.delete(key);
     }
+    const spare: T.BufferGeometry[] = [];
     for (const [key, tile] of tiles)
       if (!wanted.has(key)) {
         scene.remove(tile.mesh);
-        tile.mesh.geometry.dispose();
+        spare.push(tile.mesh.geometry);
         tiles.delete(key);
       }
     for (const [key, [a, b]] of wanted)
       if (!tiles.has(key)) {
-        const g = new T.PlaneGeometry(size, size, 24, 24).rotateX(-Math.PI / 2),
+        const g = spare.pop() ?? grid.clone(),
+          reused = !!g.attributes.flow,
           p = g.attributes.position,
           n = g.attributes.normal,
-          cover = new Uint8Array(4 * p.count),
-          flow = new Float32Array(4 * p.count),
-          c = [];
+          cover = reused
+            ? (g.attributes.cover.array as Uint8Array)
+            : new Uint8Array(4 * p.count),
+          flow = reused
+            ? (g.attributes.flow.array as Float32Array).fill(0)
+            : new Float32Array(4 * p.count),
+          c = reused
+            ? (g.attributes.color.array as Float32Array)
+            : new Float32Array(3 * p.count);
+        if (reused) g.index!.array.set(grid.index!.array);
         const water = new T.Box3(),
           point = new T.Vector3();
         const occlusion = shade(a, b);
         // Each grid height is needed at up to five vertices.
-        const heights = new Float64Array(27 * 27);
+
         for (let i = 0; i < heights.length; i++)
           heights[i] = world.height(
             a * size + 2 * ((i % 27) - 1),
@@ -286,7 +299,7 @@ float wet=1.-smoothstep(.0,.48,landPoint.y+.35*(fine.b-.55));
             color.g *= 0.94 + 0.16 * meadow;
             color.b *= 1.22 - 0.38 * meadow;
           }
-          c.push(color.r, color.g, color.b);
+          color.toArray(c, 3 * i);
         }
         // Keep the 24 x 24 index layout for shoreline patch culling. Collapse
         // just the four cliff quads at each entrance, shared by land and water.
@@ -306,12 +319,27 @@ float wet=1.-smoothstep(.0,.48,landPoint.y+.35*(fine.b-.55));
             g.index!.array.fill(vertex, start, start + 6);
           }
         }
-        g.setAttribute("flow", new T.BufferAttribute(flow, 4));
-        g.setAttribute("cover", new T.Uint8BufferAttribute(cover, 4, true));
-        g.setAttribute("color", new T.Float32BufferAttribute(c, 3));
+        if (!reused) {
+          g.setAttribute("flow", new T.BufferAttribute(flow, 4));
+          g.setAttribute("cover", new T.BufferAttribute(cover, 4, true));
+          g.setAttribute("color", new T.BufferAttribute(c, 3));
+        } else {
+          for (const key of ["flow", "cover", "color", "position", "normal"])
+            g.attributes[key].needsUpdate = true;
+          g.index!.needsUpdate = true;
+        }
+        g.computeBoundingBox();
+        g.boundingSphere = null;
         const mesh = new T.Mesh(g, material);
         mesh.receiveShadow = true;
         mesh.position.set((a + 0.5) * size, 0, (b + 0.5) * size);
+        mesh.updateMatrix();
+        mesh.matrixAutoUpdate = false;
+        const bounds = g
+          .boundingBox!.clone()
+          .translate(mesh.position)
+          .expandByScalar(0.1);
+        mesh.intersectsFrustum = (f) => f.intersectsBox(bounds);
         scene.add(mesh);
         tiles.set(key, {
           mesh,
@@ -319,6 +347,7 @@ float wet=1.-smoothstep(.0,.48,landPoint.y+.35*(fine.b-.55));
           nodes: resources(a, b),
         });
       }
+    for (const unused of spare) unused.dispose();
     return Array.from(tiles.values()).flatMap((t) => t.nodes);
   }
   return { load, tiles, wetness, seasons, contact, submerged, seconds, canopy };

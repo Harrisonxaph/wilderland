@@ -35,7 +35,13 @@ import { grottoes } from "./grottoes.ts";
 import { ambience } from "./ambience.ts";
 import { glade } from "./landmarks.ts";
 import { banks } from "./banks.ts";
-import { measureCost, governor, performancePanel } from "./meter.ts";
+import {
+  recordScene,
+  costs,
+  measureCost,
+  governor,
+  performancePanel,
+} from "./meter.ts";
 import { sightLine } from "./sight.ts";
 import {
   bloomLimit,
@@ -187,6 +193,7 @@ function batch(
     mesh.setMatrixAt(i, o.matrix);
     if (c) mesh.setColorAt(i, new T.Color(c));
   });
+  mesh.matrixAutoUpdate = false;
   mesh.castShadow = shadow;
   mesh.receiveShadow = true;
   terrestrial.add(mesh);
@@ -342,7 +349,16 @@ const outer = distantInstances(
   farTrunks,
   distantRocks,
 );
+const nearTrees = distantInstances([crowns, oak, willow], trunks, stones);
+const midTrees = distantInstances(
+  [middleFir, middleOak, middleWillow],
+  middleTrunk,
+);
+const forestLists = [nearTrees, midTrees, outer];
 const reflectedView = mirroredView();
+function selectForest(view: T.Frustum, reflected?: T.Frustum) {
+  for (const list of forestLists) list.select(view, reflected);
+}
 let obstacles: NodeData[] = [],
   nearby: NodeData[] = [],
   fieldNodes: NodeData[] = [],
@@ -361,19 +377,7 @@ function place(o: NodeData) {
 }
 // Keep compact near/far instance lists. Near and middle trees cast shadows.
 function regroup() {
-  const groups = [
-    oak,
-    willow,
-    middleWillow,
-    middleOak,
-    middleFir,
-    middleTrunk,
-    trunks,
-    crowns,
-    stones,
-  ];
-  outer.reset();
-  for (const g of groups) g.count = 0;
+  for (const list of forestLists) list.reset();
   const color = new T.Color();
   for (const o of obstacles) {
     const distance = hypot(o.x - p.x, o.z - p.z);
@@ -395,28 +399,8 @@ function regroup() {
       color.g *= 0.94 + warmth * 0.27;
       color.b *= 1.14 - warmth * 0.58;
     }
-    if (!mesh.castShadow) {
-      outer.add(mesh, matrix, color);
-      continue;
-    }
-    o.slot = mesh.count++;
-    mesh.setMatrixAt(o.slot, matrix);
-    mesh.setColorAt(o.slot, color);
-    if (o.tree) {
-      const wood = near ? trunks : middleTrunk;
-      wood.setMatrixAt(wood.count++, matrix);
-    }
-  }
-  for (const g of groups) {
-    g.instanceMatrix.clearUpdateRanges();
-    g.instanceMatrix.addUpdateRange(0, g.count * 16);
-    g.instanceMatrix.needsUpdate = true;
-    if (g.instanceColor && g.count) {
-      g.instanceColor.clearUpdateRanges();
-      g.instanceColor.addUpdateRange(0, g.count * 3);
-      g.instanceColor.needsUpdate = true;
-    }
-    g.computeBoundingSphere();
+    const list = near ? nearTrees : middle && o.tree ? midTrees : outer;
+    list.add(mesh, matrix, color);
   }
 }
 // Reuse fixed GPU buffers as meadow tiles move in and out of range.
@@ -956,7 +940,7 @@ renderer.setAnimationLoop((t) => {
             cam.matrixWorldInverse,
           ),
         );
-        outer.select(groundView);
+        selectForest(groundView);
         for (const group of groundBatches)
           group.select(groundView, p, reach.value);
       });
@@ -980,10 +964,25 @@ renderer.setAnimationLoop((t) => {
         q.z + cos(angle) * d,
       );
       siteCamera.lookAt(q.x, q.y + 0.24, q.z);
+      siteCamera.updateMatrixWorld();
+      groundView.setFromProjectionMatrix(
+        groundVP.multiplyMatrices(
+          siteCamera.projectionMatrix,
+          siteCamera.matrixWorldInverse,
+        ),
+      );
+      selectForest(groundView);
       renderer.render(scene, siteCamera);
     }
     if (!site && viewingSite) {
       viewingSite = false;
+      groundView.setFromProjectionMatrix(
+        groundVP.multiplyMatrices(
+          camera.projectionMatrix,
+          camera.matrixWorldInverse,
+        ),
+      );
+      selectForest(groundView);
       renderer.render(scene, camera);
     }
     return;
@@ -993,6 +992,7 @@ renderer.setAnimationLoop((t) => {
     pendingResize = false;
   }
   viewingSite = false;
+  const cpuStart = performance.now();
   if (game.focus && !swimming && look < 0) {
     const a = Math.atan2(p.x - game.focus.x, p.z - game.focus.z) - yaw;
     yaw += Math.atan2(sin(a), cos(a)) * Math.min(1, clock.getDelta() * 7);
@@ -1499,6 +1499,7 @@ renderer.setAnimationLoop((t) => {
     front.aurora = Math.max(front.aurora, 0.78);
   }
   rough = trip.gale ? Math.max(0.55, front.rain) : front.rain;
+  const entitiesStart = performance.now();
   trip.update(
     dt,
     yaw,
@@ -1539,6 +1540,7 @@ renderer.setAnimationLoop((t) => {
     },
     seconds,
   );
+  measureCost("entitiesMs", entitiesStart);
   if (t >= nextVisit && game.life.hp) {
     nextVisit = t + 300;
     if (
@@ -1635,6 +1637,8 @@ renderer.setAnimationLoop((t) => {
     const submit = performance.now();
     renderer.render(places.inside, camera);
     measureCost("renderMs", submit);
+    measureCost("cpuMs", cpuStart);
+    recordScene(renderer.info);
     frameNo++;
     if (probe)
       Object.assign(probe, {
@@ -1643,6 +1647,10 @@ renderer.setAnimationLoop((t) => {
         ...game.inspect(),
         changes: Object.keys(log.data.changes),
         vault: vault.site.id,
+        memory: { ...renderer.info.memory },
+        detailRange,
+        pixelRatio: drawScale,
+        costs: costs(),
         local: q,
         room,
         district: null,
@@ -1843,7 +1851,7 @@ renderer.setAnimationLoop((t) => {
   const visibleWater = !enclosed && !submerged && shore.select(camera);
   if (!submerged && !enclosed) {
     sight.aim(camera, p);
-    outer.select(groundView, visibleWater ? reflectedView(camera) : undefined);
+    selectForest(groundView, visibleWater ? reflectedView(camera) : undefined);
     if (coverProbe !== "full" && coverProbe !== "compact")
       reach.value = coverRadius(reach.value, compact, dt);
     for (const group of groundBatches) group.select(groundView, p, reach.value);
@@ -1857,7 +1865,8 @@ renderer.setAnimationLoop((t) => {
 
   const reflectNow = mirror.due(camera, frameNo, compact, visibleWater);
   water.visible = visibleWater;
-  if (reflectNow)
+  if (reflectNow) {
+    const mirrorStart = performance.now();
     mirror.render(
       renderer,
       scene,
@@ -1890,6 +1899,8 @@ renderer.setAnimationLoop((t) => {
         [willow, farWillow.geometry],
       ],
     );
+    measureCost("mirrorMs", mirrorStart);
+  }
   renderer.shadowMap.needsUpdate =
     frameNo++ %
       (detailRange <= 24 && !game.focus && game.activity !== "Combat"
@@ -1899,6 +1910,8 @@ renderer.setAnimationLoop((t) => {
   const submit = performance.now();
   renderer.render(scene, camera);
   measureCost("renderMs", submit);
+  measureCost("cpuMs", cpuStart);
+  recordScene(renderer.info);
   if (probe)
     Object.assign(probe, {
       vault: null,
@@ -2009,6 +2022,7 @@ renderer.setAnimationLoop((t) => {
       yaw,
       hour,
       day,
+      costs: costs(),
       memory: { ...renderer.info.memory },
       triangles: renderer.info.render.triangles,
       draws: renderer.info.render.calls,

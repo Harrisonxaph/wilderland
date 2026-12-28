@@ -148,6 +148,8 @@ export function depthView(w: World, scene: T.Scene, ground: T.Texture) {
       if (next.done) return next.value;
     } while (performance.now() < until);
   }
+  // Keep only the neighbouring interior across repeated first/second stair crossings.
+  let previous: { id: string; geometry: T.BufferGeometry } | undefined;
   let prepared:
     | {
         id: string;
@@ -199,10 +201,13 @@ export function depthView(w: World, scene: T.Scene, ground: T.Texture) {
       Math.hypot(p.x - camera.position.x, p.z - camera.position.z) > 0.64;
     if (vault !== plan) {
       vault = plan;
+      const reuse =
+        previous && previous.id === plan?.key ? previous.geometry : undefined;
+      if (reuse) previous = undefined;
       if (hall) {
-        if (prepared) prepared.geometry?.dispose();
+        previous?.geometry.dispose();
+        previous = { id: hall.userData.id, geometry: hall.geometry };
         hall.removeFromParent();
-        prepared = { id: hall.userData.id, geometry: hall.geometry };
       }
       hall = undefined;
       (plan ? inside : scene).add(hero);
@@ -226,7 +231,8 @@ export function depthView(w: World, scene: T.Scene, ground: T.Texture) {
         cistern.value = -4 * plan.far * plan.hand;
         axis.value = plan.anchors.boss.x;
         span.value = plan.hall * 4 - 0.48;
-        if (prepared?.id === plan.key) {
+        if (reuse) hall = build(plan.site, true, reuse, plan);
+        else if (prepared?.id === plan.key) {
           while (!prepared.geometry) prepare(plan.site);
           hall = build(plan.site, true, prepared.geometry, plan);
           prepared = undefined;
@@ -240,7 +246,16 @@ export function depthView(w: World, scene: T.Scene, ground: T.Texture) {
       return;
     }
     const site = w.ruins.at(p.x, p.z);
-    if (site && Math.hypot(p.x - site.x, p.z - site.z) < 24) prepare(site);
+    if (previous && (!site || Math.hypot(p.x - site.x, p.z - site.z) > 32)) {
+      previous.geometry.dispose();
+      previous = undefined;
+    }
+    if (
+      site &&
+      previous?.id !== site.id &&
+      Math.hypot(p.x - site.x, p.z - site.z) < 24
+    )
+      prepare(site);
     else if (
       prepared &&
       (!site || Math.hypot(p.x - site.x, p.z - site.z) > 32)

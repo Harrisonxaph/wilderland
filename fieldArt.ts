@@ -923,7 +923,10 @@ export function fieldArt(
         );
     };
     const mesh = new T.InstancedMesh(geo, mat, 12);
-    mesh.frustumCulled = false;
+    // Expand the local bind pose by the maximum leg displacement so the
+    // camera and directional light can reject whole off-axis herds safely.
+    geo.computeBoundingSphere();
+    geo.boundingSphere!.radius += 0.3;
     mesh.receiveShadow = true;
     mesh.castShadow = true;
     group.add(mesh);
@@ -940,7 +943,6 @@ export function fieldArt(
   const stones = (Object.keys(risks) as Zone[]).map((zone) => {
     const mesh = new T.InstancedMesh(terrainRisk(model(), zone), ground, 9);
     mesh.receiveShadow = true;
-    mesh.frustumCulled = false;
     group.add(mesh);
     return { mesh, zone };
   });
@@ -1518,6 +1520,7 @@ export function fieldArt(
       }
       mesh.visible = mesh.count > 0;
       if (mesh.count) {
+        mesh.computeBoundingSphere();
         mesh.instanceMatrix.needsUpdate = step.needsUpdate = true;
         mesh.instanceColor!.needsUpdate = true;
       }
@@ -1534,7 +1537,10 @@ export function fieldArt(
             mesh.setMatrixAt(mesh.count++, dot.matrix);
           }
       mesh.visible = !!mesh.count;
-      if (mesh.visible) mesh.instanceMatrix.needsUpdate = true;
+      if (mesh.visible) {
+        mesh.computeBoundingSphere();
+        mesh.instanceMatrix.needsUpdate = true;
+      }
     }
     const contact = !foes.depths.vault && foes.hazards.active;
     rim.visible = !!contact;

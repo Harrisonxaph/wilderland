@@ -1,6 +1,24 @@
 // Peaks per active two-second window. Render measures CPU submission,
 // not GPU completion. Never stall the renderer for synchronous readback.
-const peaks = { streamMs: 0, saveMs: 0, renderMs: 0 };
+const peaks = {
+  streamMs: 0,
+  saveMs: 0,
+  renderMs: 0,
+  entitiesMs: 0,
+  mirrorMs: 0,
+  cpuMs: 0,
+};
+const counts = { geometries: 0, textures: 0, draws: 0, triangles: 0 };
+export function recordScene(info: {
+  memory: { geometries: number; textures: number };
+  render: { calls: number; triangles: number };
+}) {
+  counts.geometries = Math.max(counts.geometries, info.memory.geometries);
+  counts.textures = Math.max(counts.textures, info.memory.textures);
+  counts.draws = Math.max(counts.draws, info.render.calls);
+  counts.triangles = Math.max(counts.triangles, info.render.triangles);
+}
+export const costs = () => ({ ...peaks });
 export function measureCost(key: keyof typeof peaks, start: number) {
   peaks[key] = Math.max(
     peaks[key],
@@ -49,6 +67,9 @@ export function frameMeter() {
     activities.clear();
     const sample = {
       ...peaks,
+      ...counts,
+      over50ms: timings.filter((ms) => ms > 50).length,
+      over100ms: timings.filter((ms) => ms > 100).length,
       activity: dominant,
       orientation,
       seconds: total,
@@ -59,7 +80,14 @@ export function frameMeter() {
       ratio,
       detailRange,
     };
-    peaks.streamMs = peaks.renderMs = peaks.saveMs = 0;
+    peaks.streamMs =
+      peaks.renderMs =
+      peaks.saveMs =
+      peaks.entitiesMs =
+      peaks.mirrorMs =
+      peaks.cpuMs =
+        0;
+    counts.geometries = counts.textures = counts.draws = counts.triangles = 0;
     measured += total;
     frames += count;
     worst = Math.min(worst, sample.fps);
@@ -179,7 +207,7 @@ export function governor() {
     headroom = !heavy && fps > 46 && p95ms < 29 ? headroom + 1 : 0;
     if (heavy) {
       detail = Math.max(24, detail - 7);
-      ratio = Math.max(Math.min(0.7, cap), ratio - (fps < 23 ? 0.2 : 0.1));
+      ratio = Math.max(Math.min(0.7, cap), ratio - (fps < 23 ? 0.15 : 0.1));
     } else if (headroom >= 4) {
       headroom = 0;
       if (detail < 38) detail = Math.min(38, detail + 7);

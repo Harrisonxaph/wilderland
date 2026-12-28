@@ -20,11 +20,11 @@ export function mirroredView() {
 }
 
 // Cache world bounds on regroup. Camera rotation changes only the visible
-// subset of non-casters. Keep the trunk and crown as a single visibility unit.
+// prefix. Keep the trunk and crown as a single visibility unit.
 export function distantInstances(
   groups: T.InstancedMesh[],
   wood: T.InstancedMesh,
-  rocks: T.InstancedMesh,
+  rocks?: T.InstancedMesh,
 ) {
   const entries: {
     mesh: T.InstancedMesh;
@@ -33,7 +33,22 @@ export function distantInstances(
     box: T.Box3;
     visible: boolean;
   }[] = [];
-  const batches = [...groups, wood, rocks];
+  const batches = rocks ? [...groups, wood, rocks] : [...groups, wood];
+  const cast = wood.castShadow;
+  // The hidden suffix is still needed by the directional light. Three submits
+  // the full instance buffer but draws the visible prefix outside shadow passes.
+  const sizes = batches.map((g) => {
+    const counts = { total: 0, view: 0 };
+    if (cast) {
+      g.onBeforeShadow = () => {
+        g.count = counts.total;
+      };
+      g.onAfterShadow = () => {
+        g.count = counts.view;
+      };
+    }
+    return counts;
+  });
   for (const g of batches) {
     g.frustumCulled = false;
     g.geometry.computeBoundingBox();
@@ -84,14 +99,21 @@ export function distantInstances(
     if (!dirty) return;
     dirty = false;
     for (const g of batches) g.count = 0;
-    for (let i = 0; i < total; i++) {
-      const { mesh, matrix, color, visible } = entries[i];
-      if (!visible) continue;
-      mesh.setColorAt(mesh.count, color);
-      mesh.setMatrixAt(mesh.count++, matrix);
-      if (mesh !== rocks) wood.setMatrixAt(wood.count++, matrix);
+    for (let pass = 0; pass < (cast ? 2 : 1); pass++) {
+      for (let i = 0; i < total; i++) {
+        const { mesh, matrix, color, visible } = entries[i];
+        if (visible !== (pass === 0)) continue;
+        mesh.setColorAt(mesh.count, color);
+        mesh.setMatrixAt(mesh.count++, matrix);
+        if (mesh !== rocks) wood.setMatrixAt(wood.count++, matrix);
+      }
+      if (!pass)
+        for (let k = 0; k < batches.length; k++)
+          sizes[k].view = batches[k].count;
     }
-    for (const g of batches) {
+    for (let k = 0; k < batches.length; k++) {
+      const g = batches[k];
+      sizes[k].total = g.count;
       if (!g.count) continue;
       for (const attr of [g.instanceMatrix, g.instanceColor]) {
         if (!attr) continue;
@@ -99,6 +121,7 @@ export function distantInstances(
         attr.addUpdateRange(0, g.count * attr.itemSize);
         attr.needsUpdate = true;
       }
+      g.count = sizes[k].view;
     }
   }
   return {

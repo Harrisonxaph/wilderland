@@ -484,7 +484,8 @@ export function settlementView(
     if (hidden) return;
     let dist = 256;
     ember.w = 0;
-    for (const q of local(life.home, p.x, p.z)) {
+    const neighbours = local(life.home, p.x, p.z);
+    for (const q of neighbours) {
       if (
         q.kind !== "fire" &&
         q.kind !== "lamp" &&
@@ -501,7 +502,7 @@ export function settlementView(
     }
     cutaway.value =
       !design &&
-      local(life.home, p.x, p.z).some(
+      neighbours.some(
         (q) =>
           q.kind === "foundation" &&
           Math.abs(q.x - p.x) < 2.06 &&

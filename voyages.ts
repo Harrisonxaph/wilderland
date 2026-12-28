@@ -244,6 +244,7 @@ export function voyages(
       );
   };
   const annals = archive(w, p, l, changes, scene, rock);
+  const hulls = new Map<string, T.BufferGeometry>();
   const boats = new Map<Ship, T.Mesh>(),
     coast = new Map<string, T.Mesh>();
   let islands: Isle[] = [],
@@ -579,7 +580,7 @@ export function voyages(
     inside = hidden;
     animatePets(dt, t);
     scan -= dt;
-    if (scan <= 0 || hidden) {
+    if ((!hidden && scan <= 0) || (hidden && events.length)) {
       events = hidden
         ? []
         : signals(w, p, time).filter((a) => !game.companionBlock(a.x, a.z));
@@ -614,13 +615,14 @@ export function voyages(
       if (!h || h.state === "packed" || range(h, p) > 66) continue;
       const sail = k === "cutter" && !h.reef;
       if (!m || m.userData.sail !== sail) {
-        if (m) {
-          m.removeFromParent();
-          m.geometry.dispose();
-        }
-        m = new T.Mesh(hull(k !== "raft", sail), material);
+        const key = sail ? "canvas" : k === "raft" ? "logs" : "planks";
+        if (!hulls.has(key)) hulls.set(key, hull(k !== "raft", sail));
+        if (!m) {
+          m = new T.Mesh(hulls.get(key), material);
+          scene.add(m);
+        } else m.geometry = hulls.get(key)!;
+
         m.userData.sail = sail;
-        scene.add(m);
         boats.set(k, m);
       }
       m.visible = true;
@@ -634,13 +636,14 @@ export function voyages(
     }
     const h = nav.hull;
     const near = events.find((a) => !changes[a.id] && range(a, p) < 6);
-    open.textContent = near
+    const caption = near
       ? happenings[near.kind][0]
       : h
         ? h.state === "underway"
           ? Math.round(nav.speed) + " m/s · " + h.hp + " ♥"
           : "Anchored"
         : (current()?.name ?? "Journey");
+    if (open.textContent !== caption) open.textContent = caption;
   }
   return {
     get events() {
