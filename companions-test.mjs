@@ -71,7 +71,9 @@ const q = readWorld(
   }),
 );
 assert.deepEqual(q.life.stable, l.stable);
+ewe.y = 0.3;
 revive(l);
+assert.deepEqual([ewe.x, ewe.y, ewe.z], [ewe.home.x, ewe.home.y, ewe.home.z]);
 assert(!active(l) && l.stable.ewe.name === "Pip");
 l.stable.ewe.order = "ride";
 assert(!validStable(l));

@@ -98,5 +98,30 @@ export function archipelago(
       ),
     );
   }
-  return { cell, nearby, sculpt };
+  function blocked(x: number, z: number, pad = 0) {
+    const s = cell(Math.floor(x / span), Math.floor(z / span));
+    if (!s) return false;
+    const a = Math.abs(x - s.x),
+      b = z - s.z;
+    if (s.kind === "grotto")
+      return a > 1.36 - pad && a < 4.62 + pad && Math.abs(b) < 5.8 + pad;
+    if (s.kind === "temple")
+      return (
+        Math.abs(a - 3) < 0.66 + pad &&
+        Math.abs(b - 4 * Math.round(b / 4)) < 0.7 + pad &&
+        Math.abs(b) < 5 + pad
+      );
+    return false;
+  }
+  function reserved(x: number, z: number) {
+    const s = cell(Math.floor(x / span), Math.floor(z / span));
+    return (
+      !!s &&
+      (Math.hypot(s.x - x, s.z - z) < 6.4 ||
+        (s.kind === "wreck" &&
+          Math.abs(x - s.x) < 4.4 &&
+          Math.abs(z - s.z - 9) < 2.5))
+    );
+  }
+  return { cell, nearby, sculpt, blocked, reserved };
 }

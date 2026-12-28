@@ -69,6 +69,7 @@ export function reachable(w: World, s: Isle) {
       const x = s.x + ((target.x - s.x) * i) / 36,
         z = s.z + ((target.z - s.z) * i) / 36,
         h = w.floorAt(x, z);
+      if (w.islands.blocked(x, z, 0.14)) return false;
       if (y > -0.92 && h > -0.92 && Math.abs(h - y) > 0.8) return false;
       if (target === route.cache || target === route.inscription) {
         if (h < 0.05) return false;
@@ -134,6 +135,13 @@ export function decipher(
   if (source === "journal" && site) c["journal:" + site.id] = forever;
   c["seaMap:" + target.id] = forever;
   return target.name + " · Chart added to Field notes";
+}
+export function salvage(w: World, l: Survival, p: Point, c: Changes, s: Isle) {
+  if (!l.hp || range(p, s) >= 2.6 || c["salvage:" + s.id]) return "";
+  c["salvage:" + s.id] = forever;
+  give(l, { brineGlass: 1, cord: 2 });
+  fragment(c, "drift:" + s.id);
+  return decipher(w, p, c, "journal", s);
 }
 export function trace(w: World, l: Survival, p: Point, c: Changes, s: Isle) {
   const id = s.id,

@@ -65,6 +65,7 @@ function secondary(
     y < w.surfaceAt(x, z) + 0.04 ||
     Math.hypot(x, z) < 5 ||
     w.history.clear(x, z) ||
+    w.islands?.reserved(x, z) ||
     w.land.clear(x, z) ||
     w.formations.clear(x, z) ||
     Math.hypot(x - w.grove.x, z - w.grove.z - 6) < 15.4
@@ -127,6 +128,7 @@ export function patchAt(
     y > 30 ||
     y < w.surfaceAt(x, z) + 0.02 ||
     w.history.clear(x, z) ||
+    w.islands?.reserved(x, z) ||
     w.land.clear(x, z) ||
     w.formations.clear(x, z) ||
     Math.hypot(x - w.grove.x, z - w.grove.z - 6) < 15.4

@@ -720,6 +720,7 @@ export function plan(
         if (
           w.ruins.clear(x, z, false, 20) ||
           w.history.clear(x, z) ||
+          w.islands?.reserved(x, z) ||
           w.land.clear(x, z) ||
           w.formations.clear(x, z)
         )

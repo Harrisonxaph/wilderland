@@ -138,7 +138,7 @@ export function campaign(
     stationChanged: () => home.refresh(),
     save,
     preview: (id, index = 0) => {
-      if (!id || !env?.land) {
+      if (!id || !env?.land || env.afloat) {
         art.preview();
         if (env) art.syncCamp(p, env.yaw);
         return 0;
@@ -148,7 +148,7 @@ export function campaign(
       return candidates.length;
     },
     station: (id, packed, index) => {
-      if (!env?.land) return false;
+      if (!env?.land || env.afloat) return false;
       const ok = packed
         ? pack(life, id, p)
         : deploy(life, id, world, p, env.yaw, env.nodes, index);
@@ -487,7 +487,7 @@ export function campaign(
     if (!e.detail && foes.cooldown === 0) attack();
   };
   function key(code: string) {
-    if (code === "KeyG") home.open();
+    if (code === "KeyG" && !env?.afloat) home.open();
     if (code === "KeyB") ui.show();
     if (code === "KeyF") interact();
     if (code === "Tab") cycle();
@@ -819,6 +819,7 @@ export function campaign(
       return tactics.menu.open || ui.kit.open || ui.fallen.open || home.paused;
     },
     herd: foes.herd,
+    signs: foes.signs,
     companionBlock: foes.companionBlock,
     assist: foes.assist,
     obscured: foes.obscured,

@@ -19,7 +19,7 @@ export type Friend = Position & {
   name: string;
   hp: number;
   food: number;
-  home: Point;
+  home: Position;
   order: Order;
   yaw: number;
   recovery: number;
@@ -54,7 +54,7 @@ export function validStable(l: Survival) {
       f.name.length > 0 &&
       f.name.length <= 24 &&
       f.home &&
-      [f.home.x, f.home.z, f.x, f.z, f.y, f.yaw].every(
+      [f.home.x, f.home.y, f.home.z, f.x, f.z, f.y, f.yaw].every(
         (v) => Number.isFinite(v) && Math.abs(v) < 1e7,
       ) &&
       [f.hp, f.food, f.recovery, f.wool].every(
@@ -130,7 +130,11 @@ export function friends(
   function home(f: Friend) {
     f.order = "home";
     if (!place(f, f.home))
-      Object.assign(f, f.home, { y: w.floorAt(f.home.x, f.home.z) });
+      Object.assign(f, {
+        x: f.home.x,
+        z: f.home.z,
+        y: w.floorAt(f.home.x, f.home.z),
+      });
   }
   function order(f: Friend, cmd: Order) {
     if (cmd === "home") {
@@ -138,6 +142,8 @@ export function friends(
       return "Returned home";
     }
     if (cmd === "stay") {
+      if (w.floorAt(f.x, f.z) < w.surfaceAt(f.x, f.z) - 0.12)
+        return "Choose dry land or send home";
       f.order = cmd;
       return "Waiting here";
     }
@@ -168,7 +174,7 @@ export function friends(
         x: f.x,
         y: f.y,
         z: f.z,
-        home: { x: f.x, z: f.z },
+        home: { x: f.x, y: f.y, z: f.z },
         order: "stay",
         hp: 100,
         food: 100,
@@ -214,6 +220,15 @@ export function friends(
       if (inside || ship || p.y < -0.45 || !f.food) f.order = "follow";
       else Object.assign(f, { x: p.x, z: p.z, y: p.y, yaw: yaw + Math.PI });
     }
+    if (ship && f) {
+      const side = f.kind === "horse" ? -0.96 : 0.84;
+      Object.assign(f, {
+        x: p.x + Math.sin(yaw) * side,
+        z: p.z + Math.cos(yaw) * side,
+        y: 0.3,
+        yaw: yaw + Math.PI,
+      });
+    }
     timer += dt;
     if (timer < 0.1) return;
     const t = Math.min(0.2, timer);
@@ -234,16 +249,7 @@ export function friends(
     }
     if (!f || inside) return;
     f.food = Math.max(0, f.food - t * (f.order === "ride" ? 0.13 : 0.055));
-    if (ship) {
-      const side = f.kind === "horse" ? -0.96 : 0.84;
-      Object.assign(f, {
-        x: p.x + Math.sin(yaw) * side,
-        z: p.z + Math.cos(yaw) * side,
-        y: 0.3,
-        yaw: yaw + Math.PI,
-      });
-      return;
-    }
+    if (ship) return;
     if (f.order === "ride") return;
     let enemy: Beast | undefined;
     if (f.order === "defend" && f.food && f.kind !== "ewe")

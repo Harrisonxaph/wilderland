@@ -1,4 +1,5 @@
 import {
+  encounter,
   expedition,
   keepers,
   beat,
@@ -11,6 +12,7 @@ import {
 import type { Layout } from "./depth.ts";
 import { guardians } from "./guardians.ts";
 import {
+  ranges,
   beasts,
   attacks,
   population,
@@ -401,6 +403,52 @@ export function encounters(
     if (!prior) c.grace = 2.5;
     next.push(prior ?? c);
   }
+  let flares: import("./happenings.ts").Flare[] = [];
+  function eventAnimals(p: Position, next: Beast[]) {
+    for (const a of flares) {
+      if (
+        distance(p, a) > 38 ||
+        !(a.kind === "elite" || a.kind === "migration")
+      )
+        continue;
+      const elite = a.kind === "elite";
+      if (
+        elite &&
+        settlementPieces(l.home, a.x, a.z).some(
+          (piece) => distance(piece, a) < 20,
+        )
+      )
+        continue;
+      for (let i = 0; i < (elite ? 1 : 3); i++) {
+        const id = "wander:" + a.id + ":" + i;
+        if (changes[id]) continue;
+        const prior = herd.get(id);
+        if (prior) {
+          next.push(prior);
+          continue;
+        }
+        const x = a.x + i * 1.8,
+          z = a.z - i,
+          y = w.floorAt(x, z);
+        if (
+          y < w.surfaceAt(x, z) + 0.1 ||
+          geometry.blocked(x, y, z, true) ||
+          (elite && Math.hypot(p.x - x, p.z - z) < 8)
+        )
+          continue;
+        const c = encounter(id, { x, z, y }, ranges[a.zone][elite ? 2 : 0]);
+        c.wolf = elite;
+        c.elite = elite;
+        c.siteUnit = elite;
+        c.grace = 3;
+        if (elite) {
+          c.hp = Math.round(c.hp * 1.45);
+          c.roaming = true;
+        } else c.goal = { x: x + 7, y, z: z - 4 };
+        next.push(c);
+      }
+    }
+  }
   function load(p: Position) {
     watch.trim(p);
     const next: Beast[] = [];
@@ -410,6 +458,7 @@ export function encounters(
       for (const c of next) herd.set(c.id, c);
       return;
     }
+    eventAnimals(p, next);
     const site = w.ruins.at(p.x, p.z);
     if (site && distance(site, p) < 42)
       for (const c of residents(site)) {
@@ -1580,6 +1629,9 @@ export function encounters(
     enter,
     depths,
     obscured: geometry.obscured,
+    signs: (events: typeof flares) => {
+      flares = events;
+    },
     impact: geometry.impact,
     companionBlock: (x: number, z: number) => geometry.blocked(x, 0, z, true),
     assist(c: Beast) {

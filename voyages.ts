@@ -1,4 +1,6 @@
-import { charts, decipher, scraps, trace, fragment } from "./cartography.ts";
+import { signals, collect, happenings, type Flare } from "./happenings.ts";
+import { signs } from "./signArt.ts";
+import { charts, decipher, scraps, trace, salvage } from "./cartography.ts";
 import { local } from "./settlement.ts";
 import * as T from "three";
 import { friends, names, active, type Pet } from "./companions.ts";
@@ -6,7 +8,6 @@ import { animal, model } from "./fieldArt.ts";
 import { hull } from "./living.ts";
 import {
   items,
-  give,
   type Survival,
   type Item,
   type Position,
@@ -102,6 +103,26 @@ function islandArt(w: World, s: Isle) {
     for (const a of [-1, 1])
       for (let i = -3; i <= 3; i++) {
         const z = i * 1.56;
+        const crest = 2.1 + 1.3 * Math.sin(i * 5 + a);
+        shape(
+          [
+            [a * 4.6, -0.4, z, 1.53, 1.72],
+            [a * 4.15, crest, z + 0.44, 1.16, 1.02],
+            [a * 3.6, crest + 0.89, z, 0.52, 0.61],
+          ],
+          i % 2 ? 0x666259 : stone,
+          7,
+        );
+        for (let v = 0; v < 4; v++) {
+          const offset = z + 0.23 * v;
+          r(
+            [a * 3.5, 5.5, offset],
+            [a * 4.52, 4.13 + 0.84 * Math.sin(i + v), offset + 0.2],
+            0.11,
+            v % 2 ? 0x567046 : 0x394d30,
+            0.024,
+          );
+        }
         shape(
           [
             [a * 3, -0.3, z, 1.75, 1.9],
@@ -139,8 +160,13 @@ export function voyages(
   reset: () => void,
   game: ReturnType<typeof import("./campaign.ts").campaign>,
   hero: T.Group,
+  grain: T.Texture,
+  dive: () => void,
 ) {
   const nav = navigation(w, l, p);
+  const effects = signs(scene);
+  let events: Flare[] = [],
+    scan = 0;
   const pets = friends(w, l, p, game.companionBlock);
   const animals: T.Mesh[] = [],
     skins = new Map<Pet, T.BufferGeometry>();
@@ -197,6 +223,23 @@ export function voyages(
     vertexColors: true,
     side: T.DoubleSide,
   });
+  // Reuse the terrain grain on merged coastal meshes without UV seams.
+  const rock = material.clone();
+  rock.onBeforeCompile = (shader) => {
+    shader.uniforms.strata = { value: grain };
+    shader.vertexShader =
+      "varying vec3 coastPos;\n" +
+      shader.vertexShader.replace(
+        "#include <begin_vertex>",
+        "#include <begin_vertex>\ncoastPos=position;",
+      );
+    shader.fragmentShader =
+      "uniform sampler2D strata;varying vec3 coastPos;\n" +
+      shader.fragmentShader.replace(
+        "#include <color_fragment>",
+        "#include <color_fragment>\nvec2 uvRock=coastPos.xy+vec2(.61,-.37)*coastPos.z;vec3 chip=texture2D(strata,uvRock*.18).rgb;diffuseColor.rgb*=clamp(.88+(chip.r-.5)*.84+(chip.g-.48)*.77,.45,1.38);",
+      );
+  };
   const boats = new Map<Ship, T.Mesh>(),
     coast = new Map<string, T.Mesh>();
   let islands: Isle[] = [],
@@ -286,10 +329,7 @@ export function voyages(
       );
       if (range(p, s) < 2.6 && !changes["salvage:" + s.id])
         button("Salvage sea chest", () => {
-          changes["salvage:" + s.id] = Number.MAX_SAFE_INTEGER;
-          give(l, { brineGlass: 1, cord: 2 });
-          fragment(changes, "drift:" + s.id);
-          const note = decipher(w, p, changes, "journal", s);
+          const note = salvage(w, l, p, changes, s);
           say("Glass, lashings and lost journal · " + note);
         });
     }
@@ -338,6 +378,12 @@ export function voyages(
             nav.command(k, "reef"),
           );
         button("Disembark", nav.leave);
+        button("Dive", () => {
+          nav.leave();
+          dive();
+          save();
+          panel.close();
+        });
       }
       if (h.state !== "packed")
         button("Recover to pack", () => nav.command(k, "recover"));
@@ -356,6 +402,21 @@ export function voyages(
           button("Stow " + items[id].name + " ×" + l.bag[id], () => {
             if (!hold(l, k, id, 1, p)) say("Hold full");
           });
+    }
+  });
+  pages.set("Signs", () => {
+    const next = events.filter((a) => !changes[a.id] && range(a, p) < 32);
+    if (!next.length)
+      line(
+        "Listen for migrating herds and watch for sparks, petals and strange lights. Signs pass with the hours.",
+      );
+    for (const a of next) {
+      const [name, story, label] = happenings[a.kind];
+      line(name + " · " + story);
+      if (range(a, p) < 3.4)
+        button(label, () =>
+          say(collect(a, l, p, clock, changes) || "The sign is fading"),
+        );
     }
   });
   pages.set("Charts", () => {
@@ -437,8 +498,12 @@ export function voyages(
       });
       button("Feed", () => say(pets.feed(f.kind)));
       button("Set home here", () => {
-        if (p.y >= 0 && !nav.active && !game.companionBlock(p.x, p.z)) {
-          f.home = { x: p.x, z: p.z };
+        if (
+          w.floorAt(p.x, p.z) >= w.surfaceAt(p.x, p.z) &&
+          !nav.active &&
+          !game.companionBlock(p.x, p.z)
+        ) {
+          f.home = { x: p.x, y: w.floorAt(p.x, p.z), z: p.z };
           say("Home assigned");
         } else say("Choose clear land near a pen or house");
       });
@@ -486,6 +551,15 @@ export function voyages(
     storm = rain;
     inside = hidden;
     animatePets(dt, t);
+    scan -= dt;
+    if (scan <= 0 || hidden) {
+      events = hidden
+        ? []
+        : signals(w, p, time).filter((a) => !game.companionBlock(a.x, a.z));
+      game.signs(events);
+      scan = hidden ? 0 : 0.45;
+    }
+    effects(events, time, t, changes);
     open.hidden = !l.hp;
     const key = Math.floor(p.x / 12) + "," + Math.floor(p.z / 12);
     if (last !== key) {
@@ -499,7 +573,7 @@ export function voyages(
         }
       for (const s of islands)
         if (!coast.has(s.id)) {
-          const m = new T.Mesh(islandArt(w, s), material);
+          const m = new T.Mesh(islandArt(w, s), rock);
           m.position.set(s.x, 0, s.z);
           m.castShadow = m.receiveShadow = true;
           scene.add(m);
@@ -532,11 +606,30 @@ export function voyages(
       );
     }
     const h = nav.hull;
-    open.textContent = h
-      ? h.state === "underway"
-        ? Math.round(nav.speed) + " m/s · " + h.hp + " ♥"
-        : "Anchored"
-      : (current()?.name ?? "Journey");
+    const near = events.find((a) => !changes[a.id] && range(a, p) < 6);
+    open.textContent = near
+      ? happenings[near.kind][0]
+      : h
+        ? h.state === "underway"
+          ? Math.round(nav.speed) + " m/s · " + h.hp + " ♥"
+          : "Anchored"
+        : (current()?.name ?? "Journey");
   }
-  return { pets, panel, nav, update, pages, line, button, say, current };
+  return {
+    get events() {
+      return events;
+    },
+    get gale() {
+      return events.some((a) => a.kind === "veil" && range(a, p) < 32);
+    },
+    pets,
+    panel,
+    nav,
+    update,
+    pages,
+    line,
+    button,
+    say,
+    current,
+  };
 }

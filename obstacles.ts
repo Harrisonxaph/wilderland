@@ -104,6 +104,8 @@ export function obstacles(w: World, l: Survival, changes: Changes) {
   ) {
     if (masonry(x, y, z, feet)) return true;
     if (vault) return false;
+    if (w.islands?.blocked(x, z, feet ? 0.16 : 0) && (feet || y < 5.1))
+      return true;
     if (obstructs(l.home, x, y, z, feet)) return true;
     const local = cells.get(cell(Math.floor(x / 4), Math.floor(z / 4)));
     if (local)

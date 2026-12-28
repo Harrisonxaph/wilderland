@@ -1346,7 +1346,12 @@ export function revive(l: Survival) {
       if (h.state === "underway") h.state = "anchored";
   for (const pet of Object.values(l.stable ?? {}))
     if (!["home", "stay"].includes(pet.order))
-      Object.assign(pet, pet.home, { order: "home" });
+      Object.assign(pet, {
+        x: pet.home.x,
+        y: pet.home.y,
+        z: pet.home.z,
+        order: "home",
+      });
   delete l.gear.vessel;
   l.hp = 85;
   l.food = 54;

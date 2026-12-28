@@ -895,6 +895,11 @@ const trip = voyages(
   clearInput,
   game,
   hero,
+  groundMap,
+  () => {
+    nudge = 0.65;
+    stroke = 1;
+  },
 );
 const sensitivity = touchPreferences();
 log.data.life = game.life;
@@ -1102,7 +1107,20 @@ renderer.setAnimationLoop((t) => {
   const vault = under.current;
   const q = vault ? under.local(p.x, p.z) : undefined;
   const room = q ? vault?.cell(q.x, q.z)?.room : undefined;
-  if (!cave && !vault) landscape.resolve(p, priorX, priorZ);
+  if (!cave && !vault) {
+    landscape.resolve(p, priorX, priorZ);
+    if (
+      world.islands.blocked(p.x, p.z, 0.14) &&
+      !world.islands.blocked(priorX, priorZ, 0.14)
+    ) {
+      if (!world.islands.blocked(p.x, priorZ, 0.14)) p.z = priorZ;
+      else if (!world.islands.blocked(priorX, p.z, 0.14)) p.x = priorX;
+      else {
+        p.x = priorX;
+        p.z = priorZ;
+      }
+    }
+  }
   sprintRecovery = sprinting ? 0.55 : Math.max(0, sprintRecovery - dt);
   if (sprinting)
     game.life.energy = Math.max(
@@ -1176,8 +1194,7 @@ renderer.setAnimationLoop((t) => {
   const here = landscape.locate(p, detailRange < 32, !!cave || !!vault);
 
   body.position.z = -sin(body.rotation.x) * prone;
-  dive.hidden = !swimming;
-  rise.hidden = !swimming;
+  dive.hidden = rise.hidden = !swimming || sailing;
   const region = vault?.site.zone ?? world.zone(p.x, p.z, groundY);
   const district =
     !vault && !cave && world.ruins.clear(p.x, p.z, true)
@@ -1362,6 +1379,8 @@ renderer.setAnimationLoop((t) => {
     // clears the terrain. Protect the lower torso on the new steep walls.
     const wall = !vault && !cave && world.land.cliff(p.x, p.z) > 0.1;
     const targetY = p.y + (wall ? 0.38 : 1.6);
+    const vx = camera.position.x - p.x,
+      vz = camera.position.z - p.z;
     const steps = wall ? 16 : 8;
     for (let i = 1; i < steps; i++) {
       const k = i / steps;
@@ -1369,6 +1388,15 @@ renderer.setAnimationLoop((t) => {
         p.x + (camera.position.x - p.x) * k,
         p.z + (camera.position.z - p.z) * k,
       );
+      if (world.islands.blocked(p.x + vx * k, p.z + vz * k, 0.06)) {
+        const d = Math.max(0.08, k - 0.65 / steps);
+        camera.position.set(
+          p.x + vx * d,
+          p.y + 1.6 + (camera.position.y - p.y - 1.6) * d,
+          p.z + vz * d,
+        );
+        break;
+      }
       camera.position.y = max(
         camera.position.y,
         targetY + (h + (wall ? 0.32 : 0.23) - targetY) / k,
@@ -1461,7 +1489,11 @@ renderer.setAnimationLoop((t) => {
     reduce.matches,
     fixture,
   );
-  rough = front.rain;
+  if (trip.gale && !cave && !vault) {
+    front.mist = Math.max(front.mist, 0.29);
+    front.aurora = Math.max(front.aurora, 0.78);
+  }
+  rough = trip.gale ? Math.max(0.55, front.rain) : front.rain;
   trip.update(
     dt,
     yaw,

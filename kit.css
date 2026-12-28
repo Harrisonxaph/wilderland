@@ -1420,12 +1420,81 @@ body.siting > :not(canvas):not(#kit) {
 #kit .departure button{min-height:44px;width:auto;padding:0 14px}
 #kit .plans>div:has(>[data-make][hidden]){display:none}
 #kit .plans [data-make],#ready .plans [data-make]{width:100%}
-#roam{position:fixed;left:var(--x);top:calc(var(--y) + 169px);z-index:4;min-height:41px;max-width:38vw;padding:6px 14px;font:15px Georgia;background:#132d31de;color:#ffe6af;border:1px solid #e5c88f99;border-radius:23px}
-#journey{width:min(480px,92vw);max-height:84dvh;padding:18px;background:linear-gradient(145deg,#193839,#0a1e26);color:var(--cream);border:1px solid #d9b271;border-radius:16px;overflow:auto}
-#journey,#journey *{touch-action:pan-y}
-#journey::backdrop{background:#0b171d99}
-#journey h2{display:inline-block;color:var(--gold);font:25px Georgia;margin:4px 16px 10px 0}
-#journey p{font:16px/1.44 Georgia;margin:10px 0}
-#journey button,#journey input{display:inline-block;position:static;background:#203f42;color:var(--cream);min-height:44px;height:auto;width:auto;padding:7px 11px;margin:3px;border:1px solid #d4bf8b80;font:15px Georgia;border-radius:10px}
-#journey button.chosen{background:#846435}
-@media(max-height:420px){#roam{top:calc(var(--y) + 160px);font-size:13px;padding:4px 10px}}
+#roam {
+  position: fixed;
+  width: auto;
+  height: 42px;
+  white-space: nowrap;
+  overflow: hidden;
+  left: var(--x);
+  top: calc(var(--y) + 169px);
+  z-index: 4;
+  min-height: 41px;
+  max-width: 38vw;
+  padding: 6px 14px;
+  font: 15px Georgia;
+  background: #132d31de;
+  color: #ffe6af;
+  border: 1px solid #e5c88f99;
+  border-radius: 23px;
+}
+#journey {
+  width: min(480px, 92vw);
+  max-height: 84dvh;
+  padding: 18px;
+  background: linear-gradient(145deg, #193839, #0a1e26);
+  color: var(--cream);
+  border: 1px solid #d9b271;
+  border-radius: 16px;
+  overflow: auto;
+}
+#journey,
+#journey * {
+  touch-action: pan-y;
+}
+#journey input {
+  user-select: text;
+  -webkit-user-select: text;
+  max-width: 95%;
+}
+#roam[hidden] {
+  display: none;
+}
+#journey::backdrop {
+  background: #0b171d99;
+}
+#journey h2 {
+  display: inline-block;
+  color: var(--gold);
+  font: 25px Georgia;
+  margin: 4px 16px 10px 0;
+}
+#journey p {
+  font: 16px/1.44 Georgia;
+  margin: 10px 0;
+}
+#journey button,
+#journey input {
+  display: inline-block;
+  position: static;
+  background: #203f42;
+  color: var(--cream);
+  min-height: 44px;
+  height: auto;
+  width: auto;
+  padding: 7px 11px;
+  margin: 3px;
+  border: 1px solid #d4bf8b80;
+  font: 15px Georgia;
+  border-radius: 10px;
+}
+#journey button.chosen {
+  background: #846435;
+}
+@media (max-height: 420px) {
+  #roam {
+    top: calc(var(--y) + 160px);
+    font-size: 13px;
+    padding: 4px 10px;
+  }
+}
