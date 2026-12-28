@@ -1,3 +1,4 @@
+import { voyages } from "./voyages.ts";
 import { touchPreferences } from "./controls.ts";
 import { settlementWeather } from "./settlementWeather.ts";
 import { hoofprints } from "./art.ts";
@@ -635,6 +636,7 @@ el("#pause").onclick = () => {
 el("#resume").onclick = () => menu.close();
 onkeydown = (e) => {
   if (
+    trip.panel.open ||
     game.paused ||
     menu.open ||
     book.open ||
@@ -879,6 +881,19 @@ const game = campaign(
     Object.assign(log.data, under.save(p));
   },
 );
+let rough = 0;
+const trip = voyages(
+  world,
+  game.life,
+  p,
+  log.data.changes,
+  scene,
+  () => {
+    Object.assign(log.data, { x: p.x, z: p.z }, under.save(p));
+    log.save();
+  },
+  clearInput,
+);
 const sensitivity = touchPreferences();
 log.data.life = game.life;
 const landscape = living(scene, world, game.life, log.data.changes, hero);
@@ -902,13 +917,15 @@ let viewingSite = false;
 renderer.setAnimationLoop((t) => {
   clock.update();
   sound.pause(
-    game.paused ||
+    trip.panel.open ||
+      game.paused ||
       menu.open ||
       book.open ||
       document.querySelector<HTMLDialogElement>("#backups")!.open,
   );
   if (document.hidden) return;
   if (
+    trip.panel.open ||
     game.paused ||
     menu.open ||
     book.open ||
@@ -1005,21 +1022,28 @@ renderer.setAnimationLoop((t) => {
   const slope = floorAt(p.x + dx * step, p.z + dz * step) - floorAt(p.x, p.z);
   const gear = game.life.gear;
   const pace = swimming
-    ? !depth && gear.vessel && !travel.current
-      ? gear.vessel === "boat"
-        ? 1.43
-        : 1.04
-      : gear.case
-        ? 0.68
-        : 0.52
+    ? gear.case
+      ? 0.68
+      : 0.52
     : (gear.travel === "staff" ? 1.12 : 1) /
       (1 +
         (Math.max(0, slope) / Math.max(0.001, step)) *
           (gear.travel === "rope" ? 0.13 : 0.45));
   const priorX = p.x,
     priorZ = p.z;
-  p.x += dx * step * pace;
-  p.z += dz * step * pace;
+  const helm = trip.nav.step(
+    dx,
+    dz,
+    yaw,
+    dt,
+    dayIndex * 24 + hour,
+    rough,
+    !!(under.current || travel.current || depth),
+  );
+  if (!helm) {
+    p.x += dx * step * pace;
+    p.z += dz * step * pace;
+  }
   // Warm the outdoor tiles near the exit, including a cold start from an interior save.
   const streamStart = performance.now();
   const loaded =
@@ -1124,7 +1148,13 @@ renderer.setAnimationLoop((t) => {
         travel,
       )
     : 0;
-  const sailing = !!(gear.vessel && swimming && !depth && !cave);
+  if (helm && (!swimming || depth || cave)) trip.nav.leave();
+  const sailing = !!trip.nav.active;
+  if (sailing && trip.nav.hull) {
+    trip.nav.hull.x = p.x;
+    trip.nav.hull.z = p.z;
+    hero.rotation.y = trip.nav.hull.yaw;
+  }
   const submerged = depth >= 0.56;
   const far = submerged ? 39 : 550;
   if (camera.far !== far) {
@@ -1161,9 +1191,11 @@ renderer.setAnimationLoop((t) => {
         : diveInput > 0 && !depth
           ? " · Too shallow"
           : sailing
-            ? gear.vessel === "boat"
-              ? " · Rowing"
-              : " · Raft"
+            ? gear.vessel === "cutter"
+              ? " · Cutter"
+              : gear.vessel === "boat"
+                ? " · Rowing"
+                : " · Raft"
             : " · Swimming"
       : "");
   if (name !== zoneName) {
@@ -1414,6 +1446,15 @@ renderer.setAnimationLoop((t) => {
     reduce.matches,
     fixture,
   );
+  rough = front.rain;
+  trip.update(
+    dt,
+    yaw,
+    dayIndex * 24 + hour,
+    rough,
+    seconds,
+    !!(vault || cave || depth),
+  );
   game.animate(
     dt,
     {
@@ -1428,14 +1469,17 @@ renderer.setAnimationLoop((t) => {
       shade: nearby.some(
         (o) => o.tree && Math.abs(o.x - p.x) < 2.6 && Math.abs(o.z - p.z) < 2.6,
       ),
-      swimming,
+      swimming: swimming && !sailing,
+      afloat: sailing,
       submerged,
       vault,
       cave: !!cave || !!vault,
       moving: !!speed,
       sprinting,
       sprintRecovery: !!sprintRecovery,
-      land: !vault && !cave && !jump && !swimming && groundY >= surface - 0.08,
+      land:
+        sailing ||
+        (!vault && !cave && !jump && !swimming && groundY >= surface - 0.08),
       nodes: fieldNodes,
       resources,
     },

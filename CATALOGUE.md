@@ -84,7 +84,7 @@ Select a tied fly in Inventory while the fly rod is equipped to catch any one of
 | Willow recurve | Shell arrows | 20 | 5 | 17 | 0.49 |
 | Willow recurve | Steel bodkins | 32 | 11 | 13 | 0.49 |
 
-## All 94 recipes
+## All 95 recipes
 
 Recovered designs appear with their rare ingredient or finished item. See the [keeper guide](PHASE6.md) for sources. Station recipes make portable equipment. Building the permanent version uses the same inputs. A plus sign in the station column indicates a fitted upgrade.
 
@@ -109,8 +109,9 @@ Recovered designs appear with their rare ingredient or finished item. See the [k
 | 1 × Quartz diving mask | 1 × Quartz, 1 × Pine resin | Workbench | Clearer water, faster dives and protection from drifting fumes below ground |
 | 1 × Waterproof satchel | 2 × Fibre, 1 × Pine resin | Workbench | Keeps supplies dry · swim faster |
 | 1 × Traveller’s bedroll | 2 × Fibre, 1 × Waxed lashings | Workbench | Rest briefly on land from Inventory |
+| 1 × Reed-sail cutter | 5 × Timber, 2 × Oak heartwood, 2 × Willow stave | Workbench | Raise sail for a following wind · 64 cargo |
 | 1 × Spruce raft | 2 × Spruce billet, 1 × Waxed lashings | Workbench | Floats on deep water · dive to dismount |
-| 1 × Oak rowing boat | 2 × Oak heartwood, 1 × Bronze, 1 × Pine resin | Workbench | Fast passage in deep water · dive to dismount |
+| 1 × Oak fishing boat | 2 × Oak heartwood, 1 × Bronze, 1 × Pine resin | Workbench | Fast passage in deep water · dive to dismount |
 | 1 × Amethyst loupe | 1 × Amethyst, 1 × Quartz | Workbench | Spot extra quartz while mining shellstone or quartz |
 | 4 × Fish fertiliser | 1 × River fish, 1 × Wild herbs | By hand | Enrich living crops for a larger harvest |
 | 3 × Whetstone | 2 × Stone, 1 × Flint flakes | Workbench | Polished stone for pack repairs |
@@ -256,9 +257,9 @@ Recovered designs appear with their rare ingredient or finished item. See the [k
 | Living cinder | Heart of a great keeper · forge or still | Cinder edge, Dawn draught |
 | Loop snare | Briefly restrain an animal passing through | — |
 | Oak grip | Stronger impact, +2 stamina per swing | — |
-| Oak heartwood | Tough hardwood · woodland oak and field oak | Oak longbow, Bronze pick, Forge bellows, Oak rowing boat |
+| Oak heartwood | Tough hardwood · woodland oak and field oak | Oak longbow, Bronze pick, Forge bellows, Reed-sail cutter, Oak fishing boat |
 | Orchard apple | +16 food · +3 health · +24 stamina | Orchard hotpot |
-| Pine resin | Shore pine or woodland fir · seal arrows and armour | Bronze scale coat, Willow recurve, Barkskin tincture, Trail incense, Waxed lashings, Starflower oil, Pine torch, Fishing waders, Quartz diving mask, Waterproof satchel, Oak rowing boat |
+| Pine resin | Shore pine or woodland fir · seal arrows and armour | Bronze scale coat, Willow recurve, Barkskin tincture, Trail incense, Waxed lashings, Starflower oil, Pine torch, Fishing waders, Quartz diving mask, Waterproof satchel, Oak fishing boat |
 | Quartz | Meadow deposits · alchemy | Herbal still, Sun cordial, Copper condenser, Frost ward, Quartz diving mask, Amethyst loupe, Dawn staff |
 | Quartz signet | Reduce Dawn staff costs by 3 | — |
 | Reed call | Bring grazing animals closer | — |
@@ -282,7 +283,7 @@ Recovered designs appear with their rare ingredient or finished item. See the [k
 | Sun flax | Hearthfield weave · field medicine and baking | Sunbread |
 | Tide bass | Coastal banks · best in rain | Coastal chowder |
 | Tide cape | Light scutes reduce spit and speed swimming | — |
-| Timber | Cut trees with a hatchet. | Campfire, Workbench, Stone forge, Herbal still, Copper reel, Arrows, Shell arrows, Hunting bow, Iron bar, Iron sword, Iron hatchet, Iron pick, Copper bar, Bronze draw axe, Charcoal, Fire bow, Bronze expedition lantern, Pine torch, Split firewood, Ash spear, Oak roundshield, Bearded axe, Dawn staff |
+| Timber | Cut trees with a hatchet. | Campfire, Workbench, Stone forge, Herbal still, Copper reel, Arrows, Shell arrows, Hunting bow, Iron bar, Iron sword, Iron hatchet, Iron pick, Copper bar, Bronze draw axe, Charcoal, Fire bow, Bronze expedition lantern, Pine torch, Reed-sail cutter, Split firewood, Ash spear, Oak roundshield, Bearded axe, Dawn staff |
 | Tin sand | Washed from bog iron · alloy with copper | Bronze |
 | Tooth | Hunting charms | — |
 | Tooth pendant | Recover 5 stamina on a kill | — |
@@ -295,7 +296,7 @@ Recovered designs appear with their rare ingredient or finished item. See the [k
 | Wildflower honey | +16 food · +5 health · +18 stamina | Honeyed herbal tea |
 | Willow grip | Faster recovery, reduced impact | — |
 | Willow rod | Fish from dry land · accepts berry bait | — |
-| Willow stave | Flexible marsh wood · tackle and recurve limbs | Willow spinner, Willow recurve, Willow picking basket, Walking staff |
+| Willow stave | Flexible marsh wood · tackle and recurve limbs | Willow spinner, Willow recurve, Willow picking basket, Walking staff, Reed-sail cutter |
 | Winter cape | Warm fur and horn clasp | — |
 
 ## Additional buildings and furnishings

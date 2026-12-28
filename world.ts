@@ -2,6 +2,7 @@ import { colossi } from "./colossi.ts";
 import { remains } from "./remains.ts";
 import { districts } from "./depth.ts";
 import { traces } from "./traces.ts";
+import { archipelago } from "./archipelago.ts";
 import { landforms } from "./landforms.ts";
 import { geology } from "./geology.ts";
 import { watershed } from "./rivers.ts";
@@ -309,7 +310,18 @@ export function generate(
       giants.collide(p);
     },
   };
-  const settled = (x: number, z: number) => ruins.grade(x, z, height(x, z));
+  const islands = archipelago(
+    hash,
+    height,
+    level,
+    (x, z) =>
+      formations.nearby(x, z, 42).length > 0 ||
+      original.nearby(x, z, 27, true).length > 0 ||
+      ruins.clear(x, z, false, 29) ||
+      land.clear(x, z),
+  );
+  const settled = (x: number, z: number) =>
+    islands.sculpt(x, z, ruins.grade(x, z, height(x, z)));
   const settledFloor = (x: number, z: number, sample = settled) =>
     floorAt(x, z, sample);
   // Check sites against the same seeded resources used by the chunk builder.
@@ -392,6 +404,7 @@ export function generate(
   return {
     hash,
     noise,
+    islands,
     height: settled,
     zone,
     floorAt: settledFloor,

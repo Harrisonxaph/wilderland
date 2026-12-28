@@ -134,6 +134,12 @@ function fishingPlan(
     bait || spinner
       ? { [id]: match ? 2 : 1, ...(reel ? { fish: 1 } : {}) }
       : { fish: reel ? 2 : 1 };
+  if (
+    l.gear.vessel === "boat" &&
+    l.fleet?.boat?.state === "anchored" &&
+    Math.hypot(l.fleet.boat.x - t.x, l.fleet.boat.z - t.z) < 7
+  )
+    loot.fish = (loot.fish ?? 0) + 1;
   return {
     bait,
     match,

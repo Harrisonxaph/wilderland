@@ -52,6 +52,7 @@ type Context = {
   moving: boolean;
   sprinting: boolean;
   sprintRecovery: boolean;
+  afloat?: boolean;
   land: boolean;
   nodes: NodeData[];
   resources?: ReturnType<typeof resourceWindow>;
@@ -114,7 +115,7 @@ export function campaign(
     );
   }
   const ui = interfaceKit(life, p, {
-    land: () => !!env?.land,
+    land: () => !!env?.land && !env.afloat,
     makeCamp: () => {
       if (!calm()) return "Move away from enemies first";
       resting = 3;
@@ -132,7 +133,8 @@ export function campaign(
       cave: !!env?.cave,
     }),
     pause,
-    build: () => home.open(),
+    build: () =>
+      env?.afloat ? ui.notice("Disembark before building") : home.open(),
     stationChanged: () => home.refresh(),
     save,
     preview: (id, index = 0) => {
@@ -231,6 +233,11 @@ export function campaign(
     targets = [];
     index = 0;
     if (!env?.land || !env.resources) return;
+    if (env.afloat) {
+      const spot = catchSpot(world, p, env.yaw, changes, foes.impact);
+      if (spot) targets = [spot];
+      return;
+    }
     const resources = env.resources.nearby(p, 2.95, changes);
     for (const n of env.nodes)
       if (

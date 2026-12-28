@@ -9,7 +9,7 @@ import type { Position, Survival } from "./provisions.ts";
 import type { Beast } from "./encounters.ts";
 import type { Patch } from "./resources.ts";
 const { sin, cos, hypot } = Math;
-function hull(boat: boolean) {
+export function hull(boat: boolean, sail = false) {
   const { block, shape, rod, finish } = model();
   const oak = 0xae6839,
     dark = 0x5b3826;
@@ -48,6 +48,27 @@ function hull(boat: boolean) {
       for (let i = -3; i <= 3; i++)
         block(i * 0.267, 0.11, z, 0.067, 0.25, 0.17, 0xeac88e);
     }
+  }
+  if (sail) {
+    rod([0, 0.1, -0.66], [0, 3.96, -0.66], 0.079, dark, 0.049);
+    for (const side of [-1, 1]) {
+      rod([0, 3.63, -0.66], [side * 0.78, 0.31, 0.43], 0.017, 0xd1b982);
+      block(side * 0.63, 0.45, 0.86, 0.16, 0.22, 0.55, dark);
+    }
+    for (let j = 0; j < 10; j++) {
+      const r = j * 0.1;
+      const a = 0.95 - r * 0.84;
+      block(
+        0.12,
+        1.42 + j * 0.23,
+        -0.71 - Math.sin(r * Math.PI) * 0.29,
+        2 * a,
+        0.235,
+        0.056,
+        j === 2 || j === 7 ? 0x963f31 : 0xedd6a0,
+      );
+    }
+    rod([-0.96, 1.39, -0.72], [1.18, 1.39, -0.72], 0.045, oak);
   }
   return finish();
 }
@@ -365,8 +386,8 @@ export function living(
   ) {
     const gear = life.gear,
       flame = life.effects?.light || life.effects?.torchlight;
-    boat.visible = sailing && gear.vessel === "boat";
-    raft.visible = sailing && !boat.visible;
+    boat.visible = sailing && !life.fleet && gear.vessel === "boat";
+    raft.visible = sailing && !life.fleet && !boat.visible;
     for (const m of [boat, raft])
       if (m.visible) {
         m.position.y = -0.19 + 0.037 * sin(t * 2.7);

@@ -374,6 +374,12 @@ export const items = {
     "Cook on land away from the hearth",
     "cook",
   ),
+  cutter: item(
+    "Reed-sail cutter",
+    "log",
+    "Raise sail for a following wind · 64 cargo",
+    "vessel",
+  ),
   raft: item(
     "Spruce raft",
     "log",
@@ -381,7 +387,7 @@ export const items = {
     "vessel",
   ),
   boat: item(
-    "Oak rowing boat",
+    "Oak fishing boat",
     "log",
     "Fast passage in deep water · dive to dismount",
     "vessel",
@@ -676,6 +682,7 @@ export type PackingList = {
   element?: Element;
 };
 export type Survival = TradeState & {
+  fleet?: import("./marine.ts").Fleet;
   recovered?: Item[];
   pattern?: Item;
   catches?: {
@@ -877,6 +884,7 @@ export function restore(raw?: Survival): Survival {
           : clamp(raw[k]);
   if (Number.isSafeInteger(raw.harvests) && raw.harvests >= 0)
     life.harvests = raw.harvests;
+  if (raw.fleet) life.fleet = structuredClone(raw.fleet);
   remember(life, life.bag);
   for (const piece of life.home?.pieces ?? [])
     if (piece.store) remember(life, piece.store);
@@ -1008,6 +1016,7 @@ export const recipes: Recipe[] = [
   make("Fieldcraft", "caseBag", { fiber: 2, pitch: 1 }, "bench"),
   make("Fieldcraft", "roll", { fiber: 2, cord: 1 }, "bench"),
   make("Smithing", "stove", { ingot: 1, flint: 1 }, "forge"),
+  make("Fieldcraft", "cutter", { log: 5, oakHeart: 2, willow: 2 }, "bench"),
   make("Fieldcraft", "raft", { spruce: 2, cord: 1 }, "bench"),
   make("Fieldcraft", "boat", { oakHeart: 2, bronze: 1, pitch: 1 }, "bench"),
   make("Fieldcraft", "lens", { crystal: 1, quartz: 1 }, "bench"),
@@ -1330,6 +1339,10 @@ export function endure(
 }
 export function revive(l: Survival) {
   l.effects = { respite: 10 };
+  if (l.fleet)
+    for (const h of Object.values(l.fleet))
+      if (h.state === "underway") h.state = "anchored";
+  delete l.gear.vessel;
   l.hp = 85;
   l.food = 54;
   l.energy = 100;
