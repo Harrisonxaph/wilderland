@@ -1,6 +1,18 @@
-# Wilderland · Phase 6.6
+# Wilderland · Phase 7 release candidate
 
 Open [the production game](https://wilderland-three.vercel.app/) in a WebGL 2 browser. Move with the left stick or WASD, drag the view to orbit and press ↑ or Space to jump. Enter deep water to swim automatically and walk ashore to leave it. Tap **Pause** to see frame rates or switch on **Show FPS while playing**. Landscape gives the widest view.
+
+See [what changed and what remains open](RELEASE7.md), [matched gameplay captures](review/release/README.md), [the field catalogue](CATALOGUE.md) and [the iPhone and iPad test route](DEVICE7.md). Mobile device acceptance is pending.
+
+## On the trail
+
+Try a short expedition on a fresh world. A starter already carries a knife, axe, pick, rod and two bread. Hold the movement stick outside its centre and drag elsewhere to look. Use the context switch beside the gathering action to choose a tree or seam among nearby plants. Stand still through the harvest. Bring home eight timber, three stone and a fibre to make a campfire, an ash spear and a timber foundation. Extra fibre or timber is useful for a workbench. Check ground clearance before placing anything.
+
+From the bag, choose **Craft → Fieldcraft**. Compare the impact, delay, reach and stamina of weapons with the current loadout. Tap **Pin** to track missing inputs on the trail. Make the fire and spear, then use **Inventory → Campfire → Place** to set the portable fire and **Build** for the permanent foundation. Use **Gear** to check the selected weapon. Keep moving with one thumb while releasing Attack with the other. Tap with a spear for melee, hold and release to throw. A timed guard can open a counter. A shield is unavailable while wielding a two-handed weapon.
+
+**Pack → Journey** opens sailing, companion orders, signs, charts, workshops and engravings. Return through Pack or Map. Use an anchored boat for fishing. A cutter gains speed downwind and wears faster in rough weather with the sail up. Reef for control. Damage accumulates separately on each hull and survives reloading. Bring spare logs. Recover a stranded hull from Sail, then launch to reach its cargo.
+
+Use **Pause → World saves** for backups before changing devices or importing. Keep a copy outside Safari. Importing a world replaces its seed. A paused save warning can indicate a second tab. Preserve both copies before choosing which to restore. If the display is interrupted the game pauses for WebGL recovery. If Safari discards the tab, check the last checkpoint and World saves.
 
 ## Discovery and survival
 

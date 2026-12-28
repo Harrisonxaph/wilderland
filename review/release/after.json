@@ -1,0 +1,768 @@
+[
+  {
+    "id": "meadow",
+    "engine": "WebKit",
+    "boot": 4172,
+    "region": "Meadows",
+    "n": 24,
+    "fps": 13.42,
+    "first": 13.03,
+    "last": 13.82,
+    "p95": 94,
+    "over50": 23,
+    "draws": [
+      56,
+      61,
+      70
+    ],
+    "triangles": [
+      108371,
+      119082,
+      140726
+    ],
+    "geometry": [
+      79,
+      79,
+      79
+    ],
+    "textures": 16,
+    "detail": [
+      31,
+      24
+    ],
+    "ratio": [
+      0.85,
+      0.7
+    ],
+    "moved": 0,
+    "sailing": false,
+    "depth": 0,
+    "vault": null,
+    "contacts": 6,
+    "stage": {
+      "streamMs": 0,
+      "saveMs": 2,
+      "renderMs": 52,
+      "entitiesMs": 6,
+      "mirrorMs": 11,
+      "cpuMs": 67
+    }
+  },
+  {
+    "id": "forest",
+    "engine": "WebKit",
+    "boot": 2774,
+    "region": "Woodland",
+    "n": 24,
+    "fps": 9.21,
+    "first": 7.83,
+    "last": 11.17,
+    "p95": 168,
+    "over50": 24,
+    "draws": [
+      71,
+      78,
+      91
+    ],
+    "triangles": [
+      147021,
+      167674,
+      207854
+    ],
+    "geometry": [
+      88,
+      88,
+      88
+    ],
+    "textures": 16,
+    "detail": [
+      24
+    ],
+    "ratio": [
+      0.7
+    ],
+    "moved": 0,
+    "sailing": false,
+    "depth": 0,
+    "vault": null,
+    "contacts": 9,
+    "stage": {
+      "streamMs": 1,
+      "saveMs": 0,
+      "renderMs": 74,
+      "entitiesMs": 2,
+      "mirrorMs": 20,
+      "cpuMs": 94
+    }
+  },
+  {
+    "id": "marsh",
+    "engine": "WebKit",
+    "boot": 2796,
+    "region": "Marshlands",
+    "n": 24,
+    "fps": 13.25,
+    "first": 12.67,
+    "last": 13.89,
+    "p95": 107,
+    "over50": 22,
+    "draws": [
+      70,
+      77,
+      90
+    ],
+    "triangles": [
+      115317,
+      130558,
+      160829
+    ],
+    "geometry": [
+      91,
+      91,
+      91
+    ],
+    "textures": 16,
+    "detail": [
+      24
+    ],
+    "ratio": [
+      0.7
+    ],
+    "moved": 0,
+    "sailing": false,
+    "depth": 0,
+    "vault": null,
+    "contacts": 7,
+    "stage": {
+      "streamMs": 0,
+      "saveMs": 0,
+      "renderMs": 45,
+      "entitiesMs": 2,
+      "mirrorMs": 12,
+      "cpuMs": 60
+    }
+  },
+  {
+    "id": "coast",
+    "engine": "WebKit",
+    "boot": 2392,
+    "region": "Coastlands",
+    "n": 24,
+    "fps": 13.03,
+    "first": 12.27,
+    "last": 13.89,
+    "p95": 119,
+    "over50": 24,
+    "draws": [
+      57,
+      66,
+      81
+    ],
+    "triangles": [
+      92274,
+      108528,
+      148772
+    ],
+    "geometry": [
+      80,
+      80,
+      80
+    ],
+    "textures": 16,
+    "detail": [
+      31,
+      24
+    ],
+    "ratio": [
+      0.85,
+      0.7
+    ],
+    "moved": 0,
+    "sailing": false,
+    "depth": 0,
+    "vault": null,
+    "contacts": 9,
+    "stage": {
+      "streamMs": 0,
+      "saveMs": 2,
+      "renderMs": 72,
+      "entitiesMs": 5,
+      "mirrorMs": 13,
+      "cpuMs": 74
+    }
+  },
+  {
+    "id": "snow",
+    "engine": "WebKit",
+    "boot": 3135,
+    "region": "Mountains",
+    "n": 24,
+    "fps": 14.61,
+    "first": 16.93,
+    "last": 12.85,
+    "p95": 109,
+    "over50": 20,
+    "draws": [
+      54,
+      58,
+      68
+    ],
+    "triangles": [
+      110117,
+      120403,
+      152018
+    ],
+    "geometry": [
+      83,
+      83,
+      83
+    ],
+    "textures": 16,
+    "detail": [
+      31,
+      24
+    ],
+    "ratio": [
+      0.85,
+      0.7
+    ],
+    "moved": 0,
+    "sailing": false,
+    "depth": 0,
+    "vault": null,
+    "contacts": 9,
+    "stage": {
+      "streamMs": 0,
+      "saveMs": 1,
+      "renderMs": 109,
+      "entitiesMs": 4,
+      "mirrorMs": 12,
+      "cpuMs": 111
+    }
+  },
+  {
+    "id": "falls",
+    "engine": "WebKit",
+    "boot": 2803,
+    "region": "Meadows",
+    "n": 24,
+    "fps": 11.32,
+    "first": 11.14,
+    "last": 11.51,
+    "p95": 118,
+    "over50": 23,
+    "draws": [
+      61,
+      66,
+      77
+    ],
+    "triangles": [
+      107010,
+      117358,
+      140460
+    ],
+    "geometry": [
+      87,
+      87,
+      87
+    ],
+    "textures": 16,
+    "detail": [
+      31,
+      24
+    ],
+    "ratio": [
+      0.85,
+      0.7
+    ],
+    "moved": 0,
+    "sailing": false,
+    "depth": 0,
+    "vault": null,
+    "contacts": 9,
+    "stage": {
+      "streamMs": 0,
+      "saveMs": 1,
+      "renderMs": 52,
+      "entitiesMs": 7,
+      "mirrorMs": 15,
+      "cpuMs": 65
+    }
+  },
+  {
+    "id": "rain",
+    "engine": "WebKit",
+    "boot": 3857,
+    "region": "Coastlands",
+    "n": 24,
+    "fps": 8.32,
+    "first": 8.21,
+    "last": 8.44,
+    "p95": 187,
+    "over50": 24,
+    "draws": [
+      63,
+      68,
+      81
+    ],
+    "triangles": [
+      118246,
+      126686,
+      144896
+    ],
+    "geometry": [
+      91,
+      91,
+      91
+    ],
+    "textures": 16,
+    "detail": [
+      31,
+      24
+    ],
+    "ratio": [
+      0.85,
+      0.7
+    ],
+    "moved": 0,
+    "sailing": false,
+    "depth": 0,
+    "vault": null,
+    "contacts": 9,
+    "stage": {
+      "streamMs": 0,
+      "saveMs": 0,
+      "renderMs": 59,
+      "entitiesMs": 1,
+      "mirrorMs": 0,
+      "cpuMs": 63
+    }
+  },
+  {
+    "id": "dive",
+    "engine": "WebKit",
+    "boot": 2750,
+    "region": "Coastlands",
+    "n": 24,
+    "fps": 20.41,
+    "first": 20.55,
+    "last": 20.27,
+    "p95": 57,
+    "over50": 12,
+    "draws": [
+      19,
+      20,
+      21
+    ],
+    "triangles": [
+      21896,
+      24998,
+      28100
+    ],
+    "geometry": [
+      23,
+      23,
+      23
+    ],
+    "textures": 10,
+    "detail": [
+      31
+    ],
+    "ratio": [
+      0.85
+    ],
+    "moved": 0,
+    "sailing": false,
+    "depth": 2.38,
+    "vault": null,
+    "contacts": 9,
+    "stage": {
+      "streamMs": 1,
+      "saveMs": 0,
+      "renderMs": 19,
+      "entitiesMs": 2,
+      "mirrorMs": 0,
+      "cpuMs": 27
+    }
+  },
+  {
+    "id": "cave",
+    "engine": "WebKit",
+    "boot": 2057,
+    "region": "Mountains",
+    "n": 24,
+    "fps": 27.3,
+    "first": 30,
+    "last": 25.05,
+    "p95": 47,
+    "over50": 1,
+    "draws": [
+      7,
+      9,
+      10
+    ],
+    "triangles": [
+      25832,
+      29279,
+      32730
+    ],
+    "geometry": [
+      7,
+      7,
+      7
+    ],
+    "textures": 7,
+    "detail": [
+      31
+    ],
+    "ratio": [
+      0.85
+    ],
+    "moved": 0,
+    "sailing": false,
+    "depth": 0,
+    "vault": null,
+    "contacts": 9,
+    "stage": {
+      "streamMs": 1,
+      "saveMs": 2,
+      "renderMs": 28,
+      "entitiesMs": 2,
+      "mirrorMs": 0,
+      "cpuMs": 34
+    }
+  },
+  {
+    "id": "village",
+    "engine": "WebKit",
+    "boot": 2488,
+    "region": "Woodland",
+    "n": 24,
+    "fps": 11.36,
+    "first": 11,
+    "last": 11.74,
+    "p95": 123,
+    "over50": 24,
+    "draws": [
+      74,
+      82,
+      97
+    ],
+    "triangles": [
+      136011,
+      155866,
+      195415
+    ],
+    "geometry": [
+      94,
+      94,
+      94
+    ],
+    "textures": 16,
+    "detail": [
+      24
+    ],
+    "ratio": [
+      0.7
+    ],
+    "moved": 0,
+    "sailing": false,
+    "depth": 0,
+    "vault": null,
+    "contacts": 9,
+    "stage": {
+      "streamMs": 0,
+      "saveMs": 0,
+      "renderMs": 58,
+      "entitiesMs": 1,
+      "mirrorMs": 10,
+      "cpuMs": 71
+    }
+  },
+  {
+    "id": "night",
+    "engine": "WebKit",
+    "boot": 4338,
+    "region": "Woodland",
+    "n": 24,
+    "fps": 6.51,
+    "first": 6.27,
+    "last": 6.76,
+    "p95": 319,
+    "over50": 24,
+    "draws": [
+      51,
+      59,
+      74
+    ],
+    "triangles": [
+      86933,
+      106654,
+      146097
+    ],
+    "geometry": [
+      77,
+      77,
+      77
+    ],
+    "textures": 16,
+    "detail": [
+      24
+    ],
+    "ratio": [
+      0.7
+    ],
+    "moved": 0,
+    "sailing": false,
+    "depth": 0,
+    "vault": null,
+    "contacts": 9,
+    "stage": {
+      "streamMs": 0,
+      "saveMs": 0,
+      "renderMs": 82,
+      "entitiesMs": 3,
+      "mirrorMs": 0,
+      "cpuMs": 95
+    }
+  },
+  {
+    "id": "stairs",
+    "engine": "WebKit",
+    "boot": 4027,
+    "region": "Woodland",
+    "n": 24,
+    "fps": 7.49,
+    "first": 8.15,
+    "last": 6.93,
+    "p95": 243,
+    "over50": 24,
+    "draws": [
+      66,
+      73,
+      88
+    ],
+    "triangles": [
+      145426,
+      166266,
+      205656
+    ],
+    "geometry": [
+      93,
+      93,
+      93
+    ],
+    "textures": 16,
+    "detail": [
+      24
+    ],
+    "ratio": [
+      0.7
+    ],
+    "moved": 0,
+    "sailing": false,
+    "depth": 0,
+    "vault": null,
+    "contacts": 9,
+    "stage": {
+      "streamMs": 0,
+      "saveMs": 0,
+      "renderMs": 73,
+      "entitiesMs": 1,
+      "mirrorMs": 0,
+      "cpuMs": 80
+    }
+  },
+  {
+    "id": "sail",
+    "engine": "WebKit",
+    "boot": 2790,
+    "region": "Coastlands",
+    "n": 24,
+    "fps": 14.85,
+    "first": 13.82,
+    "last": 16.04,
+    "p95": 95,
+    "over50": 22,
+    "draws": [
+      51,
+      56,
+      61
+    ],
+    "triangles": [
+      80639,
+      88085,
+      96784
+    ],
+    "geometry": [
+      80,
+      80,
+      80
+    ],
+    "textures": 16,
+    "detail": [
+      31,
+      24
+    ],
+    "ratio": [
+      0.85,
+      0.7
+    ],
+    "moved": 2.67,
+    "sailing": true,
+    "depth": 0,
+    "vault": null,
+    "contacts": 1,
+    "stage": {
+      "streamMs": 0,
+      "saveMs": 1,
+      "renderMs": 42,
+      "entitiesMs": 4,
+      "mirrorMs": 14,
+      "cpuMs": 56
+    }
+  },
+  {
+    "id": "duel",
+    "engine": "WebKit",
+    "boot": 2885,
+    "region": "Meadows",
+    "n": 24,
+    "fps": 8.87,
+    "first": 8.39,
+    "last": 9.4,
+    "p95": 180,
+    "over50": 24,
+    "draws": [
+      71,
+      81,
+      92
+    ],
+    "triangles": [
+      113479,
+      128667,
+      146655
+    ],
+    "geometry": [
+      92,
+      92,
+      92
+    ],
+    "textures": 16,
+    "detail": [
+      24
+    ],
+    "ratio": [
+      0.7
+    ],
+    "moved": 0,
+    "sailing": false,
+    "depth": 0,
+    "vault": null,
+    "contacts": 9,
+    "stage": {
+      "streamMs": 1,
+      "saveMs": 0,
+      "renderMs": 57,
+      "entitiesMs": 5,
+      "mirrorMs": 43,
+      "cpuMs": 99
+    }
+  },
+  {
+    "id": "wing",
+    "engine": "WebKit",
+    "boot": 1686,
+    "region": "Woodland",
+    "n": 24,
+    "fps": 17.37,
+    "first": 16.95,
+    "last": 17.8,
+    "p95": 75,
+    "over50": 17,
+    "draws": [
+      16,
+      16,
+      16
+    ],
+    "triangles": [
+      47882,
+      47882,
+      47882
+    ],
+    "geometry": [
+      18,
+      18,
+      18
+    ],
+    "textures": 5,
+    "detail": [
+      31,
+      24
+    ],
+    "ratio": [
+      0.85,
+      0.7
+    ],
+    "moved": 0,
+    "depth": 0,
+    "vault": "-6,-2",
+    "contacts": 3,
+    "stage": {
+      "streamMs": 0,
+      "saveMs": 0,
+      "renderMs": 17,
+      "entitiesMs": 1,
+      "mirrorMs": 0,
+      "cpuMs": 19
+    }
+  },
+  {
+    "id": "boss",
+    "engine": "WebKit",
+    "boot": 2233,
+    "region": "Mountains",
+    "n": 24,
+    "fps": 12.55,
+    "first": 10.65,
+    "last": 15.29,
+    "p95": 132,
+    "over50": 21,
+    "draws": [
+      12,
+      12,
+      12
+    ],
+    "triangles": [
+      36076,
+      36076,
+      36076
+    ],
+    "geometry": [
+      14,
+      14,
+      14
+    ],
+    "textures": 5,
+    "detail": [
+      31,
+      24
+    ],
+    "ratio": [
+      0.85,
+      0.7
+    ],
+    "moved": 0,
+    "depth": 0,
+    "vault": "-7,-2",
+    "contacts": 3,
+    "stage": {
+      "streamMs": 0,
+      "saveMs": 1,
+      "renderMs": 15,
+      "entitiesMs": 3,
+      "mirrorMs": 0,
+      "cpuMs": 17
+    }
+  }
+]

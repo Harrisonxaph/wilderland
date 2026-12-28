@@ -1,0 +1,49 @@
+[
+  {
+    "id": "forest",
+    "engine": "WebKit",
+    "boot": 3639,
+    "region": "Woodland",
+    "n": 90,
+    "fps": 9.53,
+    "first": 9.3,
+    "last": 9.78,
+    "p95": 150,
+    "over50": 87,
+    "draws": [
+      71,
+      78,
+      91
+    ],
+    "triangles": [
+      147021,
+      167634,
+      207934
+    ],
+    "geometry": [
+      88,
+      88,
+      88
+    ],
+    "textures": 16,
+    "detail": [
+      24
+    ],
+    "ratio": [
+      0.7
+    ],
+    "moved": 0,
+    "sailing": false,
+    "depth": 0,
+    "vault": null,
+    "contacts": 9,
+    "stage": {
+      "streamMs": 0,
+      "saveMs": 0,
+      "renderMs": 82,
+      "entitiesMs": 2,
+      "mirrorMs": 17,
+      "cpuMs": 85
+    }
+  }
+]

@@ -1,6 +1,6 @@
 # Wilderland · Field catalogue
 
-Generated from the game definitions by `node catalogue.mjs`. See [the profession guide](PHASE4.md) for routes, mechanics and verification.
+Generated from the game definitions by `node catalogue.mjs`. See [release verification](RELEASE7.md) and [the profession guide](PHASE4.md) for routes, mechanics and verification.
 
 ## Mining
 
@@ -461,6 +461,36 @@ Recovered designs appear with their rare ingredient or finished item. See the [k
 | Solstice court | ore |
 | Physic garden | herb |
 
+## Settlement core
+
+| Piece | Timber selection | Stone selection |
+| --- | --- | --- |
+| Foundation | 4 × Timber | 5 × Stone |
+| Floor | 2 × Timber | 3 × Stone |
+| Wall | 3 × Timber | 4 × Stone |
+| Window | 3 × Timber | 3 × Stone |
+| Door | 4 × Timber | 4 × Stone, 2 × Timber |
+| Roof | 3 × Timber, 3 × Fibre | 4 × Stone, 3 × Fibre |
+| Stairs | 2 × Timber | 3 × Stone |
+| Fence | 2 × Timber | 2 × Stone |
+| Storage chest | 4 × Timber, 1 × Fibre | 4 × Timber, 1 × Fibre |
+| Bed | 3 × Timber, 3 × Fibre | 3 × Timber, 3 × Fibre |
+| Garden plot | 2 × Timber | 2 × Timber |
+| Campfire | 2 × Timber, 2 × Stone | 2 × Timber, 2 × Stone |
+| Workbench | 4 × Timber, 2 × Fibre | 4 × Timber, 2 × Fibre |
+| Stone forge | 5 × Stone, 3 × Timber | 5 × Stone, 3 × Timber |
+| Herbal still | 2 × Stone, 2 × Timber, 1 × Quartz | 2 × Stone, 2 × Timber, 1 × Quartz |
+
+## Vessels
+
+| Hull | Durability | Cargo units | Base speed (m/s) |
+| --- | --- | --- | --- |
+| Spruce raft | 45 | 12 | 4.7 |
+| Oak fishing boat | 80 | 32 | 7.2 |
+| Reed-sail cutter | 120 | 64 | 5.3 |
+
+Cargo reduces speed by up to 12%. A cutter with its sail set gains speed downwind. Rain increases wear, especially under sail. A log restores up to 35 hull points. Each vessel saves its own accumulated wear.
+
 ## Expedition belt patterns
 
 | Result | Location | Materials | Use |
@@ -471,7 +501,7 @@ Recovered designs appear with their rare ingredient or finished item. See the [k
 | 1 × Skinning blade | Hand | 2 × Flint flakes, 1 × Waxed lashings | Recover extra hide and parts from carcasses |
 | 1 × Far glass | Workbench | 2 × Quartz, 1 × Copper bar | Zoom to inspect the landscape |
 | 1 × Leaf mantle | Workbench | 4 × Wild herbs, 2 × Fibre, 1 × Hide | Muffle steps and scent in cover |
-| 8 × Arrows | Hand | 1 × Bone, 1 × Timber, 1 × Feather | Equip a bow to use these. |
+| 8 × Arrows | Hand | 1 × Bone, 1 × Timber, 1 × Feather or 1 × Bone, 1 × Timber, 2 × Fibre | Equip a bow to use these. |
 | 2 × Waxed lashings | Hand | 1 × Sinew | Twist fibres and seal with resin |
 | 3 × Fish fertiliser | Hand | 2 × Bone | Enrich living crops for a larger harvest |
 | 3 × Berry bait | Hand | 1 × Game meat | Bait a rod for regional fish · one per cast |
@@ -480,16 +510,16 @@ Recovered designs appear with their rare ingredient or finished item. See the [k
 | 1 × Ridge helm | Stone forge | 1 × Iron bar, 1 × Hide | Reduce charge and sweep damage, heavier rolls |
 | 1 × Iron gloves | Stone forge | 1 × Iron bar, 1 × Fibre | Save 3 stamina per block |
 | 1 × Hide bracers | Workbench | 1 × Hide, 1 × Waxed lashings | Bow shots cost 2 less stamina |
-| 1 × Winter cape | Workbench | 1 × Fur, 1 × Horn, 1 × Fibre | Warm fur and horn clasp |
-| 1 × Tide cape | Workbench | 1 × Scutes, 2 × Shell | Light scutes reduce spit and speed swimming |
-| 1 × Tooth pendant | Hand | 1 × Tooth, 1 × Waxed lashings | Recover 5 stamina on a kill |
-| 1 × Gale ring | Stone forge | 1 × Copper bar, 1 × Feather | Sprint with less effort |
+| 1 × Winter cape | Workbench | 1 × Fur, 1 × Horn, 1 × Fibre or 2 × Hide, 3 × Fibre | Warm fur and horn clasp |
+| 1 × Tide cape | Workbench | 1 × Scutes, 2 × Shell or 4 × Shell, 1 × Pine resin | Light scutes reduce spit and speed swimming |
+| 1 × Tooth pendant | Hand | 1 × Tooth, 1 × Waxed lashings or 2 × Bone, 1 × Waxed lashings | Recover 5 stamina on a kill |
+| 1 × Gale ring | Stone forge | 1 × Copper bar, 1 × Feather or 1 × Copper bar, 2 × Quartz | Sprint with less effort |
 | 1 × Quartz signet | Stone forge | 1 × Bronze, 1 × Quartz | Reduce Dawn staff costs by 3 |
 | 1 × Steel edge | Stone forge | 1 × Spring steel, 1 × Whetstone | Melee power +14%, recovery +8% |
-| 1 × Tusk hook | Workbench | 1 × Tusk, 1 × Flint flakes | Strip poise from armoured creatures |
-| 1 × Claw guard | Stone forge | 1 × Claw, 1 × Copper bar | Extend parry by 80 ms |
+| 1 × Tusk hook | Workbench | 1 × Tusk, 1 × Flint flakes or 2 × Bone, 1 × Flint flakes | Strip poise from armoured creatures |
+| 1 × Claw guard | Stone forge | 1 × Claw, 1 × Copper bar or 2 × Bone, 1 × Copper bar | Extend parry by 80 ms |
 | 1 × Bone guard | Workbench | 2 × Bone, 1 × Flint flakes | Counter damage +20% |
 | 1 × Willow grip | Workbench | 1 × Willow stave, 1 × Waxed lashings | Faster recovery, reduced impact |
 | 1 × Oak grip | Workbench | 1 × Oak heartwood, 1 × Waxed lashings | Stronger impact, +2 stamina per swing |
 | 1 × Ember oil | Herbal still | 1 × Pine resin, 1 × Starflower oil | Burn on melee strikes for 60s |
-| 1 × Spine oil | Herbal still | 1 × Venom, 1 × Fish oil | Slow with arrows for 60s |
+| 1 × Spine oil | Herbal still | 1 × Venom, 1 × Fish oil or 1 × Water iris, 1 × Pine resin, 1 × Fish oil | Slow with arrows for 60s |

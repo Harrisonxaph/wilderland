@@ -7,12 +7,12 @@ const recipes = [...standard, ...relicPlans];
 import { ammunition, bowStats, fittings, serviceLife } from "./equipment.ts";
 import { fixtureCost, furnishings, processes } from "./homestead.ts";
 import { niches } from "./calendar.ts";
-import { crops, habitat } from "./settlement.ts";
+import { parts, cost, crops, habitat } from "./settlement.ts";
 import { shoals, requirementFor, yieldFor } from "./activities.ts";
 const rows = [
   "# Wilderland · Field catalogue",
   "",
-  "Generated from the game definitions by `node catalogue.mjs`. See [the profession guide](PHASE4.md) for routes, mechanics and verification.",
+  "Generated from the game definitions by `node catalogue.mjs`. See [release verification](RELEASE7.md) and [the profession guide](PHASE4.md) for routes, mechanics and verification.",
   "",
 ];
 function table(title, columns, lines) {
@@ -176,14 +176,36 @@ table(
     tag === "water" ? "Fish" : tag,
   ]),
 );
-import { designs } from "./craftwork.ts";
+import { designs, choices } from "./craftwork.ts";
+import { ships } from "./marine.ts";
+table(
+  "Settlement core",
+  ["Piece", "Timber selection", "Stone selection"],
+  Object.entries(parts)
+    .filter(([id]) => !Object.hasOwn(furnishings, id))
+    .map(([id, label]) => [
+      label,
+      stock(cost(id, "timber")),
+      stock(cost(id, "stone")),
+    ]),
+);
+table(
+  "Vessels",
+  ["Hull", "Durability", "Cargo units", "Base speed (m/s)"],
+  Object.entries(ships).map(([id, h]) => [name(id), h.hp, h.slots, h.speed]),
+);
+rows.push(
+  "Cargo reduces speed by up to 12%. A cutter with its sail set gains speed downwind. Rain increases wear, especially under sail. A log restores up to 35 hull points. Each vessel saves its own accumulated wear.",
+  "",
+);
+
 table(
   "Expedition belt patterns",
   ["Result", "Location", "Materials", "Use"],
-  designs.map(({ out, cost, at, n }) => [
+  designs.map(({ out, at, n }, i) => [
     (n || 1) + " × " + name(out),
     at ? name(at) : "Hand",
-    stock(cost),
+    choices(designs[i]).map(stock).join(" or "),
     items[out].hint,
   ]),
 );

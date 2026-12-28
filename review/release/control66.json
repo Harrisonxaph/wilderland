@@ -1,0 +1,41 @@
+[
+  {
+    "id": "forest",
+    "engine": "WebKit",
+    "boot": 2977,
+    "region": "Woodland",
+    "n": 90,
+    "fps": 9.69,
+    "first": 9.5,
+    "last": 9.88,
+    "p95": 197,
+    "over50": 88,
+    "draws": [
+      76,
+      83,
+      96
+    ],
+    "triangles": [
+      162772,
+      184081,
+      224869
+    ],
+    "geometry": [
+      92,
+      92,
+      92
+    ],
+    "textures": 16,
+    "detail": [
+      24
+    ],
+    "ratio": [
+      0.7
+    ],
+    "moved": 0,
+    "sailing": false,
+    "depth": 0,
+    "vault": null,
+    "contacts": 9
+  }
+]
